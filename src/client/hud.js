@@ -32,12 +32,14 @@ export function createHud(root, options = {}) {
   const restart = document.createElement('button');
   restart.type = 'button';
   restart.className = 'hud-restart';
-  restart.title = 'Restart';
-  restart.textContent = '↻';
-  restart.addEventListener('click', (event) => {
+  restart.title = 'Start a new run.';
+  restart.textContent = '🔄';
+  const restartRun = (event) => {
     event.stopPropagation();
     onRestart();
-  });
+  };
+  restart.addEventListener('click', restartRun);
+  overlay.addEventListener('click', restartRun);
   overlay.append(outcome, restart);
   root.append(hearts, quest, caption, overlay);
 

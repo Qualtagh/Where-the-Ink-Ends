@@ -41,6 +41,9 @@ async function boot() {
 
   const restart = () => {
     world = createWorld();
+    followHero(camera, world);
+    renderer.draw(world, camera);
+    hud.draw(world);
   };
   const hud = createHud(hudRoot, { onRestart: restart, camera, canvas });
 
