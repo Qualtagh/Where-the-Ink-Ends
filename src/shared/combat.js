@@ -1,3 +1,513 @@
+import { layoutBeam } from './beam.js';
+import { COMMAND } from './commands.js';
+import {
+  BEAM_LENGTH,
+  FACTION,
+  GROWTH_KILLS,
+  ORDER,
+  ROLE,
+  STATUS,
+  VERB,
+} from './constants.js';
+import { GLYPH, glyphById } from './glyphs.js';
+import { blocked } from './terrain.js';
+import { entityById } from './world.js';
+
+export const ACTOR_RADIUS = 0.3;
+export const PICKUP_REACH = 0.7;
+export const SLASH_LENGTH = 1.35;
+export const SLASH_REACH = 0.55;
+export const SLASH_DAMAGE = 1;
+export const SLASH_TTL = 0.12;
+export const BOMB_FUSE = 0.55;
+export const BOMB_RADIUS = 1.8;
+export const BOMB_DAMAGE = 2;
+export const BOMB_TTL = 0.18;
+export const SPEAR_SPEED = 14;
+export const SPEAR_LIFE = 0.7;
+export const SPEAR_RADIUS = 0.22;
+export const SPEAR_DAMAGE = 1;
+export const BEAM_DAMAGE = 1;
+export const BEAM_HIT_REACH = 0.42;
+export const BEAM_TTL = 0.14;
+export const SHOT_SPEED = 11;
+export const SHOT_LIFE = 0.45;
+export const SHOT_DAMAGE = 1;
+export const SHOT_RADIUS = 0.2;
+export const WATER_REACH = 1.4;
+export const FIRE_REACH = 0.7;
+export const FIRE_COOLDOWN = 0.32;
+export const GROWN_DAMAGE_BONUS = 1;
+export const ENEMY_SPEED = 6.2;
+export const ENEMY_SIGHT = 8;
+export const ALLY_FIGHT_REACH = 6.5;
+
 export function applyCombat(world, dt, commands) {
+  const step = dt ?? 0;
+  const list = commands ?? [];
+  world.projectiles ??= [];
+  world.strokes ??= [];
+  coolActors(world, step);
+  collectPickups(world);
+  fireHero(world, list);
+  fightAllies(world);
+  actEnemies(world, step);
+  advanceProjectiles(world, step);
+  ageStrokes(world, step);
+  growHero(world);
   return world;
+}
+
+export function blockedAt(world, x, y, radius = ACTOR_RADIUS) {
+  if (x < radius || y < radius || x > world.width - radius || y > world.height - radius) {
+    return true;
+  }
+  return blocked(world, x, y, radius);
+}
+
+export function tryMove(world, entity, nx, ny) {
+  if (!blockedAt(world, nx, entity.y)) entity.x = nx;
+  if (!blockedAt(world, entity.x, ny)) entity.y = ny;
+}
+
+export function livingActor(entity) {
+  return glyphById(entity.glyphId)?.role === ROLE.ACTOR && entity.hp > 0;
+}
+
+function coolActors(world, dt) {
+  for (const entity of world.entities) {
+    if (!livingActor(entity)) continue;
+    entity.cooldown = Math.max(0, (entity.cooldown ?? 0) - dt);
+  }
+}
+
+function collectPickups(world) {
+  const taken = new Set();
+  const items = world.entities.filter((entity) => !livingActor(entity));
+  for (const actor of world.entities) {
+    if (!livingActor(actor) || actor.faction !== FACTION.PLAYER) continue;
+    for (const item of items) {
+      if (taken.has(item.id) || item.id === actor.id) continue;
+      if (Math.hypot(item.x - actor.x, item.y - actor.y) > PICKUP_REACH) continue;
+      if (takePickup(world, actor, item)) taken.add(item.id);
+    }
+  }
+  if (taken.size === 0) return;
+  world.entities = world.entities.filter((entity) => !taken.has(entity.id));
+}
+
+function takePickup(world, actor, item) {
+  const glyph = glyphById(item.glyphId);
+  if (!glyph) return false;
+  if (glyph.role === ROLE.KEY || glyph.verb === VERB.KEY) {
+    actor.heldKey = true;
+    const hero = entityById(world, world.heroId);
+    if (hero) hero.heldKey = true;
+    return true;
+  }
+  if (!canHold(glyph)) return false;
+  if (actor.heldGlyphId && actor.heldGlyphId !== item.glyphId) {
+    dropHeld(world, actor);
+  }
+  actor.heldGlyphId = item.glyphId;
+  return true;
+}
+
+function canHold(glyph) {
+  return glyph.role === ROLE.WEAPON || glyph.verb === VERB.WATER;
+}
+
+function dropHeld(world, actor) {
+  const glyph = glyphById(actor.heldGlyphId);
+  if (!glyph || !canHold(glyph)) return;
+  const facing = actor.facing ?? 0;
+  const dropReach = PICKUP_REACH + 0.25;
+  world.entities.push(makeItem(
+    `drop:${actor.id}:${actor.heldGlyphId}:${world.entities.length}`,
+    actor.heldGlyphId,
+    actor.x - Math.cos(facing) * dropReach,
+    actor.y - Math.sin(facing) * dropReach,
+  ));
+}
+
+function fireHero(world, commands) {
+  if (!commands.some((command) => command.type === COMMAND.FIRE)) return;
+  const hero = entityById(world, world.heroId);
+  if (!hero || !livingActor(hero)) return;
+  fireActor(world, hero, world.aim ?? hero.facing ?? 0);
+}
+
+function fightAllies(world) {
+  for (const ally of world.entities) {
+    if (!livingActor(ally) || ally.faction !== FACTION.PLAYER || ally.id === world.heroId) continue;
+    const target = allyFightTarget(world, ally);
+    if (!target) continue;
+    const angle = Math.atan2(target.y - ally.y, target.x - ally.x);
+    ally.facing = angle;
+    fireActor(world, ally, angle);
+  }
+}
+
+function allyFightTarget(world, ally) {
+  if (ally.orderTargetId) {
+    const ordered = entityById(world, ally.orderTargetId);
+    if (ordered && livingActor(ordered) && ordered.faction === FACTION.ENEMY) {
+      if (Math.hypot(ordered.x - ally.x, ordered.y - ally.y) <= fightReach(ally)) {
+        return ordered;
+      }
+    }
+  }
+  return nearestFoe(world, ally, ALLY_FIGHT_REACH);
+}
+
+function actEnemies(world, dt) {
+  for (const enemy of world.entities) {
+    if (!livingActor(enemy) || enemy.faction !== FACTION.ENEMY) continue;
+    const prey = nearestPlayer(world, enemy, ENEMY_SIGHT);
+    if (!prey) continue;
+    const angle = Math.atan2(prey.y - enemy.y, prey.x - enemy.x);
+    enemy.facing = angle;
+    const distance = Math.hypot(prey.x - enemy.x, prey.y - enemy.y);
+    const reach = fightReach(enemy);
+    if (distance > reach * 0.85) {
+      const step = ENEMY_SPEED * dt;
+      tryMove(
+        world,
+        enemy,
+        enemy.x + Math.cos(angle) * step,
+        enemy.y + Math.sin(angle) * step,
+      );
+    }
+    if (distance <= reach) fireActor(world, enemy, angle);
+  }
+}
+
+function fireActor(world, actor, angle) {
+  if ((actor.cooldown ?? 0) > 0) return;
+  const verb = heldVerb(actor);
+  if (verb === VERB.SLASH) slash(world, actor, angle);
+  else if (verb === VERB.BOMB) plantBomb(world, actor, angle);
+  else if (verb === VERB.SPEAR) throwSpear(world, actor, angle);
+  else if (verb === VERB.BEAM) fireBeam(world, actor, angle);
+  else if (verb === VERB.WATER) douse(world, actor, angle);
+  else if (verb === VERB.FIRE) ignite(world, actor, angle);
+  else defaultShot(world, actor, angle);
+  actor.cooldown = FIRE_COOLDOWN;
+}
+
+function heldVerb(actor) {
+  if (actor.heldGlyphId) return glyphById(actor.heldGlyphId)?.verb ?? VERB.NONE;
+  if (actor.faction === FACTION.ENEMY) return VERB.SLASH;
+  return VERB.NONE;
+}
+
+function slash(world, actor, angle) {
+  const damage = weaponDamage(actor, SLASH_DAMAGE);
+  world.strokes.push({
+    kind: VERB.SLASH,
+    x: actor.x,
+    y: actor.y,
+    angle,
+    length: SLASH_LENGTH,
+    ttl: SLASH_TTL,
+    glyphId: GLYPH.SLASH,
+  });
+  for (const target of foesOf(world, actor)) {
+    if (!hitsStroke(actor, angle, SLASH_LENGTH, target, SLASH_REACH)) continue;
+    hurt(world, target, damage, actor.faction);
+  }
+}
+
+function plantBomb(world, actor, angle) {
+  const distance = 0.7;
+  world.projectiles.push({
+    kind: VERB.BOMB,
+    x: actor.x + Math.cos(angle) * distance,
+    y: actor.y + Math.sin(angle) * distance,
+    vx: 0,
+    vy: 0,
+    angle,
+    ttl: BOMB_FUSE,
+    glyphId: GLYPH.BOMB,
+    faction: actor.faction,
+    damage: weaponDamage(actor, BOMB_DAMAGE),
+    ownerId: actor.id,
+  });
+}
+
+function throwSpear(world, actor, angle) {
+  world.projectiles.push(shot(actor, angle, VERB.SPEAR, GLYPH.SPEAR, SPEAR_SPEED, SPEAR_LIFE, weaponDamage(actor, SPEAR_DAMAGE)));
+}
+
+function defaultShot(world, actor, angle) {
+  world.projectiles.push(shot(actor, angle, 'shot', GLYPH.SLASH, SHOT_SPEED, SHOT_LIFE, weaponDamage(actor, SHOT_DAMAGE)));
+}
+
+function shot(actor, angle, kind, glyphId, speed, life, damage) {
+  return {
+    kind,
+    x: actor.x,
+    y: actor.y,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    angle,
+    ttl: life,
+    glyphId,
+    faction: actor.faction,
+    damage,
+    ownerId: actor.id,
+  };
+}
+
+function fireBeam(world, actor, angle) {
+  const origin = { x: actor.x, y: actor.y };
+  const placed = layoutBeam(origin, angle, BEAM_LENGTH);
+  world.strokes.push({
+    kind: VERB.BEAM,
+    x: actor.x,
+    y: actor.y,
+    angle,
+    length: BEAM_LENGTH,
+    ttl: BEAM_TTL,
+    glyphId: GLYPH.BEAM,
+  });
+  const damage = weaponDamage(actor, BEAM_DAMAGE);
+  const hit = new Set();
+  for (const sample of placed) {
+    if (sample.fringe) continue;
+    if (blocked(world, sample.x, sample.y, SPEAR_RADIUS)) break;
+    for (const target of foesOf(world, actor)) {
+      if (hit.has(target.id)) continue;
+      if (Math.hypot(target.x - sample.x, target.y - sample.y) > BEAM_HIT_REACH) continue;
+      hurt(world, target, damage, actor.faction);
+      hit.add(target.id);
+    }
+  }
+}
+
+function douse(world, actor, angle) {
+  world.strokes.push({
+    kind: VERB.WATER,
+    x: actor.x,
+    y: actor.y,
+    angle,
+    length: WATER_REACH,
+    ttl: SLASH_TTL,
+    glyphId: GLYPH.WATER,
+  });
+  wetActor(actor);
+  for (const other of world.entities) {
+    if (!livingActor(other)) continue;
+    if (Math.hypot(other.x - actor.x, other.y - actor.y) > WATER_REACH) continue;
+    wetActor(other);
+  }
+}
+
+function ignite(world, actor, angle) {
+  world.strokes.push({
+    kind: VERB.FIRE,
+    x: actor.x,
+    y: actor.y,
+    angle,
+    length: FIRE_REACH,
+    ttl: SLASH_TTL,
+    glyphId: GLYPH.FIRE,
+  });
+  for (const target of foesOf(world, actor)) {
+    if (!hitsStroke(actor, angle, FIRE_REACH, target, SLASH_REACH)) continue;
+    burnActor(target);
+    hurt(world, target, weaponDamage(actor, SLASH_DAMAGE), actor.faction);
+  }
+}
+
+function advanceProjectiles(world, dt) {
+  const kept = [];
+  for (const projectile of world.projectiles) {
+    projectile.ttl -= dt;
+    if (projectile.kind === VERB.BOMB) {
+      if (projectile.ttl > 0) {
+        kept.push(projectile);
+        continue;
+      }
+      explodeBomb(world, projectile);
+      continue;
+    }
+    projectile.x += projectile.vx * dt;
+    projectile.y += projectile.vy * dt;
+    if (projectile.ttl <= 0) continue;
+    if (outOfWorld(world, projectile.x, projectile.y)) continue;
+    const radius = projectile.kind === VERB.SPEAR ? SPEAR_RADIUS : SHOT_RADIUS;
+    if (blocked(world, projectile.x, projectile.y, radius)) continue;
+    const victim = firstVictim(world, projectile, radius + ACTOR_RADIUS);
+    if (victim) {
+      hurt(world, victim, projectile.damage, projectile.faction);
+      continue;
+    }
+    kept.push(projectile);
+  }
+  world.projectiles = kept;
+}
+
+function explodeBomb(world, bomb) {
+  world.strokes.push({
+    kind: VERB.BOMB,
+    x: bomb.x,
+    y: bomb.y,
+    angle: bomb.angle ?? 0,
+    length: BOMB_RADIUS,
+    ttl: BOMB_TTL,
+    glyphId: GLYPH.BOMB,
+  });
+  for (const entity of world.entities) {
+    if (!livingActor(entity) || entity.faction === bomb.faction) continue;
+    if (Math.hypot(entity.x - bomb.x, entity.y - bomb.y) > BOMB_RADIUS) continue;
+    hurt(world, entity, bomb.damage, bomb.faction);
+  }
+}
+
+function firstVictim(world, projectile, reach) {
+  let nearest = null;
+  let nearestDistance = reach;
+  for (const entity of world.entities) {
+    if (!livingActor(entity) || entity.faction === projectile.faction) continue;
+    if (entity.faction === FACTION.NEUTRAL) continue;
+    const distance = Math.hypot(entity.x - projectile.x, entity.y - projectile.y);
+    if (distance <= nearestDistance) {
+      nearest = entity;
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
+}
+
+function ageStrokes(world, dt) {
+  world.strokes = world.strokes
+    .map((stroke) => ({ ...stroke, ttl: stroke.ttl - dt }))
+    .filter((stroke) => stroke.ttl > 0);
+}
+
+function hurt(world, target, amount, attackerFaction) {
+  if (!livingActor(target)) return;
+  target.hp = Math.max(0, target.hp - amount);
+  if (target.hp > 0) return;
+  kill(world, target, attackerFaction);
+}
+
+function kill(world, target, attackerFaction) {
+  const wasEnemy = target.faction === FACTION.ENEMY;
+  if (target.heldGlyphId && canHold(glyphById(target.heldGlyphId) ?? {})) {
+    world.entities.push(makeItem(
+      `drop:${target.id}`,
+      target.heldGlyphId,
+      target.x,
+      target.y,
+    ));
+  }
+  target.glyphId = GLYPH.CORPSE;
+  target.hp = 0;
+  target.heldGlyphId = null;
+  target.status = STATUS.NONE;
+  target.faction = FACTION.NEUTRAL;
+  target.orderTargetId = null;
+  if (attackerFaction === FACTION.PLAYER && wasEnemy) {
+    world.kills += 1;
+  }
+}
+
+function growHero(world) {
+  if (world.kills < GROWTH_KILLS) return;
+  const hero = entityById(world, world.heroId);
+  if (!hero || hero.glyphId !== GLYPH.HERO) return;
+  hero.glyphId = GLYPH.HERO_GROWN;
+}
+
+function weaponDamage(actor, base) {
+  return actor.glyphId === GLYPH.HERO_GROWN ? base + GROWN_DAMAGE_BONUS : base;
+}
+
+function fightReach(actor) {
+  const verb = heldVerb(actor);
+  if (verb === VERB.BEAM) return BEAM_LENGTH;
+  if (verb === VERB.SPEAR || verb === VERB.NONE) return 6;
+  if (verb === VERB.BOMB) return 5;
+  if (verb === VERB.WATER) return WATER_REACH;
+  return SLASH_LENGTH + SLASH_REACH;
+}
+
+function foesOf(world, actor) {
+  return world.entities.filter((entity) => (
+    livingActor(entity)
+    && entity.faction !== actor.faction
+    && entity.faction !== FACTION.NEUTRAL
+  ));
+}
+
+function nearestFoe(world, actor, reach) {
+  return nearestMatch(world, actor, reach, (entity) => (
+    livingActor(entity)
+    && entity.faction !== actor.faction
+    && entity.faction !== FACTION.NEUTRAL
+  ));
+}
+
+function nearestPlayer(world, actor, reach) {
+  return nearestMatch(world, actor, reach, (entity) => (
+    livingActor(entity) && entity.faction === FACTION.PLAYER
+  ));
+}
+
+function nearestMatch(world, actor, reach, match) {
+  let nearest = null;
+  let nearestDistance = reach;
+  for (const entity of world.entities) {
+    if (entity.id === actor.id || !match(entity)) continue;
+    const distance = Math.hypot(entity.x - actor.x, entity.y - actor.y);
+    if (distance <= nearestDistance) {
+      nearest = entity;
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
+}
+
+function hitsStroke(origin, angle, length, target, pad) {
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  const tx = target.x - origin.x;
+  const ty = target.y - origin.y;
+  const along = Math.max(0, Math.min(length, tx * dx + ty * dy));
+  const px = origin.x + dx * along;
+  const py = origin.y + dy * along;
+  return Math.hypot(target.x - px, target.y - py) <= pad;
+}
+
+function wetActor(actor) {
+  actor.status = STATUS.WET;
+}
+
+function burnActor(actor) {
+  if (actor.status === STATUS.WET) return;
+  actor.status = STATUS.BURN;
+}
+
+function outOfWorld(world, x, y) {
+  return x < 0 || y < 0 || x > world.width || y > world.height;
+}
+
+function makeItem(id, glyphId, x, y) {
+  return {
+    id,
+    glyphId,
+    x,
+    y,
+    facing: 0,
+    faction: FACTION.NEUTRAL,
+    hp: 1,
+    status: STATUS.NONE,
+    heldGlyphId: null,
+    order: ORDER.FOLLOW,
+    orderX: x,
+    orderY: y,
+    orderTargetId: null,
+  };
 }
