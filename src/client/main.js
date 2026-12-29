@@ -54,8 +54,6 @@ async function boot() {
   app.ticker.add((ticker) => {
     camera.viewWidth = app.screen.width;
     camera.viewHeight = app.screen.height;
-    camera.worldWidth = world.width;
-    camera.worldHeight = world.height;
     input.observe(world);
     const commands = input.commands(world);
     world = tick(world, ticker.deltaMS / 1000, commands);

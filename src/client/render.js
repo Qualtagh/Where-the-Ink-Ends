@@ -84,13 +84,10 @@ function screenOf(camera, x, y) {
 function syncCamera(app, world, camera) {
   camera.viewWidth = app.screen.width;
   camera.viewHeight = app.screen.height;
-  camera.worldWidth = world.width;
-  camera.worldHeight = world.height;
   const target = followTarget(world);
   if (typeof camera.setFollowTarget === 'function') camera.setFollowTarget(target);
   if (typeof camera.follow === 'function') {
     if (target) camera.follow(target);
-    else if (typeof camera.clamp === 'function') camera.clamp();
     return;
   }
   if (target) {
