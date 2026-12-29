@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite } from '/node_modules/pixi.js/dist/pixi.mjs';
 import { BEAM_LENGTH, FACTION, LAYER, ROLE, STATUS, VERB } from '../shared/constants.js';
-import { beamRotation, layoutBeam } from '../shared/beam.js';
+import { layoutBeam, layoutPulse } from '../shared/beam.js';
 import { GLYPH, glyphById } from '../shared/glyphs.js';
 import { aimedRotation, heldPose } from '../shared/hold.js';
 import { entityById } from '../shared/world.js';
@@ -14,8 +14,8 @@ const HOLD_SCALE = 0.72;
 const STATUS_SCALE = 0.42;
 const TERRAIN_ALPHA = 0.82;
 const FRINGE_ALPHA = 0.34;
-const LASER_PLAYER = 0x3dff6a;
-const LASER_ENEMY = 0xff3b30;
+const LASER_PLAYER = 0x2f7a45;
+const LASER_ENEMY = 0xa33a32;
 const WET_PUDDLE = 0x3d9ad4;
 const FACTION_INK = Object.freeze({
   [FACTION.PLAYER]: 0x2f6f8f,
@@ -192,7 +192,8 @@ function strokePieces(stroke) {
   if (Array.isArray(stroke.glyphs)) return stroke.glyphs;
   if (Array.isArray(stroke.placed)) return stroke.placed;
   if (isBeamStroke(stroke)) {
-    return layoutBeam(
+    const layout = stroke.glyphId === GLYPH.PULSE ? layoutPulse : layoutBeam;
+    return layout(
       { x: stroke.x, y: stroke.y },
       strokeAngle(stroke),
       stroke.length ?? BEAM_LENGTH,
@@ -393,7 +394,7 @@ function drawRank(entity) {
 
 function strokeRotation(piece) {
   if (Number.isFinite(piece.rotation)) return piece.rotation;
-  if (BEAM_GLYPHS.has(piece.glyphId)) return beamRotation(piece.facing ?? piece.angle ?? 0);
+  if (BEAM_GLYPHS.has(piece.glyphId)) return 0;
   return aimedRotation(piece.glyphId, piece.facing ?? piece.angle ?? 0);
 }
 

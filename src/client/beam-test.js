@@ -188,8 +188,8 @@ function strokeCaption(stroke) {
   const core = uniqueGlyphs(corePieces);
   const fringe = uniqueGlyphs(placed.filter((piece) => piece.fringe));
   const coreText = core.map(glyphCaption).join(' ');
-  const facing = corePieces[0]?.facing ?? stroke.angle;
-  const facingText = `facing ${formatDegrees(facing)}°`;
+  const sequence = corePieces.slice(0, 8).map((piece) => glyphById(piece.glyphId)?.character ?? '').join('');
+  const facingText = sequence ? `run ${sequence}` : '';
   if (fringe.length === 0) return { core: coreText, facing: facingText, fringe: '' };
   return {
     core: coreText,
