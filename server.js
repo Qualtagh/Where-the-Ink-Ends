@@ -92,6 +92,18 @@ function resolveRequest(url) {
       pathname.slice('/node_modules/pixi.js/'.length),
     );
   }
+  if (pathname.startsWith('/node_modules/pathfinding/src/')) {
+    return safeFile(
+      path.join(ROOT, 'node_modules', 'pathfinding', 'src'),
+      pathname.slice('/node_modules/pathfinding/src/'.length),
+    );
+  }
+  if (pathname === '/node_modules/heap/index.js') {
+    return safeFile(path.join(ROOT, 'node_modules', 'heap'), 'index.js');
+  }
+  if (pathname === '/node_modules/heap/lib/heap.js') {
+    return safeFile(path.join(ROOT, 'node_modules', 'heap', 'lib'), 'heap.js');
+  }
   return safeFile(path.join(ROOT, 'public'), pathname.slice(1));
 }
 
