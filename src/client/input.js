@@ -1,14 +1,14 @@
 import { COMMAND } from '../shared/commands.js';
-import { FACTION, ROLE } from '../shared/constants.js';
+import { FACTION, ROLE, VERB } from '../shared/constants.js';
 import { glyphById } from '../shared/glyphs.js';
-import { terrainAt } from '../shared/terrain.js';
 import { PIXELS_PER_UNIT, screenToWorld } from './render.js';
 
 const CLICK_SLOP_PX = 6;
 const CURSOR = Object.freeze({
-  AIM: '👆',
-  SELECT: '👉',
-  FIRE: '🎯',
+  POINTER: '🖱️',
+  MOVE: '👣',
+  ATTACK: '⚔️',
+  AIM: '🔫',
 });
 
 export function createInput(target, options = {}) {
@@ -54,6 +54,8 @@ export function createInput(target, options = {}) {
     pressOnUnit = Boolean(hit && isSelectable(hit));
     firing = !pressOnUnit;
     target.setPointerCapture?.(event.pointerId);
+    moveCursor(cursor, event.clientX, event.clientY);
+    paintCursor(cursor, world, pointerToWorld(point.x, point.y, camera), firing && pointerDown);
   };
   const onPointerUp = (event) => {
     if (event.button !== 0) return;
@@ -65,6 +67,7 @@ export function createInput(target, options = {}) {
     pointerDown = false;
     firing = false;
     pressOnUnit = false;
+    paintCursor(cursor, world, pointerToWorld(point.x, point.y, camera), false);
   };
   const onPointerLeave = () => {
     if (!pointerDown) firing = false;
@@ -87,10 +90,6 @@ export function createInput(target, options = {}) {
     },
     worldPointer() {
       return pointerToWorld(pointerX, pointerY, camera);
-    },
-    hover() {
-      if (!world) return null;
-      return hoverTarget(world, pointerToWorld(pointerX, pointerY, camera));
     },
     commands(nextWorld = world) {
       world = nextWorld ?? world;
@@ -126,19 +125,18 @@ function resolveClick(list, world, point) {
   }
   const selectedId = world.selectedId ?? world.heroId;
   if (!selectedId) return;
+  const attack = hit && isEnemy(hit);
   list.push({
     type: COMMAND.ORDER,
     id: selectedId,
-    x: point.x,
-    y: point.y,
-    targetId: hit?.id ?? null,
+    x: attack ? hit.x : point.x,
+    y: attack ? hit.y : point.y,
+    targetId: attack ? hit.id : pickupId(hit),
   });
 }
 
-function hoverTarget(world, point) {
-  const entity = entityAt(world, point);
-  if (entity) return entity;
-  return terrainAt(world, point.x, point.y);
+function pickupId(hit) {
+  return hit && isPickup(hit) ? hit.id : null;
 }
 
 function entityAt(world, point) {
@@ -146,7 +144,7 @@ function entityAt(world, point) {
   let nearestDistance = Infinity;
   for (const entity of world.entities) {
     const glyph = glyphById(entity.glyphId);
-    const reach = (glyph?.size ?? 1) * 0.55;
+    const reach = (glyph?.size ?? 1) * 0.7;
     const distance = Math.hypot(entity.x - point.x, entity.y - point.y);
     if (distance <= reach && distance < nearestDistance) {
       nearest = entity;
@@ -158,7 +156,21 @@ function entityAt(world, point) {
 
 function isSelectable(entity) {
   const glyph = glyphById(entity.glyphId);
-  return glyph?.role === ROLE.ACTOR && entity.faction === FACTION.PLAYER;
+  return glyph?.role === ROLE.ACTOR && entity.faction === FACTION.PLAYER && entity.hp > 0;
+}
+
+function isEnemy(entity) {
+  const glyph = glyphById(entity.glyphId);
+  return glyph?.role === ROLE.ACTOR && entity.faction === FACTION.ENEMY && entity.hp > 0;
+}
+
+function isPickup(entity) {
+  const glyph = glyphById(entity.glyphId);
+  if (!glyph) return false;
+  return glyph.role === ROLE.WEAPON
+    || glyph.role === ROLE.KEY
+    || glyph.role === ROLE.PICKUP
+    || glyph.verb === VERB.WATER;
 }
 
 function moveFromKeys(keys) {
@@ -177,8 +189,6 @@ function isMoveKey(key) {
     || key === 'arrowup' || key === 'arrowdown' || key === 'arrowleft' || key === 'arrowright';
 }
 
-// Prefer the renderer's camera mapping. If no camera is wired yet, convert
-// canvas pixels with PIXELS_PER_UNIT and assume the camera sits at the origin.
 function pointerToWorld(px, py, camera) {
   if (camera && typeof screenToWorld === 'function' && typeof camera.toWorld === 'function') {
     return screenToWorld(camera, px, py);
@@ -203,7 +213,7 @@ function localPoint(target, event) {
 function createCursor() {
   const cursor = document.createElement('div');
   cursor.id = 'cursor';
-  cursor.textContent = CURSOR.AIM;
+  cursor.textContent = CURSOR.POINTER;
   document.body.appendChild(cursor);
   return cursor;
 }
@@ -214,16 +224,17 @@ function moveCursor(cursor, clientX, clientY) {
   cursor.style.top = `${clientY}px`;
 }
 
-function paintCursor(cursor, world, point, attacking) {
+function paintCursor(cursor, world, point, aiming) {
   cursor.hidden = document.querySelector('.hud-overlay:not([hidden])') != null;
   if (cursor.hidden) return;
-  cursor.textContent = cursorGlyph(world, point, attacking);
+  cursor.textContent = cursorGlyph(world, point, aiming);
 }
 
-function cursorGlyph(world, point, attacking) {
-  if (attacking) return CURSOR.FIRE;
-  if (!world || !point) return CURSOR.AIM;
+function cursorGlyph(world, point, aiming) {
+  if (aiming) return CURSOR.AIM;
+  if (!world || !point) return CURSOR.POINTER;
   const hit = entityAt(world, point);
-  if (hit && isSelectable(hit)) return CURSOR.SELECT;
-  return CURSOR.AIM;
+  if (hit && isEnemy(hit)) return CURSOR.ATTACK;
+  if (hit && isSelectable(hit)) return CURSOR.POINTER;
+  return CURSOR.MOVE;
 }

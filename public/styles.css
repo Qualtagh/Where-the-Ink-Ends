@@ -65,7 +65,6 @@ body {
 .hud-pip,
 .hud-quest,
 .hud-outcome,
-.hud-caption,
 #cursor {
   font-family: "Noto Color Emoji", "Noto Sans", sans-serif;
 }
@@ -86,13 +85,58 @@ body {
   font-size: 22px;
 }
 
-.hud-caption {
+.hud-select {
   position: absolute;
-  padding: 2px 6px;
-  background: #f3ead7cc;
-  border-radius: 4px;
-  font-size: 18px;
+  z-index: 4;
   pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: hud-select-pulse 1.15s ease-in-out infinite;
+}
+
+.hud-select[hidden] {
+  display: none;
+}
+
+.hud-select-corner {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-color: #2f6f8f;
+  border-style: solid;
+}
+
+.hud-select-nw {
+  top: 0;
+  left: 0;
+  border-width: 2.5px 0 0 2.5px;
+}
+
+.hud-select-ne {
+  top: 0;
+  right: 0;
+  border-width: 2.5px 2.5px 0 0;
+}
+
+.hud-select-sw {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 2.5px 2.5px;
+}
+
+.hud-select-se {
+  right: 0;
+  bottom: 0;
+  border-width: 0 2.5px 2.5px 0;
+}
+
+@keyframes hud-select-pulse {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1.16);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(0.78);
+  }
 }
 
 .hud-overlay {
@@ -137,7 +181,7 @@ body {
   z-index: 5;
   font-size: 26px;
   pointer-events: none;
-  transform: translate(-50%, -18%);
+  transform: translate(-50%, -50%);
 }
 
 #cursor[hidden] {

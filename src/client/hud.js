@@ -1,7 +1,7 @@
 import { ALLY_HP, FACTION, HERO_HP, QUEST } from '../shared/constants.js';
 import { GLYPH, glyphById } from '../shared/glyphs.js';
-import { terrainAt } from '../shared/terrain.js';
-import { PIXELS_PER_UNIT, screenToWorld } from './render.js';
+import { entityById } from '../shared/world.js';
+import { PIXELS_PER_UNIT } from './render.js';
 
 const QUEST_CUE = Object.freeze({
   [QUEST.TAKE_KEY]: '🔑',
@@ -21,9 +21,7 @@ export function createHud(root, options = {}) {
   hearts.className = 'hud-hearts';
   const quest = document.createElement('div');
   quest.className = 'hud-quest';
-  const caption = document.createElement('div');
-  caption.className = 'hud-caption';
-  caption.hidden = true;
+  const select = createSelectMarks();
   const overlay = document.createElement('div');
   overlay.className = 'hud-overlay';
   overlay.hidden = true;
@@ -41,31 +39,29 @@ export function createHud(root, options = {}) {
   restart.addEventListener('click', restartRun);
   overlay.addEventListener('click', restartRun);
   overlay.append(outcome, restart);
-  root.append(hearts, quest, caption, overlay);
-
-  let pointerX = 0;
-  let pointerY = 0;
-  const onPointerMove = (event) => {
-    if (!canvas) {
-      pointerX = event.clientX;
-      pointerY = event.clientY;
-      return;
-    }
-    const rect = canvas.getBoundingClientRect();
-    pointerX = event.clientX - rect.left;
-    pointerY = event.clientY - rect.top;
-  };
-  window.addEventListener('pointermove', onPointerMove);
+  root.append(hearts, quest, select, overlay);
 
   return {
     root,
     draw(world) {
       drawHearts(hearts, world);
       quest.textContent = QUEST_CUE[world.quest] ?? '';
-      drawCaption(caption, world, pointerToWorld(pointerX, pointerY, camera), pointerX, pointerY);
       drawOverlay(overlay, outcome, world.quest);
+      drawSelect(select, world, camera, canvas, overlay);
     },
   };
+}
+
+function createSelectMarks() {
+  const select = document.createElement('div');
+  select.className = 'hud-select';
+  select.hidden = true;
+  for (const corner of ['nw', 'ne', 'sw', 'se']) {
+    const mark = document.createElement('span');
+    mark.className = `hud-select-corner hud-select-${corner}`;
+    select.append(mark);
+  }
+  return select;
 }
 
 function drawHearts(root, world) {
@@ -90,16 +86,27 @@ function drawHearts(root, world) {
   }
 }
 
-function drawCaption(caption, world, point, screenX, screenY) {
-  const hit = glyphUnder(world, point);
-  if (!hit) {
-    caption.hidden = true;
-    return;
-  }
-  caption.hidden = false;
-  caption.textContent = glyphById(hit.glyphId)?.character ?? '';
-  caption.style.left = `${screenX + 16}px`;
-  caption.style.top = `${screenY + 18}px`;
+function drawSelect(select, world, camera, canvas, overlay) {
+  const selected = entityById(world, world.selectedId);
+  const show = Boolean(
+    selected
+    && selected.hp > 0
+    && selected.faction === FACTION.PLAYER
+    && camera
+    && typeof camera.toScreen === 'function'
+    && overlay.hidden,
+  );
+  select.hidden = !show;
+  if (!show) return;
+  const size = glyphById(selected.glyphId)?.size ?? 1;
+  const unit = PIXELS_PER_UNIT * (camera.zoom ?? 1);
+  const box = size * unit * 1.85;
+  const screen = camera.toScreen(selected.x, selected.y);
+  const rect = canvas?.getBoundingClientRect();
+  select.style.width = `${box}px`;
+  select.style.height = `${box}px`;
+  select.style.left = `${(rect?.left ?? 0) + screen.x}px`;
+  select.style.top = `${(rect?.top ?? 0) + screen.y}px`;
 }
 
 function drawOverlay(overlay, outcome, quest) {
@@ -107,32 +114,4 @@ function drawOverlay(overlay, outcome, quest) {
   overlay.hidden = !ended;
   if (!ended) return;
   outcome.textContent = quest === QUEST.WON ? '🏁' : '💀';
-}
-
-function glyphUnder(world, point) {
-  let nearest = null;
-  let nearestDistance = Infinity;
-  for (const entity of world.entities) {
-    const reach = (glyphById(entity.glyphId)?.size ?? 1) * 0.55;
-    const distance = Math.hypot(entity.x - point.x, entity.y - point.y);
-    if (distance <= reach && distance < nearestDistance) {
-      nearest = entity;
-      nearestDistance = distance;
-    }
-  }
-  if (nearest) return nearest;
-  return terrainAt(world, point.x, point.y);
-}
-
-function pointerToWorld(px, py, camera) {
-  if (camera && typeof screenToWorld === 'function' && typeof camera.toWorld === 'function') {
-    return screenToWorld(camera, px, py);
-  }
-  if (camera && typeof camera.toWorld === 'function') return camera.toWorld(px, py);
-  const zoom = camera?.zoom ?? 1;
-  const unit = PIXELS_PER_UNIT * zoom;
-  return {
-    x: (camera?.x ?? 0) + px / unit,
-    y: (camera?.y ?? 0) + py / unit,
-  };
 }

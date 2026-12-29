@@ -4,7 +4,7 @@ import { createCamera } from './camera.js';
 import { createHud } from './hud.js';
 import { createInput } from './input.js';
 import { createRenderer } from './render.js';
-import { FONT } from '../shared/constants.js';
+import { FACTION, FONT } from '../shared/constants.js';
 import { glyphs } from '../shared/glyphs.js';
 import { tick } from '../shared/sim.js';
 import { createWorld, entityById } from '../shared/world.js';
@@ -41,13 +41,13 @@ async function boot() {
 
   const restart = () => {
     world = createWorld();
-    followHero(camera, world);
+    followSelected(camera, world);
     renderer.draw(world, camera);
     hud.draw(world);
   };
   const hud = createHud(hudRoot, { onRestart: restart, camera, canvas });
 
-  followHero(camera, world);
+  followSelected(camera, world);
   renderer.draw(world, camera);
   hud.draw(world);
 
@@ -59,15 +59,21 @@ async function boot() {
     input.observe(world);
     const commands = input.commands(world);
     world = tick(world, ticker.deltaMS / 1000, commands);
-    followHero(camera, world);
+    followSelected(camera, world);
     renderer.draw(world, camera);
     hud.draw(world);
   });
 }
 
-function followHero(camera, world) {
+function followSelected(camera, world) {
+  const selected = entityById(world, world.selectedId);
   const hero = entityById(world, world.heroId);
-  if (!hero || typeof camera.follow !== 'function') return;
-  if (camera.follow.length >= 2) camera.follow(hero.x, hero.y);
-  else camera.follow(hero);
+  const target = livingPlayer(selected) ? selected : hero;
+  if (typeof camera.setFollowTarget === 'function') camera.setFollowTarget(target ?? null);
+  if (!target || typeof camera.follow !== 'function') return;
+  camera.follow(target);
+}
+
+function livingPlayer(entity) {
+  return Boolean(entity && entity.hp > 0 && entity.faction === FACTION.PLAYER);
 }

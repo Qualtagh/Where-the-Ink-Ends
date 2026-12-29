@@ -9,17 +9,21 @@ export function createCamera(viewWidth, viewHeight) {
     viewHeight,
     worldWidth: 0,
     worldHeight: 0,
+    followTarget: null,
     resize(nextWidth, nextHeight) {
       this.viewWidth = nextWidth;
       this.viewHeight = nextHeight;
       this.clamp();
     },
+    setFollowTarget(target) {
+      this.followTarget = target && target.x != null && target.y != null ? target : null;
+    },
     follow(targetOrX, y) {
-      const lookX = typeof targetOrX === 'object' ? targetOrX.x : targetOrX;
-      const lookY = typeof targetOrX === 'object' ? targetOrX.y : y;
+      const look = this.followTarget
+        ?? (typeof targetOrX === 'object' ? targetOrX : { x: targetOrX, y });
       const unit = PIXELS_PER_UNIT * this.zoom;
-      this.x = lookX - this.viewWidth / (2 * unit);
-      this.y = lookY - this.viewHeight / (2 * unit);
+      this.x = look.x - this.viewWidth / (2 * unit);
+      this.y = look.y - this.viewHeight / (2 * unit);
       this.clamp();
     },
     clamp() {
@@ -48,6 +52,6 @@ export function createCamera(viewWidth, viewHeight) {
 }
 
 function clampAxis(value, viewSize, worldSize) {
-  if (worldSize <= viewSize) return (worldSize - viewSize) / 2;
+  if (worldSize <= viewSize) return value;
   return Math.min(Math.max(value, 0), worldSize - viewSize);
 }
