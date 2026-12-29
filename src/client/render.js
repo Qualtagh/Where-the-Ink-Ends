@@ -2,7 +2,8 @@ import { Container, Graphics, Sprite } from '/node_modules/pixi.js/dist/pixi.mjs
 import { BEAM_LENGTH, FACTION, LAYER, ROLE, STATUS, VERB } from '../shared/constants.js';
 import { layoutBeam, layoutPulse } from '../shared/beam.js';
 import { GLYPH, glyphById } from '../shared/glyphs.js';
-import { aimedRotation, heldPose } from '../shared/hold.js';
+import { SLASH_TTL } from '../shared/combat.js';
+import { aimedRotation, heldPose, slashArcPieces } from '../shared/hold.js';
 import { entityById } from '../shared/world.js';
 import { ATLAS_BAKE_PX } from './atlas.js';
 import { drawGround } from './ground.js';
@@ -148,7 +149,7 @@ function drawEntities(renderer, seen, world, camera) {
       tint: statusTint(entity.status),
     });
     if (actor) drawStatusOverlay(renderer, seen, layer, entity, camera);
-    if (entity.heldGlyphId) drawHeldGlyph(renderer, seen, layer, entity, camera);
+    if (entity.heldGlyphId) drawHeldGlyph(renderer, seen, layer, entity, camera, world);
   }
 }
 
@@ -197,7 +198,7 @@ function strokePieces(stroke) {
     );
   }
   if (stroke.kind === VERB.SLASH || stroke.glyphId === GLYPH.SLASH) {
-    return slashPieces(stroke);
+    return slashArcPieces(stroke);
   }
   if (stroke.kind === VERB.BOMB) return blastPieces(stroke);
   if (stroke.kind === VERB.WATER || stroke.kind === VERB.FIRE) {
@@ -205,23 +206,6 @@ function strokePieces(stroke) {
   }
   if (stroke.glyphId && stroke.x != null && stroke.y != null) return [stroke];
   return [];
-}
-
-function slashPieces(stroke) {
-  const angle = strokeAngle(stroke);
-  const length = stroke.length ?? 1.15;
-  const glyphId = stroke.glyphId ?? GLYPH.SLASH;
-  const pieces = [];
-  for (let i = 0; i < 3; i += 1) {
-    const distance = length * (0.35 + i * 0.28);
-    pieces.push({
-      glyphId,
-      x: stroke.x + Math.cos(angle) * distance,
-      y: stroke.y + Math.sin(angle) * distance,
-      facing: angle,
-    });
-  }
-  return pieces;
 }
 
 function sprayPieces(stroke) {
@@ -279,8 +263,8 @@ function shooterFaction(world, stroke) {
   return nearest?.faction ?? FACTION.PLAYER;
 }
 
-function drawHeldGlyph(renderer, seen, layer, entity, camera) {
-  const pose = heldPose(entity);
+function drawHeldGlyph(renderer, seen, layer, entity, camera, world) {
+  const pose = heldPose(entity, slashSwing(world, entity));
   if (!pose) return;
   place(
     renderer,
@@ -397,6 +381,21 @@ function strokeRotation(piece) {
 
 function strokeAngle(stroke) {
   return stroke.angle ?? stroke.facing ?? 0;
+}
+
+function slashSwing(world, entity) {
+  if (entity.heldGlyphId !== GLYPH.SLASH) return undefined;
+  let nearest = null;
+  let nearestDistance = 0.6;
+  for (const stroke of world.strokes ?? []) {
+    if (stroke.kind !== VERB.SLASH && stroke.glyphId !== GLYPH.SLASH) continue;
+    const distance = Math.hypot(stroke.x - entity.x, stroke.y - entity.y);
+    if (distance >= nearestDistance) continue;
+    nearest = stroke;
+    nearestDistance = distance;
+  }
+  if (!nearest || !Number.isFinite(nearest.ttl) || SLASH_TTL <= 0) return undefined;
+  return 1 - Math.max(0, Math.min(1, nearest.ttl / SLASH_TTL));
 }
 
 function statusGlyph(status) {
