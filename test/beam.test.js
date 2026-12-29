@@ -31,18 +31,12 @@ test('a down-left diagonal uses the slash stroke', () => {
   assert.ok(core.every((glyph) => glyph.glyphId === GLYPH.BEAM_D1));
 });
 
-test('a family-aligned stroke keeps its native orientation', () => {
-  const placed = layoutBeam({ x: 0, y: 0 }, Math.PI / 4, 4);
-  const core = placed.filter((glyph) => !glyph.fringe);
-  assert.ok(core.every((glyph) => Math.abs(glyph.rotation) < 1e-9));
-});
-
-test('an off-family stroke leans toward the shot', () => {
-  const angle = (10 * Math.PI) / 180;
-  const placed = layoutBeam({ x: 0, y: 0 }, angle, 4);
-  const core = placed.filter((glyph) => !glyph.fringe);
-  assert.ok(core.every((glyph) => glyph.glyphId === GLYPH.BEAM_H));
-  assert.ok(core.every((glyph) => Math.abs(glyph.rotation - angle) < 1e-9));
+test('beam strokes keep their native ASCII orientation', () => {
+  const angles = [0, Math.PI / 8, Math.PI / 4, (10 * Math.PI) / 180];
+  for (const angle of angles) {
+    const placed = layoutBeam({ x: 0, y: 0 }, angle, 4);
+    assert.ok(placed.every((glyph) => glyph.rotation === 0));
+  }
 });
 
 test('nearby angles keep a similar stroke mix', () => {
@@ -51,15 +45,6 @@ test('nearby angles keep a similar stroke mix', () => {
   const left = coreIds(layoutBeam(origin, (21 * Math.PI) / 180, 6));
   const right = coreIds(layoutBeam(origin, (21 * Math.PI) / 180 + step, 6));
   assert.ok(mixDistance(left, right) <= 0.35);
-});
-
-test('nearby mixed angles lean by nearly the same residual', () => {
-  const left = layoutBeam({ x: 0, y: 0 }, (21 * Math.PI) / 180, 6)
-    .find((glyph) => !glyph.fringe && glyph.glyphId === GLYPH.BEAM_H);
-  const right = layoutBeam({ x: 0, y: 0 }, (23 * Math.PI) / 180, 6)
-    .find((glyph) => !glyph.fringe && glyph.glyphId === GLYPH.BEAM_H);
-  assert.ok(left && right);
-  assert.ok(Math.abs(right.rotation - left.rotation) < (3 * Math.PI) / 180);
 });
 
 test('a halfway angle mixes the two neighbouring strokes', () => {
@@ -73,6 +58,24 @@ test('a near-family angle stays on that stroke', () => {
   const placed = layoutBeam({ x: 0, y: 0 }, (8 * Math.PI) / 180, 6);
   const core = placed.filter((glyph) => !glyph.fringe);
   assert.ok(core.every((glyph) => glyph.glyphId === GLYPH.BEAM_H));
+});
+
+test('a mixed angle is at least as densely sampled as a family angle', () => {
+  const family = coreCount(Math.PI / 4, 6);
+  const mixed = coreCount(Math.PI / 8, 6);
+  assert.ok(mixed >= family);
+});
+
+test('an off-family angle is denser than a family-aligned beam', () => {
+  const family = coreCount(0, 6);
+  const offFamily = coreCount((14 * Math.PI) / 180, 6);
+  assert.ok(offFamily > family);
+});
+
+test('nearby angles keep a similar sample density', () => {
+  const left = coreCount((21 * Math.PI) / 180, 6);
+  const right = coreCount((23 * Math.PI) / 180, 6);
+  assert.ok(Math.abs(left - right) <= 3);
 });
 
 test('fringe glyphs sit off the core', () => {
@@ -116,8 +119,25 @@ test('a pulse beam leaves gaps between dashes', () => {
   assert.ok(core.some((glyph) => glyph.x >= PULSE_DASH + PULSE_GAP - 1e-9));
 });
 
+test('a pulse beam uses the same stroke glyphs as the continuous beam', () => {
+  const angle = Math.PI / 8;
+  const beam = new Set(coreIds(layoutBeam({ x: 0, y: 0 }, angle, 6)));
+  const pulse = new Set(coreIds(layoutPulse({ x: 0, y: 0 }, angle, 6)));
+  assert.deepEqual([...pulse].sort(), [...beam].sort());
+});
+
+test('pulse strokes keep their native ASCII orientation', () => {
+  const placed = layoutPulse({ x: 0, y: 0 }, Math.PI / 8, 6);
+  assert.ok(placed.length > 0);
+  assert.ok(placed.every((glyph) => glyph.rotation === 0));
+});
+
 function coreIds(placed) {
   return placed.filter((glyph) => !glyph.fringe).map((glyph) => glyph.glyphId);
+}
+
+function coreCount(angle, length) {
+  return layoutBeam({ x: 0, y: 0 }, angle, length).filter((glyph) => !glyph.fringe).length;
 }
 
 function mixDistance(left, right) {

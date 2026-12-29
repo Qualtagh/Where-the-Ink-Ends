@@ -2,8 +2,8 @@ import { Application, Graphics } from '/node_modules/pixi.js/dist/pixi.mjs';
 import { bakeAtlas } from './atlas.js';
 import { createRenderer, PIXELS_PER_UNIT } from './render.js';
 import { FACTION, FONT, VERB } from '../shared/constants.js';
-import { glyphs, glyphById } from '../shared/glyphs.js';
-import { layoutBeam } from '../shared/beam.js';
+import { GLYPH, glyphs, glyphById } from '../shared/glyphs.js';
+import { layoutBeam, layoutPulse } from '../shared/beam.js';
 
 const ANGLE_COUNT = 16;
 const COLS = 4;
@@ -14,9 +14,10 @@ const PAIR_DEGREES = [
   [67, 69],
   [88, 90],
 ];
+const PULSE_DEGREES = [0, 22.5, 45, 67.5];
 const CELL = 8.2;
-const BEAM_DRAW_LENGTH = 2.7;
-const LABEL_BAND = 1.55;
+const BEAM_DRAW_LENGTH = 3.4;
+const LABEL_BAND = 1.7;
 
 boot();
 
@@ -88,9 +89,22 @@ function beamWorld() {
     });
   });
   const pairRows = Math.ceil((PAIR_DEGREES.length * 2) / COLS);
+  PULSE_DEGREES.forEach((degrees, index) => {
+    const id = ANGLE_COUNT + PAIR_DEGREES.length * 2 + index;
+    const col = index % COLS;
+    const row = RING_ROWS + pairRows + Math.floor(index / COLS);
+    strokes.push(beamStroke(
+      id,
+      col,
+      row,
+      (degrees * Math.PI) / 180,
+      GLYPH.PULSE,
+    ));
+  });
+  const pulseRows = Math.ceil(PULSE_DEGREES.length / COLS);
   return {
     width: COLS * CELL,
-    height: (RING_ROWS + pairRows) * CELL,
+    height: (RING_ROWS + pairRows + pulseRows) * CELL,
     heroId: null,
     selectedId: null,
     entities: [],
@@ -100,7 +114,7 @@ function beamWorld() {
   };
 }
 
-function beamStroke(id, col, row, angle) {
+function beamStroke(id, col, row, angle, glyphId) {
   return {
     id,
     kind: VERB.BEAM,
@@ -111,6 +125,7 @@ function beamStroke(id, col, row, angle) {
     y: row * CELL + LABEL_BAND + (CELL - LABEL_BAND) / 2,
     angle,
     length: BEAM_DRAW_LENGTH,
+    glyphId,
   };
 }
 
@@ -179,7 +194,8 @@ function placeLabels(labels, world, camera) {
 }
 
 function strokeCaption(stroke) {
-  const placed = layoutBeam(
+  const layout = stroke.glyphId === GLYPH.PULSE ? layoutPulse : layoutBeam;
+  const placed = layout(
     { x: stroke.x, y: stroke.y },
     stroke.angle,
     stroke.length,
@@ -187,14 +203,15 @@ function strokeCaption(stroke) {
   const corePieces = placed.filter((piece) => !piece.fringe);
   const core = uniqueGlyphs(corePieces);
   const fringe = uniqueGlyphs(placed.filter((piece) => piece.fringe));
-  const coreText = core.map(glyphCaption).join(' ');
+  const kind = stroke.glyphId === GLYPH.PULSE ? 'pulse' : 'beam';
+  const coreText = `${kind} ${core.map(glyphCaption).join(' ')} · ${corePieces.length}`;
   const sequence = corePieces.slice(0, 8).map((piece) => glyphById(piece.glyphId)?.character ?? '').join('');
   const facingText = sequence ? `run ${sequence}` : '';
   if (fringe.length === 0) return { core: coreText, facing: facingText, fringe: '' };
   return {
     core: coreText,
     facing: facingText,
-    fringe: `fringe ${fringe.map(glyphCaption).join(' ')}`,
+    fringe: `fringe ${fringe.map((glyphId) => glyphById(glyphId)?.character ?? '').join('')}`,
   };
 }
 

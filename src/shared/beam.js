@@ -1,12 +1,15 @@
 import { BEAM_STEP } from './constants.js';
 import { GLYPH } from './glyphs.js';
 
-export const BEAM_FRINGE_OFFSET = 0.14;
+export const BEAM_FRINGE_OFFSET = 0.28;
 export const PULSE_DASH = 1.6;
 export const PULSE_GAP = 0.9;
 
 const FAMILY_SPAN = Math.PI / 4;
-const PURE_BAND = 0.28;
+const PURE_BAND = 0.2;
+const MIN_STEP = 0.22;
+const OFF_AXIS_DENSITY = 0.55;
+const MIX_DENSITY = 0.5;
 const STROKE_FAMILIES = [
   { glyphId: GLYPH.BEAM_H, native: 0 },
   { glyphId: GLYPH.BEAM_D2, native: Math.PI / 4 },
@@ -16,15 +19,16 @@ const STROKE_FAMILIES = [
 
 export function layoutBeam(origin, angle, length) {
   const placed = [];
-  const steps = Math.max(1, Math.round(length / BEAM_STEP));
   const dirX = Math.cos(angle);
   const dirY = Math.sin(angle);
   const perpX = -dirY;
   const perpY = dirX;
   const blend = strokeBlend(angle);
+  const step = sampleStep(blend);
+  const steps = Math.max(1, Math.round(length / step));
 
   for (let i = 0; i <= steps; i += 1) {
-    const distance = Math.min(length, i * BEAM_STEP);
+    const distance = Math.min(length, (i * length) / steps);
     const x = origin.x + dirX * distance;
     const y = origin.y + dirY * distance;
     const family = strokeFamily(blend, i);
@@ -70,13 +74,22 @@ function strokeBlend(angle) {
   const from = STROKE_FAMILIES[sector];
   const to = STROKE_FAMILIES[(sector + 1) % STROKE_FAMILIES.length];
   const t = (turn - sector * FAMILY_SPAN) / FAMILY_SPAN;
-  return { from, to, mix: mixAmount(t) };
+  return { from, to, t, mix: mixAmount(t) };
 }
 
 function mixAmount(t) {
   if (t <= PURE_BAND) return 0;
   if (t >= 1 - PURE_BAND) return 1;
   return (t - PURE_BAND) / (1 - 2 * PURE_BAND);
+}
+
+function sampleStep(blend) {
+  const off = 2 * Math.min(blend.t, 1 - blend.t);
+  const mixFill = blend.mix <= 0 || blend.mix >= 1
+    ? 0
+    : 1 - Math.abs(2 * blend.mix - 1);
+  const density = 1 + OFF_AXIS_DENSITY * off + MIX_DENSITY * mixFill;
+  return Math.max(MIN_STEP, BEAM_STEP / density);
 }
 
 function strokeFamily(blend, index) {
@@ -93,17 +106,10 @@ function strokeSample(family, x, y, angle, fringe) {
     x,
     y,
     facing: angle,
-    rotation: residualRotation(angle, family.native),
+    rotation: 0,
   };
   if (fringe) sample.fringe = true;
   return sample;
-}
-
-function residualRotation(angle, native) {
-  let delta = angle - native;
-  const half = Math.PI / 2;
-  delta = ((delta + half) % Math.PI + Math.PI) % Math.PI - half;
-  return delta;
 }
 
 function wrapTurn(angle) {
