@@ -6,6 +6,7 @@ import { PIXELS_PER_UNIT, screenToWorld } from './render.js';
 const CLICK_SLOP_PX = 6;
 const CURSOR = Object.freeze({
   ATTACK: '⚔️',
+  GUARD: '🛡️',
 });
 
 export function createInput(target, options = {}) {
@@ -19,6 +20,7 @@ export function createInput(target, options = {}) {
   let downY = 0;
   let pressOnUnit = false;
   let firing = false;
+  let defending = false;
   let aim = 0;
   let world = null;
 
@@ -37,9 +39,20 @@ export function createInput(target, options = {}) {
     pointerX = point.x;
     pointerY = point.y;
     moveCursor(cursor, event.clientX, event.clientY);
-    paintCursor(cursor, world, pointerToWorld(point.x, point.y, camera), firing && pointerDown);
+    paintCursor(cursor, world, pointerToWorld(point.x, point.y, camera), firing && pointerDown, defending);
   };
   const onPointerDown = (event) => {
+    if (event.button === 2) {
+      event.preventDefault();
+      const point = localPoint(target, event);
+      pointerX = point.x;
+      pointerY = point.y;
+      defending = true;
+      target.setPointerCapture?.(event.pointerId);
+      moveCursor(cursor, event.clientX, event.clientY);
+      paintCursor(cursor, world, pointerToWorld(point.x, point.y, camera), firing && pointerDown, defending);
+      return;
+    }
     if (event.button !== 0) return;
     const point = localPoint(target, event);
     pointerX = point.x;
@@ -52,30 +65,60 @@ export function createInput(target, options = {}) {
     firing = !pressOnUnit;
     target.setPointerCapture?.(event.pointerId);
     moveCursor(cursor, event.clientX, event.clientY);
-    paintCursor(cursor, world, pointerToWorld(point.x, point.y, camera), firing && pointerDown);
+    paintCursor(cursor, world, pointerToWorld(point.x, point.y, camera), firing && pointerDown, defending);
   };
   const onPointerUp = (event) => {
-    if (event.button !== 0) return;
     const point = localPoint(target, event);
     pointerX = point.x;
     pointerY = point.y;
+    if (event.button === 2) {
+      defending = false;
+      if (pointerDown) target.setPointerCapture?.(event.pointerId);
+      paintCursor(cursor, world, pointerToWorld(point.x, point.y, camera), firing && pointerDown, defending);
+      return;
+    }
+    if (event.button !== 0) return;
     const dragged = Math.hypot(point.x - downX, point.y - downY) > CLICK_SLOP_PX;
     if (!dragged) pending.push({ x: point.x, y: point.y });
     pointerDown = false;
     firing = false;
     pressOnUnit = false;
-    paintCursor(cursor, world, pointerToWorld(point.x, point.y, camera), false);
+    if (defending) target.setPointerCapture?.(event.pointerId);
+    paintCursor(cursor, world, pointerToWorld(point.x, point.y, camera), false, defending);
   };
   const onPointerLeave = () => {
     if (!pointerDown) firing = false;
   };
+  const onPointerCancel = () => {
+    pointerDown = false;
+    firing = false;
+    pressOnUnit = false;
+    defending = false;
+    paintCursor(cursor, world, pointerToWorld(pointerX, pointerY, camera), false, defending);
+  };
+  const onContextMenu = (event) => {
+    event.preventDefault();
+  };
+  const onBlur = () => {
+    pointerDown = false;
+    firing = false;
+    pressOnUnit = false;
+    defending = false;
+  };
+  const onWindowPointerUp = (event) => {
+    if (event.button === 2) defending = false;
+  };
 
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
+  window.addEventListener('pointerup', onWindowPointerUp);
   target.addEventListener('pointermove', onPointerMove);
   target.addEventListener('pointerdown', onPointerDown);
   target.addEventListener('pointerup', onPointerUp);
   target.addEventListener('pointerleave', onPointerLeave);
+  target.addEventListener('pointercancel', onPointerCancel);
+  target.addEventListener('contextmenu', onContextMenu);
 
   return {
     target,
@@ -101,13 +144,14 @@ export function createInput(target, options = {}) {
         list.push({ type: COMMAND.AIM, angle: aim });
       }
 
+      if (defending) list.push({ type: COMMAND.DEFEND });
       if (firing && pointerDown) list.push({ type: COMMAND.FIRE });
 
       for (const click of pending) {
         resolveClick(list, world, pointerToWorld(click.x, click.y, camera));
       }
       pending.length = 0;
-      paintCursor(cursor, world, pointerWorld, firing && pointerDown);
+      paintCursor(cursor, world, pointerWorld, firing && pointerDown, defending);
       return list;
     },
   };
@@ -221,10 +265,10 @@ function moveCursor(cursor, clientX, clientY) {
   cursor.style.top = `${clientY}px`;
 }
 
-function paintCursor(cursor, world, point, aiming) {
+function paintCursor(cursor, world, point, aiming, defending) {
   cursor.hidden = document.querySelector('.hud-overlay:not([hidden])') != null;
   if (cursor.hidden) return;
-  const glyph = cursorGlyph(world, point, aiming);
+  const glyph = cursorGlyph(world, point, aiming, defending);
   if (glyph) {
     cursor.classList.remove('cursor-aim');
     cursor.replaceChildren();
@@ -239,7 +283,8 @@ function paintAim(cursor) {
   cursor.replaceChildren();
 }
 
-function cursorGlyph(world, point, aiming) {
+function cursorGlyph(world, point, aiming, defending) {
+  if (defending) return CURSOR.GUARD;
   if (aiming) return null;
   if (!world || !point) return null;
   const hit = entityAt(world, point);
