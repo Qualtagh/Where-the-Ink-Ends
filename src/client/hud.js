@@ -1,15 +1,8 @@
 import { ALLY_HP, FACTION, HERO_HP, QUEST } from '../shared/constants.js';
 import { GLYPH, glyphById } from '../shared/glyphs.js';
+import { questCue } from '../shared/quest.js';
 import { entityById } from '../shared/world.js';
 import { PIXELS_PER_UNIT } from './render.js';
-
-const QUEST_CUE = Object.freeze({
-  [QUEST.TAKE_KEY]: '🔑',
-  [QUEST.OPEN_DOOR]: '🔒',
-  [QUEST.EXTRACT]: '🏁',
-  [QUEST.WON]: '🏁',
-  [QUEST.LOST]: '💀',
-});
 
 export function createHud(root, options = {}) {
   const camera = options.camera ?? null;
@@ -45,7 +38,7 @@ export function createHud(root, options = {}) {
     root,
     draw(world) {
       drawHearts(hearts, world);
-      quest.textContent = QUEST_CUE[world.quest] ?? '';
+      quest.textContent = questCue(world);
       drawOverlay(overlay, outcome, world.quest);
       drawSelect(select, world, camera, canvas, overlay);
     },

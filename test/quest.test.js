@@ -1,8 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FACTION, ORDER, QUEST, STATUS } from '../src/shared/constants.js';
-import { GLYPH } from '../src/shared/glyphs.js';
-import { applyQuest } from '../src/shared/quest.js';
+import { GLYPH, glyphById } from '../src/shared/glyphs.js';
+import { applyQuest, questCue } from '../src/shared/quest.js';
+
+test('quest cue hides the key until the party holds it', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 4, 5, FACTION.PLAYER, 5),
+  ]);
+  assert.equal(questCue(world), '');
+});
+
+test('quest cue shows the key once the party holds it', () => {
+  const hero = actor('hero', GLYPH.HERO, 4, 5, FACTION.PLAYER, 5);
+  hero.heldKey = true;
+  const world = arena([hero]);
+  assert.equal(questCue(world), glyphById(GLYPH.KEY).character);
+});
 
 test('a held key opens the door', () => {
   const hero = actor('hero', GLYPH.HERO, 10, 9, FACTION.PLAYER, 5);

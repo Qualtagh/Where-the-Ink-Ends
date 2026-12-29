@@ -4,6 +4,16 @@ import { entityById } from './world.js';
 
 export const QUEST_REACH = 1.15;
 
+export function questCue(world) {
+  if (world.quest === QUEST.LOST) return glyphById(GLYPH.CORPSE).character;
+  if (world.quest === QUEST.WON || world.quest === QUEST.EXTRACT) {
+    return glyphById(GLYPH.EXTRACT).character;
+  }
+  if (world.quest === QUEST.OPEN_DOOR) return glyphById(GLYPH.LOCK).character;
+  if (keyTaken(world)) return glyphById(GLYPH.KEY).character;
+  return '';
+}
+
 export function applyQuest(world) {
   const hero = entityById(world, world.heroId);
   if (!hero) return world;
