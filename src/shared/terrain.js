@@ -32,10 +32,16 @@ export function terrainAt(world, x, y) {
 
 export function blocked(world, x, y, radius) {
   const reach = radius ?? 0;
-  for (const entity of world.entities ?? []) {
-    const glyph = glyphById(entity.glyphId);
+  return solidsOverlap(world.entities, x, y, reach)
+    || solidsOverlap(world.terrain, x, y, reach);
+}
+
+function solidsOverlap(items, x, y, reach) {
+  for (const item of items ?? []) {
+    const glyph = glyphById(item.glyphId);
     if (!glyph?.solid) continue;
-    if (Math.hypot(entity.x - x, entity.y - y) <= reach + glyph.size / 2) {
+    const size = Number.isFinite(item.size) ? item.size : glyph.size;
+    if (Math.hypot(item.x - x, item.y - y) <= reach + size / 2) {
       return true;
     }
   }

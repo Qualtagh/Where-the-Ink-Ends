@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { GLYPH, glyphById } from '../src/shared/glyphs.js';
 import { brickDrawnSize, createLevel } from '../src/shared/level.js';
+import { blocked } from '../src/shared/terrain.js';
 
 test('packed wall bricks sit closer than one drawn brick', () => {
   const bricks = createLevel().entities.filter((entity) => entity.glyphId === GLYPH.BRICK);
@@ -137,6 +138,44 @@ test('the field includes solid obstacle trees', () => {
     return glyph?.tree && glyph.solid;
   });
   assert.ok(trees.length >= 1);
+});
+
+test('a large tree blocks the ground at its trunk', () => {
+  const level = createLevel();
+  const tree = level.terrain.find((mark) => glyphById(mark.glyphId)?.solid);
+  assert.ok(tree);
+  const world = { entities: [], terrain: level.terrain };
+  assert.equal(blocked(world, tree.x, tree.y, 0.3), true);
+});
+
+test('a small plant does not block the ground', () => {
+  const level = createLevel();
+  const solids = level.terrain.filter((mark) => glyphById(mark.glyphId)?.solid);
+  const plant = level.terrain.find((mark) => {
+    const glyph = glyphById(mark.glyphId);
+    if (!glyph?.foliage || glyph.tree) return false;
+    return solids.every((tree) => Math.hypot(tree.x - mark.x, tree.y - mark.y) > 4);
+  });
+  assert.ok(plant);
+  const world = { entities: [], terrain: level.terrain };
+  assert.equal(blocked(world, plant.x, plant.y, 0.3), false);
+});
+
+test('starting actors stand clear of solid trees', () => {
+  const level = createLevel();
+  const world = { entities: level.entities, terrain: level.terrain };
+  const actors = level.entities.filter((entity) => (
+    entity.id === 'hero'
+    || entity.id === 'allyScout'
+    || entity.id === 'allyGuard'
+    || entity.id === 'enemyGrunt'
+    || entity.id === 'enemyBrute'
+    || entity.id === 'enemySpitter'
+  ));
+  assert.equal(actors.length, 6);
+  for (const actor of actors) {
+    assert.equal(blocked(world, actor.x, actor.y, 0.3), false);
+  }
 });
 
 test('plants and trees grow denser in some regions than others', () => {
