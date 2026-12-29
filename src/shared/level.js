@@ -12,10 +12,16 @@ import {
 } from './constants.js';
 import { GLYPH, glyphById, glyphs } from './glyphs.js';
 
-const TERRAIN_MARK_COUNT = 56;
-const FOLIAGE_SIZE_MIN = 0.82;
-const FOLIAGE_SIZE_SPAN = 0.36;
-const FOLIAGE_TURN = Math.PI * 0.6;
+const TERRAIN_MARK_COUNT = 64;
+const PLANT_COUNT = 18;
+const TREE_COUNT = 9;
+const TREE_GAP = 2.6;
+const FOLIAGE_SIZE_MIN = 0.7;
+const FOLIAGE_SIZE_SPAN = 0.62;
+const FOLIAGE_TURN = Math.PI * 1.1;
+const TREE_SIZE_MIN = 0.8;
+const TREE_SIZE_SPAN = 0.4;
+const TREE_TURN = Math.PI * 0.5;
 const GROUND_PATCH_COUNT = 16;
 const GROUND_PATCH_RX_MIN = 3.4;
 const GROUND_PATCH_RX_SPAN = 4.2;
@@ -142,9 +148,39 @@ function scatterTerrain(buildingBounds) {
     if (insideBounds(x, y, buildingBounds)) continue;
     marks.push(terrainMark(`terrain${i}`, terrainGlyph(i), x, y, i));
   }
+  scatterCatalog(marks, buildingBounds, PLANT_COUNT, 'plant', 601, plantGlyph);
+  scatterTrees(marks, buildingBounds);
   addPatch(marks, GLYPH.FLAMMABLE, 11.1, 12.8, 5, 'burn');
   addPatch(marks, GLYPH.WET, 12.4, 7.2, 4, 'wet');
   return marks;
+}
+
+function scatterCatalog(marks, buildingBounds, count, prefix, seed, chooseGlyph) {
+  for (let i = 0; i < count; i += 1) {
+    const x = 0.8 + hash(i * 3 + seed) * (WORLD_WIDTH - 1.6);
+    const y = 0.8 + hash(i * 3 + seed + 1) * (WORLD_HEIGHT - 1.6);
+    if (insideBounds(x, y, buildingBounds)) continue;
+    marks.push(terrainMark(`${prefix}${i}`, chooseGlyph(i + seed), x, y, seed + i));
+  }
+}
+
+function scatterTrees(marks, buildingBounds) {
+  let placed = 0;
+  for (let i = 0; placed < TREE_COUNT && i < TREE_COUNT * 5; i += 1) {
+    const x = 1.2 + hash(i * 3 + 701) * (WORLD_WIDTH - 2.4);
+    const y = 1.2 + hash(i * 3 + 702) * (WORLD_HEIGHT - 2.4);
+    if (insideBounds(x, y, buildingBounds)) continue;
+    if (tooCloseToTree(marks, x, y)) continue;
+    marks.push(terrainMark(`tree${placed}`, treeGlyph(i), x, y, 800 + i));
+    placed += 1;
+  }
+}
+
+function tooCloseToTree(marks, x, y) {
+  return marks.some((mark) => (
+    glyphById(mark.glyphId)?.tree
+    && Math.hypot(mark.x - x, mark.y - y) < TREE_GAP
+  ));
 }
 
 function addPatch(marks, glyphId, cx, cy, count, prefix) {
@@ -166,22 +202,33 @@ function terrainMark(id, glyphId, x, y, seed) {
   const mark = { id, glyphId, x, y };
   const glyph = glyphById(glyphId);
   if (!glyph?.foliage) return mark;
-  mark.size = glyph.size * (FOLIAGE_SIZE_MIN + hash(seed + 211) * FOLIAGE_SIZE_SPAN);
-  mark.rotation = (hash(seed + 307) - 0.5) * FOLIAGE_TURN;
+  const sizeMin = glyph.tree ? TREE_SIZE_MIN : FOLIAGE_SIZE_MIN;
+  const sizeSpan = glyph.tree ? TREE_SIZE_SPAN : FOLIAGE_SIZE_SPAN;
+  const turn = glyph.tree ? TREE_TURN : FOLIAGE_TURN;
+  mark.size = glyph.size * (sizeMin + hash(seed + 211) * sizeSpan);
+  mark.rotation = (hash(seed + 307) - 0.5) * turn;
   return mark;
 }
 
 function terrainGlyph(i) {
   const roll = hash(i + 97);
-  if (roll < 0.34) return GLYPH.GROUND;
-  if (roll < 0.54) return GLYPH.GRASS;
-  if (roll < 0.82) return foliageGlyph(i);
+  if (roll < 0.28) return GLYPH.GROUND;
+  if (roll < 0.46) return GLYPH.GRASS;
+  if (roll < 0.84) return plantGlyph(i);
   if (roll < 0.92) return GLYPH.FLAMMABLE;
   return GLYPH.WET;
 }
 
-function foliageGlyph(i) {
-  const ids = glyphs.filter((entry) => entry.foliage);
+function plantGlyph(i) {
+  return pickGlyph(i, (entry) => entry.foliage && !entry.tree);
+}
+
+function treeGlyph(i) {
+  return pickGlyph(i, (entry) => entry.tree);
+}
+
+function pickGlyph(i, match) {
+  const ids = glyphs.filter(match);
   return ids[Math.floor(hash(i + 53) * ids.length)].id;
 }
 

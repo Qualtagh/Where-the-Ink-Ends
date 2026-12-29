@@ -49,6 +49,38 @@ test('foliage marks are not all the same rotation', () => {
   assert.equal(foliage.every((mark) => mark.rotation === foliage[0].rotation), false);
 });
 
+test('foliage marks are not all the same size', () => {
+  const foliage = createLevel().terrain.filter((mark) => glyphById(mark.glyphId)?.foliage);
+  assert.ok(foliage.length >= 2);
+  assert.equal(foliage.every((mark) => mark.size === foliage[0].size), false);
+});
+
+test('the field includes at least one tree', () => {
+  const trees = createLevel().terrain.filter((mark) => glyphById(mark.glyphId)?.tree);
+  assert.ok(trees.length >= 1);
+});
+
+test('the field uses several plant types', () => {
+  const plants = createLevel().terrain.filter((mark) => {
+    const glyph = glyphById(mark.glyphId);
+    return glyph?.foliage && !glyph.tree;
+  });
+  const types = new Set(plants.map((mark) => mark.glyphId));
+  assert.ok(types.size >= 4);
+});
+
+test('foliage stays smaller than the hero', () => {
+  const level = createLevel();
+  const hero = level.entities.find((entity) => entity.id === 'hero');
+  const heroSize = glyphById(hero.glyphId).size;
+  const foliage = level.terrain.filter((mark) => glyphById(mark.glyphId)?.foliage);
+  assert.ok(foliage.length >= 1);
+  for (const mark of foliage) {
+    const drawn = Number.isFinite(mark.size) ? mark.size : glyphById(mark.glyphId).size;
+    assert.ok(drawn < heroSize);
+  }
+});
+
 test('ground patches are not all the same tone', () => {
   const ground = createLevel().ground ?? [];
   assert.ok(ground.length >= 2);
