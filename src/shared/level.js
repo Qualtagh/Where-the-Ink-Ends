@@ -66,7 +66,6 @@ export function createLevel() {
     item('bombPickup', GLYPH.BOMB, fieldX(0.253), fieldY(0.356)),
     item('spearPickup', GLYPH.SPEAR, fieldX(0.263), fieldY(0.65)),
     item('beamPickup', GLYPH.BEAM, fieldX(0.331), fieldY(0.511)),
-    item('waterPickup', GLYPH.WATER, fieldX(0.381), fieldY(0.417)),
     item('firePatch', GLYPH.FIRE, fieldX(0.356), fieldY(0.7)),
     item('key', GLYPH.KEY, building.door.x - KEY_AHEAD_OF_DOOR, building.door.y - KEY_ABOVE_DOOR),
     ...building.bricks,

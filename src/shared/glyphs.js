@@ -84,7 +84,7 @@ export const glyphs = Object.freeze([
     holdReach: 0.48,
     holdSide: 0.26,
   }),
-  glyph(GLYPH.SPEAR, '🔱', ROLE.WEAPON, VERB.SPEAR, 0.92, false, false, {
+  glyph(GLYPH.SPEAR, '🔱', ROLE.WEAPON, VERB.WATER, 0.92, false, false, {
     contour: true,
     aimTurn: Math.PI / 2,
     holdReach: 0.54,
@@ -103,12 +103,7 @@ export const glyphs = Object.freeze([
     holdSide: 0.26,
   }),
   glyph(GLYPH.FIRE, '🔥', ROLE.EFFECT, VERB.FIRE, 0.95, true, false),
-  glyph(GLYPH.WATER, '💧', ROLE.EFFECT, VERB.WATER, 0.88, false, false, {
-    contour: true,
-    aimTurn: Math.PI / 2,
-    holdReach: 0.46,
-    holdSide: 0.24,
-  }),
+  glyph(GLYPH.WATER, '💧', ROLE.EFFECT, VERB.WATER, 0.88, false, false),
   glyph(GLYPH.WATER_WAVE, '~', ROLE.EFFECT, VERB.WATER, 0.98, false, false),
   glyph(GLYPH.BRICK, '🧱', ROLE.BUILDING, VERB.NONE, 1, false, true),
   glyph(GLYPH.DOOR, '🚪', ROLE.DOOR, VERB.NONE, 1.1, true, true),
