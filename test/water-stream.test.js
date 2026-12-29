@@ -67,7 +67,7 @@ test('a water stroke becomes a stream along its angle', () => {
   assert.equal(streams[0].length, 4.5);
 });
 
-test('holding water after a shot draws a stream along world aim', () => {
+test('holding a trident after a shot draws a stream along world aim', () => {
   const world = arena({
     aim: 1.7,
     entities: [holder({ cooldown: 0.2 })],
@@ -79,7 +79,19 @@ test('holding water after a shot draws a stream along world aim', () => {
   assert.equal(streams[0].y, 5);
 });
 
-test('holding water without a shot or cooldown draws no stream', () => {
+test('holding a trident ends the stream at a nearby aim point', () => {
+  const world = arena({
+    aim: 0,
+    aimX: 7,
+    aimY: 5,
+    entities: [holder({ cooldown: 0.2 })],
+  });
+  const streams = waterStreams(world);
+  assert.equal(streams.length, 1);
+  assert.equal(streams[0].length, 2);
+});
+
+test('holding a trident without a shot or cooldown draws no stream', () => {
   const world = arena({
     entities: [holder({ cooldown: 0 })],
   });
@@ -116,7 +128,7 @@ function holder(fields) {
     faction: FACTION.PLAYER,
     hp: 5,
     status: STATUS.NONE,
-    heldGlyphId: GLYPH.WATER,
+    heldGlyphId: GLYPH.SPEAR,
     cooldown: 0,
     ...fields,
   };

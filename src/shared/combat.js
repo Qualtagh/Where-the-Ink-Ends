@@ -26,10 +26,6 @@ export const BOMB_ARC_HEIGHT = 1.8;
 export const BOMB_RADIUS = 1.8;
 export const BOMB_DAMAGE = 2;
 export const BOMB_TTL = 0.18;
-export const SPEAR_SPEED = 14;
-export const SPEAR_LIFE = 0.7;
-export const SPEAR_RADIUS = 0.22;
-export const SPEAR_DAMAGE = 1;
 export const BEAM_DAMAGE = 1;
 export const BEAM_RADIUS = BEAM_FRINGE_OFFSET;
 export const BEAM_TTL = 0.14;
@@ -132,7 +128,7 @@ function takePickup(world, actor, item) {
 }
 
 function canHold(glyph) {
-  return glyph.role === ROLE.WEAPON || glyph.verb === VERB.WATER;
+  return glyph.role === ROLE.WEAPON;
 }
 
 function dropHeld(world, actor) {
@@ -208,7 +204,6 @@ function fireActor(world, actor, angle, target = null) {
   const verb = heldVerb(actor);
   if (verb === VERB.SLASH || verb === VERB.NONE) slash(world, actor, angle);
   else if (verb === VERB.BOMB) throwBomb(world, actor, angle);
-  else if (verb === VERB.SPEAR) throwSpear(world, actor, angle);
   else if (verb === VERB.BEAM) {
     if (actor.heldGlyphId === GLYPH.PULSE) firePulse(world, actor, angle, target);
     else fireBeam(world, actor, angle, target);
@@ -260,26 +255,6 @@ function throwBomb(world, actor, angle) {
     damage: weaponDamage(actor, BOMB_DAMAGE),
     ownerId: actor.id,
   });
-}
-
-function throwSpear(world, actor, angle) {
-  world.projectiles.push(shot(actor, angle, VERB.SPEAR, GLYPH.SPEAR, SPEAR_SPEED, SPEAR_LIFE, weaponDamage(actor, SPEAR_DAMAGE)));
-}
-
-function shot(actor, angle, kind, glyphId, speed, life, damage) {
-  return {
-    kind,
-    x: actor.x,
-    y: actor.y,
-    vx: Math.cos(angle) * speed,
-    vy: Math.sin(angle) * speed,
-    angle,
-    ttl: life,
-    glyphId,
-    faction: actor.faction,
-    damage,
-    ownerId: actor.id,
-  };
 }
 
 function weaponCooldown(actor) {
@@ -397,35 +372,7 @@ function advanceProjectiles(world, dt) {
         continue;
       }
       explodeBomb(world, projectile);
-      continue;
     }
-    const fromX = projectile.x;
-    const fromY = projectile.y;
-    projectile.x += projectile.vx * dt;
-    projectile.y += projectile.vy * dt;
-    if (projectile.ttl <= 0) continue;
-    if (outOfWorld(world, projectile.x, projectile.y)) continue;
-    const radius = SPEAR_RADIUS;
-    const travel = Math.hypot(projectile.x - fromX, projectile.y - fromY);
-    const heading = travel > 1e-9
-      ? Math.atan2(projectile.y - fromY, projectile.x - fromX)
-      : (projectile.angle ?? 0);
-    const obstacleAt = firstSolidDistance(world, fromX, fromY, heading, travel, radius);
-    const victimHit = firstVictimAlong(
-      world,
-      projectile,
-      fromX,
-      fromY,
-      heading,
-      travel,
-      radius + ACTOR_RADIUS,
-    );
-    if (victimHit && victimHit.distance <= obstacleAt) {
-      hurt(world, victimHit.victim, projectile.damage, projectile.faction, projectile);
-      continue;
-    }
-    if (obstacleAt <= travel) continue;
-    kept.push(projectile);
   }
   world.projectiles = kept;
 }
@@ -467,20 +414,6 @@ function explodeBomb(world, bomb) {
     if (Math.hypot(entity.x - x, entity.y - y) > BOMB_RADIUS) continue;
     hurt(world, entity, bomb.damage, bomb.faction, { x, y });
   }
-}
-
-function firstVictimAlong(world, projectile, fromX, fromY, angle, travel, reach) {
-  let nearest = null;
-  let nearestDistance = travel + 1e-9;
-  for (const entity of world.entities) {
-    if (!livingActor(entity) || entity.faction === projectile.faction) continue;
-    if (entity.faction === FACTION.NEUTRAL) continue;
-    const hitAt = rayHitsCircle(fromX, fromY, angle, entity.x, entity.y, reach);
-    if (hitAt == null || hitAt > nearestDistance) continue;
-    nearest = entity;
-    nearestDistance = hitAt;
-  }
-  return nearest ? { victim: nearest, distance: nearestDistance } : null;
 }
 
 function shotLimit(world, actor, maxRange, target) {
@@ -674,7 +607,6 @@ function weaponDamage(actor, base) {
 function fightReach(actor) {
   const verb = heldVerb(actor);
   if (verb === VERB.BEAM) return BEAM_LENGTH;
-  if (verb === VERB.SPEAR) return 6;
   if (verb === VERB.BOMB) return BOMB_THROW_DISTANCE;
   if (verb === VERB.WATER) return WATER_REACH;
   return SLASH_LENGTH + SLASH_REACH;

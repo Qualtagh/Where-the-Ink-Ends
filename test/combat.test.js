@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND } from '../src/shared/commands.js';
-import { FACTION, GROWTH_KILLS, HERO_HP, ORDER, QUEST, STATUS } from '../src/shared/constants.js';
+import { BEAM_LENGTH, FACTION, GROWTH_KILLS, HERO_HP, ORDER, QUEST, STATUS } from '../src/shared/constants.js';
 import {
   applyCombat,
   BOMB_THROW_DISTANCE,
@@ -154,6 +154,52 @@ test('a beam stops at a solid tree', () => {
   assert.ok(stroke.glyphs.every((glyph) => glyph.x < tree.x));
 });
 
+test('a beam ends at a nearby aim point', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.BEAM),
+  ]);
+  world.aimX = 9;
+  world.aimY = 9;
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  const stroke = world.strokes.find((entry) => entry.glyphId === GLYPH.BEAM);
+  assert.equal(stroke.length, 4);
+  assert.ok(stroke.glyphs.every((glyph) => glyph.x <= 9 + 1e-9));
+});
+
+test('a beam keeps max range when the aim point is farther', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.BEAM),
+  ]);
+  world.aimX = 5 + BEAM_LENGTH + 4;
+  world.aimY = 9;
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  const stroke = world.strokes.find((entry) => entry.glyphId === GLYPH.BEAM);
+  assert.equal(stroke.length, BEAM_LENGTH);
+});
+
+test('a beam does not hit a foe beyond a nearby aim point', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.BEAM),
+    actor('foe', GLYPH.ENEMY_GRUNT, 12, 9, FACTION.ENEMY, 3, null),
+  ]);
+  world.aimX = 8;
+  world.aimY = 9;
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.equal(entity(world, 'foe').hp, 3);
+});
+
+test('a pulse does not reach a foe beyond a nearby aim point', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.PULSE),
+    actor('foe', GLYPH.ENEMY_GRUNT, 12, 9, FACTION.ENEMY, 3, null),
+  ]);
+  world.aimX = 8;
+  world.aimY = 9;
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  for (let i = 0; i < 30; i += 1) applyCombat(world, 1 / 60, []);
+  assert.equal(entity(world, 'foe').hp, 3);
+});
+
 test('a beam aimed past an enemy still hits if the segment intersects', () => {
   const world = arena([
     actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.BEAM),
@@ -173,16 +219,16 @@ test('a pulse aimed past an enemy still hits if the segment intersects', () => {
   assert.equal(entity(world, 'foe').hp, 2);
 });
 
-test('a spear stops at brick', () => {
+test('a trident stream stops at brick', () => {
   const world = arena([
     actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.SPEAR),
     actor('brick', GLYPH.BRICK, 8, 9, FACTION.NEUTRAL, 1, null),
     actor('foe', GLYPH.ENEMY_GRUNT, 12, 9, FACTION.ENEMY, 3, null),
   ]);
   applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
-  for (let i = 0; i < 40; i += 1) applyCombat(world, 1 / 60, []);
-  assert.equal(entity(world, 'foe').hp, 3);
-  assert.equal(world.projectiles.length, 0);
+  const stroke = world.strokes.find((entry) => entry.kind === 'water');
+  assert.ok(stroke.length < 3);
+  assert.equal(entity(world, 'foe').status, STATUS.NONE);
 });
 
 test('walking over a pulse weapon equips it', () => {
@@ -241,12 +287,20 @@ test('growth rewrites the hero after GROWTH_KILLS', () => {
   assert.equal(entity(world, 'hero').glyphId, GLYPH.HERO_GROWN);
 });
 
-test('using water sets wet status', () => {
+test('using a trident sets wet status', () => {
   const world = arena([
-    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SPEAR),
   ]);
   applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
   assert.equal(entity(world, 'hero').status, STATUS.WET);
+});
+
+test('a held trident sprays a water stream', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SPEAR),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.ok(world.strokes.some((entry) => entry.kind === 'water'));
 });
 
 test('a thrown bomb flies forward', () => {
@@ -299,16 +353,38 @@ test('a bomb burst leaves a short explosion stroke', () => {
 
 test('a water stream wets a foe ahead of the spray', () => {
   const world = arena([
-    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SPEAR),
     actor('foe', GLYPH.ENEMY_GRUNT, 5 + WATER_REACH * 0.6, 5, FACTION.ENEMY, 3, GLYPH.BEAM),
   ]);
   applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
   assert.equal(entity(world, 'foe').status, STATUS.WET);
 });
 
+test('a water stream ends at a nearby aim point', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SPEAR),
+  ]);
+  world.aimX = 6.5;
+  world.aimY = 5;
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  const stroke = world.strokes.find((entry) => entry.kind === 'water');
+  assert.equal(stroke.length, 1.5);
+});
+
+test('a water stream does not wet a foe beyond a nearby aim point', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SPEAR),
+    actor('foe', GLYPH.ENEMY_GRUNT, 8, 5, FACTION.ENEMY, 3, GLYPH.BEAM),
+  ]);
+  world.aimX = 6.2;
+  world.aimY = 5;
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.equal(entity(world, 'foe').status, STATUS.NONE);
+});
+
 test('a water stream does not wet a foe behind the spray', () => {
   const world = arena([
-    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SPEAR),
     actor('foe', GLYPH.ENEMY_GRUNT, 3.2, 5, FACTION.ENEMY, 3, GLYPH.BEAM),
   ]);
   applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
@@ -318,7 +394,7 @@ test('a water stream does not wet a foe behind the spray', () => {
 test('a water stream pushes a foe away', () => {
   const foeX = 6.4;
   const world = arena([
-    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SPEAR),
     actor('foe', GLYPH.ENEMY_GRUNT, foeX, 5, FACTION.ENEMY, 3, GLYPH.BEAM),
   ]);
   applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
@@ -328,7 +404,7 @@ test('a water stream pushes a foe away', () => {
 test('a water stream douses fire on the ground', () => {
   const fire = { id: 'fire', glyphId: GLYPH.FIRE, x: 6.5, y: 5 };
   const world = arena([
-    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SPEAR),
   ]);
   world.terrain = [fire];
   applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
@@ -337,7 +413,7 @@ test('a water stream douses fire on the ground', () => {
 
 test('a water stream grows a plant where it hits the ground', () => {
   const world = arena([
-    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SPEAR),
   ]);
   applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
   assert.ok(world.terrain.some((mark) => mark.glyphId === GLYPH.SPROUT));
@@ -346,7 +422,7 @@ test('a water stream grows a plant where it hits the ground', () => {
 test('a water stream restores ash to a sprout', () => {
   const ash = { id: 'ash', glyphId: GLYPH.ASH, x: 6.4, y: 5 };
   const world = arena([
-    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SPEAR),
   ]);
   world.terrain = [ash];
   applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
@@ -355,7 +431,7 @@ test('a water stream restores ash to a sprout', () => {
 
 test('wet status dries after a short time', () => {
   const world = arena([
-    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SPEAR),
   ]);
   applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
   applyCombat(world, WET_SECONDS + 0.1, []);
@@ -379,6 +455,25 @@ test('walking over a spear equips it', () => {
   ]);
   applyCombat(world, 1 / 60, []);
   assert.equal(entity(world, 'hero').heldGlyphId, GLYPH.SPEAR);
+});
+
+test('walking over a water drop does not equip it', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SLASH),
+    item('waterDrop', GLYPH.WATER, 5.2, 5),
+  ]);
+  applyCombat(world, 1 / 60, []);
+  assert.equal(entity(world, 'hero').heldGlyphId, GLYPH.SLASH);
+  assert.ok(entity(world, 'waterDrop'));
+});
+
+test('an enemy trident sprays water at the hero', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, HERO_HP, GLYPH.SLASH),
+    actor('foe', GLYPH.ENEMY_GRUNT, 7, 5, FACTION.ENEMY, 3, GLYPH.SPEAR),
+  ]);
+  applyCombat(world, 1 / 60, []);
+  assert.equal(entity(world, 'hero').status, STATUS.WET);
 });
 
 test('an unarmed ally slashes instead of throwing a knife', () => {
