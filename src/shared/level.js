@@ -144,9 +144,11 @@ function insideBounds(x, y, bounds) {
 
 function terrainGlyph(i) {
   const roll = hash(i + 97);
-  if (roll < 0.5) return GLYPH.GROUND;
-  if (roll < 0.82) return GLYPH.GRASS;
-  if (roll < 0.93) return GLYPH.FLAMMABLE;
+  if (roll < 0.34) return GLYPH.GROUND;
+  if (roll < 0.56) return GLYPH.GRASS;
+  if (roll < 0.7) return GLYPH.FOLIAGE;
+  if (roll < 0.82) return GLYPH.SPROUT;
+  if (roll < 0.92) return GLYPH.FLAMMABLE;
   return GLYPH.WET;
 }
 

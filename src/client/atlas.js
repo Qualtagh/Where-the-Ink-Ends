@@ -6,10 +6,11 @@ export const ATLAS_BAKE_PX = 128;
 export async function bakeAtlas(catalog) {
   const dpr = Math.max(1, window.devicePixelRatio || 1);
   const bakePx = Math.ceil(ATLAS_BAKE_PX * dpr);
+  const sample = catalog.map((glyph) => glyph.character).join('');
   await Promise.all([
     document.fonts.load(`${bakePx}px "${FONT.SANS}"`),
     document.fonts.load(`${bakePx}px "${FONT.SYMBOLS}"`),
-    document.fonts.load(`${bakePx}px "${FONT.EMOJI}"`, '🙂🧱🚪🔒🔥💧'),
+    document.fonts.load(`${bakePx}px "${FONT.EMOJI}"`, sample),
   ]);
 
   const textures = {};

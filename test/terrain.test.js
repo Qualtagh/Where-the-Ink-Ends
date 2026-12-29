@@ -29,6 +29,19 @@ test('flammable mark near fire becomes fire or ash over ticks', () => {
   assert.ok(grass.glyphId === GLYPH.FIRE || grass.glyphId === GLYPH.ASH);
 });
 
+test('burnt flammable foliage leaves ash residue', () => {
+  const herb = { id: 'herb', glyphId: GLYPH.FOLIAGE, x: 2.2, y: 2 };
+  const world = {
+    terrain: [
+      { id: 'fire', glyphId: GLYPH.FIRE, x: 2, y: 2 },
+      herb,
+    ],
+    entities: [],
+  };
+  for (let i = 0; i < 40; i += 1) applyTerrain(world, 0.1);
+  assert.equal(herb.glyphId, GLYPH.ASH);
+});
+
 test('water removes a fire mark', () => {
   const fire = { id: 'fire', glyphId: GLYPH.FIRE, x: 3, y: 3 };
   const world = {
