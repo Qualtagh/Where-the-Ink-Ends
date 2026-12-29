@@ -77,14 +77,14 @@ body {
 
 .hud-skull {
   filter:
-    drop-shadow(0.7px 0 0 #3d2c1e)
-    drop-shadow(-0.7px 0 0 #3d2c1e)
-    drop-shadow(0 0.7px 0 #3d2c1e)
-    drop-shadow(0 -0.7px 0 #3d2c1e)
-    drop-shadow(0.7px 0.7px 0 #3d2c1e)
-    drop-shadow(-0.7px 0.7px 0 #3d2c1e)
-    drop-shadow(0.7px -0.7px 0 #3d2c1e)
-    drop-shadow(-0.7px -0.7px 0 #3d2c1e);
+    drop-shadow(0.5px 0 0 rgba(61, 44, 30, 0.36))
+    drop-shadow(-0.5px 0 0 rgba(61, 44, 30, 0.36))
+    drop-shadow(0 0.5px 0 rgba(61, 44, 30, 0.36))
+    drop-shadow(0 -0.5px 0 rgba(61, 44, 30, 0.36))
+    drop-shadow(0.5px 0.5px 0 rgba(61, 44, 30, 0.36))
+    drop-shadow(-0.5px 0.5px 0 rgba(61, 44, 30, 0.36))
+    drop-shadow(0.5px -0.5px 0 rgba(61, 44, 30, 0.36))
+    drop-shadow(-0.5px -0.5px 0 rgba(61, 44, 30, 0.36));
 }
 
 .hud-pip {
