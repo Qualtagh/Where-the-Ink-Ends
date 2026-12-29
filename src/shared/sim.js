@@ -35,6 +35,7 @@ function applyMoveHero(world, dt, commands) {
   const nx = hero.x + (dx / length) * HERO_SPEED * dt;
   const ny = hero.y + (dy / length) * HERO_SPEED * dt;
   hero.facing = Math.atan2(dy, dx);
+  hero.stride = hero.facing;
   tryMove(world, hero, nx, ny);
 }
 

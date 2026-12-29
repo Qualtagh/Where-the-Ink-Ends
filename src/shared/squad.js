@@ -1,12 +1,14 @@
 import { COMMAND } from './commands.js';
-import { FACTION, ORDER, ROLE, VERB } from './constants.js';
+import { FACTION, ORDER, ROLE, STRATEGY, VERB } from './constants.js';
 import { glyphById } from './glyphs.js';
 import { entityById } from './world.js';
 import { livingActor, tryMove } from './combat.js';
 
 export const ALLY_SPEED = 9.5;
 export const FOLLOW_DISTANCE = 1.35;
-export const FOLLOW_SPREAD = 0.7;
+export const LURK_DISTANCE = 1.9;
+export const PATROL_RADIUS = 1.05;
+export const PATROL_RATE = 1.35;
 export const ARRIVE_REACH = 0.18;
 
 export function applySquad(world, dt, commands) {
@@ -70,14 +72,14 @@ function moveAllies(world, dt) {
     && entity.faction === FACTION.PLAYER
     && entity.id !== world.heroId
   ));
-  allies.forEach((ally, index) => {
-    const goal = allyGoal(world, hero, ally, index, allies.length);
-    if (!goal) return;
+  for (const ally of allies) {
+    const goal = allyGoal(world, hero, ally, dt);
+    if (!goal) continue;
     stepToward(world, ally, goal.x, goal.y, dt);
-  });
+  }
 }
 
-function allyGoal(world, hero, ally, index, count) {
+function allyGoal(world, hero, ally, dt) {
   if (ally.order === ORDER.MOVE) {
     return { x: ally.orderX, y: ally.orderY };
   }
@@ -88,18 +90,55 @@ function allyGoal(world, hero, ally, index, count) {
       ally.orderY = target.y;
       return { x: target.x, y: target.y };
     }
+    ally.order = ORDER.FOLLOW;
+    ally.orderTargetId = null;
   }
-  if (!hero || !livingActor(hero)) return { x: ally.orderX, y: ally.orderY };
-  return followSlot(hero, index, count);
+  return strategyGoal(hero, ally, dt);
 }
 
-function followSlot(hero, index, count) {
-  const back = (hero.facing ?? 0) + Math.PI;
-  const spread = count <= 1 ? 0 : (index - (count - 1) / 2) * FOLLOW_SPREAD;
-  const angle = back + spread;
+function strategyGoal(hero, ally, dt) {
+  const strategy = ally.strategy ?? STRATEGY.FOLLOW;
+  if (strategy === STRATEGY.STEADY) {
+    return { x: ally.homeX ?? ally.x, y: ally.homeY ?? ally.y };
+  }
+  if (!hero || !livingActor(hero)) {
+    return { x: ally.homeX ?? ally.orderX, y: ally.homeY ?? ally.orderY };
+  }
+  if (strategy === STRATEGY.LURK) return lurkGoal(hero, ally, dt);
+  if (strategy === STRATEGY.PATROL) return patrolGoal(hero, ally, dt);
+  return followGoal(hero, ally);
+}
+
+function followGoal(hero, ally) {
+  const slot = nearHero(hero, ally, FOLLOW_DISTANCE);
+  return slot;
+}
+
+function lurkGoal(hero, ally, dt) {
+  ally.phase = (ally.phase ?? 0) + dt;
+  const anchor = nearHero(hero, ally, LURK_DISTANCE);
   return {
-    x: hero.x + Math.cos(angle) * FOLLOW_DISTANCE,
-    y: hero.y + Math.sin(angle) * FOLLOW_DISTANCE,
+    x: anchor.x + Math.cos(ally.phase * 0.8) * 0.22,
+    y: anchor.y + Math.sin(ally.phase * 1.1) * 0.22,
+  };
+}
+
+function patrolGoal(hero, ally, dt) {
+  ally.phase = (ally.phase ?? 0) + PATROL_RATE * dt;
+  const anchor = nearHero(hero, ally, FOLLOW_DISTANCE + 0.35);
+  return {
+    x: anchor.x + Math.cos(ally.phase) * PATROL_RADIUS,
+    y: anchor.y + Math.sin(ally.phase) * PATROL_RADIUS,
+  };
+}
+
+function nearHero(hero, ally, distance) {
+  const stride = hero.stride ?? Math.PI;
+  const slot = ally.slot ?? 0;
+  const angle = stride + Math.PI + slot * 0.85;
+  return {
+    x: hero.x + Math.cos(angle) * distance,
+    y: hero.y + Math.sin(angle) * distance,
   };
 }
 

@@ -6,6 +6,7 @@ import {
   ORDER,
   QUEST,
   STATUS,
+  STRATEGY,
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from './constants.js';
@@ -30,9 +31,9 @@ export function createLevel() {
   const heroId = 'hero';
   const building = packedBuilding();
   const entities = [
-    actor(heroId, GLYPH.HERO, 3.2, 9.1, FACTION.PLAYER, HERO_HP, GLYPH.SLASH),
-    actor('allyScout', GLYPH.ALLY_SCOUT, 2.1, 7.8, FACTION.PLAYER, ALLY_HP, null),
-    actor('allyGuard', GLYPH.ALLY_GUARD, 2.2, 10.4, FACTION.PLAYER, ALLY_HP, null),
+    actor(heroId, GLYPH.HERO, 3.2, 9.1, FACTION.PLAYER, HERO_HP, GLYPH.SLASH, STRATEGY.STEADY, 0),
+    actor('allyScout', GLYPH.ALLY_SCOUT, 2.1, 7.8, FACTION.PLAYER, ALLY_HP, null, STRATEGY.FOLLOW, 0),
+    actor('allyGuard', GLYPH.ALLY_GUARD, 2.2, 10.4, FACTION.PLAYER, ALLY_HP, null, STRATEGY.PATROL, 1),
     actor('enemyGrunt', GLYPH.ENEMY_GRUNT, 16.4, 5.6, FACTION.ENEMY, ENEMY_HP, GLYPH.SPEAR),
     actor('enemyBrute', GLYPH.ENEMY_BRUTE, 18.8, 11.3, FACTION.ENEMY, ENEMY_HP, GLYPH.BOMB),
     actor('enemySpitter', GLYPH.ENEMY_SPITTER, 14.7, 13.2, FACTION.ENEMY, ENEMY_HP, GLYPH.BEAM),
@@ -157,13 +158,14 @@ function hash(n) {
   return value - Math.floor(value);
 }
 
-function actor(id, glyphId, x, y, faction, hp, heldGlyphId) {
+function actor(id, glyphId, x, y, faction, hp, heldGlyphId, strategy, slot) {
   return {
     id,
     glyphId,
     x,
     y,
     facing: 0,
+    stride: Math.PI,
     faction,
     hp,
     status: STATUS.NONE,
@@ -172,6 +174,11 @@ function actor(id, glyphId, x, y, faction, hp, heldGlyphId) {
     orderX: x,
     orderY: y,
     orderTargetId: null,
+    strategy: strategy ?? STRATEGY.STEADY,
+    slot: slot ?? 0,
+    phase: 0,
+    homeX: x,
+    homeY: y,
   };
 }
 

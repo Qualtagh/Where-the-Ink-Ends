@@ -32,6 +32,13 @@ export const ORDER = Object.freeze({
   PICKUP: 'pickup',
 });
 
+export const STRATEGY = Object.freeze({
+  FOLLOW: 'follow',
+  LURK: 'lurk',
+  PATROL: 'patrol',
+  STEADY: 'steady',
+});
+
 export const QUEST = Object.freeze({
   TAKE_KEY: 'takeKey',
   OPEN_DOOR: 'openDoor',
