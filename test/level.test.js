@@ -43,6 +43,24 @@ test('key stays on the near side and extract sits beyond the door', () => {
   assert.ok(distance(hero, extract) > distance(hero, door));
 });
 
+test('quest markers and the building stay inside the field', () => {
+  const level = createLevel();
+  const ids = ['hero', 'key', 'door', 'lock', 'extract'];
+  for (const id of ids) {
+    const entity = level.entities.find((entry) => entry.id === id);
+    assert.equal(insideField(entity, level), true);
+  }
+  const bricks = level.entities.filter((entity) => entity.glyphId === GLYPH.BRICK);
+  assert.ok(bricks.length >= 2);
+  assert.equal(bricks.every((brick) => insideField(brick, level)), true);
+});
+
+test('scattered terrain stays inside the field', () => {
+  const level = createLevel();
+  assert.ok(level.terrain.length >= 1);
+  assert.equal(level.terrain.every((mark) => insideField(mark, level)), true);
+});
+
 test('foliage marks are not all the same rotation', () => {
   const foliage = createLevel().terrain.filter((mark) => glyphById(mark.glyphId)?.foliage);
   assert.ok(foliage.length >= 2);
@@ -98,4 +116,8 @@ function nearestOther(brick, bricks) {
 
 function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function insideField(point, level) {
+  return point.x >= 0 && point.x <= level.width && point.y >= 0 && point.y <= level.height;
 }
