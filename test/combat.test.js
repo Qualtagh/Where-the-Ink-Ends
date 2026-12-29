@@ -215,6 +215,22 @@ test('using water sets wet status', () => {
   assert.equal(entity(world, 'hero').status, STATUS.WET);
 });
 
+test('an enemy paths around a solid tree toward the hero', () => {
+  const tree = { id: 'tree', glyphId: GLYPH.TREE_LARGE, x: 10, y: 9, size: 2.05 };
+  const world = arena([
+    actor('hero', GLYPH.HERO, 16, 9, FACTION.PLAYER, HERO_HP, GLYPH.SLASH),
+    actor('foe', GLYPH.ENEMY_GRUNT, 4, 9, FACTION.ENEMY, 3, GLYPH.SPEAR),
+  ]);
+  world.terrain = [tree];
+  const before = entity(world, 'foe').x;
+  for (let i = 0; i < 80; i += 1) {
+    applyCombat(world, 0.1, []);
+    const foe = entity(world, 'foe');
+    assert.ok(Math.hypot(foe.x - tree.x, foe.y - tree.y) > tree.size / 2 + 0.3);
+  }
+  assert.ok(entity(world, 'foe').x > before + 4);
+});
+
 function arena(entities) {
   return {
     width: 32,

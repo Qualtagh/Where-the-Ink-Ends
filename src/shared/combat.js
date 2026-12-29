@@ -10,6 +10,7 @@ import {
   VERB,
 } from './constants.js';
 import { GLYPH, glyphById } from './glyphs.js';
+import { createWalkNav, stepAlongPath } from './pathfinding.js';
 import { blocked } from './terrain.js';
 import { entityById } from './world.js';
 
@@ -168,22 +169,18 @@ function allyFightTarget(world, ally) {
 }
 
 function actEnemies(world, dt) {
+  const nav = world.walkNav ?? createWalkNav(world);
   for (const enemy of world.entities) {
     if (!livingActor(enemy) || enemy.faction !== FACTION.ENEMY) continue;
     const prey = nearestPlayer(world, enemy, ENEMY_SIGHT);
     if (!prey) continue;
     const angle = Math.atan2(prey.y - enemy.y, prey.x - enemy.x);
-    enemy.facing = angle;
     const distance = Math.hypot(prey.x - enemy.x, prey.y - enemy.y);
     const reach = fightReach(enemy);
     if (distance > reach * 0.85) {
-      const step = ENEMY_SPEED * dt;
-      tryMove(
-        world,
-        enemy,
-        enemy.x + Math.cos(angle) * step,
-        enemy.y + Math.sin(angle) * step,
-      );
+      stepAlongPath(world, enemy, prey.x, prey.y, dt, ENEMY_SPEED, nav);
+    } else {
+      enemy.facing = angle;
     }
     if (distance <= reach) fireActor(world, enemy, angle);
   }
