@@ -26,6 +26,34 @@ test('an enemy slash reduces hero HP', () => {
   assert.equal(entity(world, 'hero').hp, 4);
 });
 
+test('guarding blocks a frontal enemy slash', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, HERO_HP, GLYPH.SLASH),
+    actor('foe', GLYPH.ENEMY_GRUNT, 6, 5, FACTION.ENEMY, 3, GLYPH.SLASH),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.DEFEND }]);
+  assert.equal(entity(world, 'hero').hp, HERO_HP);
+});
+
+test('guarding does not block a slash from behind', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, HERO_HP, GLYPH.SLASH),
+    actor('foe', GLYPH.ENEMY_GRUNT, 4, 5, FACTION.ENEMY, 3, GLYPH.SLASH),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.DEFEND }]);
+  assert.equal(entity(world, 'hero').hp, 4);
+});
+
+test('the hero can fire while guarding', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, HERO_HP, GLYPH.SLASH),
+    actor('foe', GLYPH.ENEMY_GRUNT, 6, 5, FACTION.ENEMY, 3, GLYPH.SLASH),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.DEFEND }, { type: COMMAND.FIRE }]);
+  assert.equal(entity(world, 'foe').hp, 2);
+  assert.equal(entity(world, 'hero').hp, HERO_HP);
+});
+
 test('a second hit in the same instant does not drain another HP', () => {
   const world = arena([
     actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, HERO_HP, GLYPH.SLASH),

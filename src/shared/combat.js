@@ -61,6 +61,7 @@ export function applyCombat(world, dt, commands) {
   world.terrain ??= [];
   coolActors(world, step);
   collectPickups(world);
+  applyDefend(world, list);
   fireHero(world, list);
   fightAllies(world);
   actEnemies(world, step);
@@ -147,6 +148,12 @@ function dropHeld(world, actor) {
   ));
 }
 
+function applyDefend(world, commands) {
+  const hero = entityById(world, world.heroId);
+  if (!hero) return;
+  hero.defending = livingActor(hero) && commands.some((command) => command.type === COMMAND.DEFEND);
+}
+
 function fireHero(world, commands) {
   if (!commands.some((command) => command.type === COMMAND.FIRE)) return;
   const hero = entityById(world, world.heroId);
@@ -230,7 +237,7 @@ function slash(world, actor, angle) {
   });
   for (const target of foesOf(world, actor)) {
     if (!hitsStroke(actor, angle, SLASH_LENGTH, target, SLASH_REACH)) continue;
-    hurt(world, target, damage, actor.faction);
+    hurt(world, target, damage, actor.faction, actor);
   }
 }
 
@@ -298,7 +305,7 @@ function fireBeam(world, actor, angle) {
   const damage = weaponDamage(actor, BEAM_DAMAGE);
   for (const target of foesOf(world, actor)) {
     if (!hitsBeamSegment(origin, angle, length, target, beamHitPad(target))) continue;
-    hurt(world, target, damage, actor.faction);
+    hurt(world, target, damage, actor.faction, actor);
   }
 }
 
@@ -372,7 +379,7 @@ function ignite(world, actor, angle) {
   for (const target of foesOf(world, actor)) {
     if (!hitsStroke(actor, angle, FIRE_REACH, target, SLASH_REACH)) continue;
     burnActor(target);
-    hurt(world, target, weaponDamage(actor, SLASH_DAMAGE), actor.faction);
+    hurt(world, target, weaponDamage(actor, SLASH_DAMAGE), actor.faction, actor);
   }
 }
 
@@ -411,7 +418,7 @@ function advanceProjectiles(world, dt) {
       radius + ACTOR_RADIUS,
     );
     if (victimHit && victimHit.distance <= obstacleAt) {
-      hurt(world, victimHit.victim, projectile.damage, projectile.faction);
+      hurt(world, victimHit.victim, projectile.damage, projectile.faction, projectile);
       continue;
     }
     if (obstacleAt <= travel) continue;
@@ -455,7 +462,7 @@ function explodeBomb(world, bomb) {
   for (const entity of world.entities) {
     if (!livingActor(entity) || entity.faction === bomb.faction) continue;
     if (Math.hypot(entity.x - x, entity.y - y) > BOMB_RADIUS) continue;
-    hurt(world, entity, bomb.damage, bomb.faction);
+    hurt(world, entity, bomb.damage, bomb.faction, { x, y });
   }
 }
 
@@ -560,7 +567,7 @@ function strikePulse(world, stroke, fromX, fromY, step) {
     if (!hitsStroke({ x: fromX, y: fromY }, stroke.angle, reach, target, beamHitPad(target))) {
       continue;
     }
-    hurt(world, target, stroke.damage, stroke.faction);
+    hurt(world, target, stroke.damage, stroke.faction, { x: fromX, y: fromY });
     stroke.ttl = 0;
     return;
   }
@@ -589,13 +596,24 @@ function ageStrokes(world, dt) {
     .filter((stroke) => stroke.ttl > 0);
 }
 
-function hurt(world, target, amount, attackerFaction) {
+function hurt(world, target, amount, attackerFaction, origin) {
   if (!livingActor(target)) return;
+  if (blocksGuard(world, target, origin)) return;
   if ((target.hurtCooldown ?? 0) > 0) return;
   target.hp = Math.max(0, target.hp - amount);
   target.hurtCooldown = HURT_COOLDOWN;
   if (target.hp > 0) return;
   kill(world, target, attackerFaction);
+}
+
+function blocksGuard(world, target, origin) {
+  if (!target.defending || target.id !== world.heroId) return false;
+  if (!origin) return true;
+  const dx = origin.x - target.x;
+  const dy = origin.y - target.y;
+  if (dx === 0 && dy === 0) return true;
+  const facing = target.facing ?? world.aim ?? 0;
+  return dx * Math.cos(facing) + dy * Math.sin(facing) >= 0;
 }
 
 function kill(world, target, attackerFaction) {
