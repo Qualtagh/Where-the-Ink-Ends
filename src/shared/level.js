@@ -10,9 +10,17 @@ import {
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from './constants.js';
-import { GLYPH, glyphById } from './glyphs.js';
+import { GLYPH, glyphById, glyphs } from './glyphs.js';
 
 const TERRAIN_MARK_COUNT = 56;
+const FOLIAGE_SIZE_MIN = 0.82;
+const FOLIAGE_SIZE_SPAN = 0.36;
+const FOLIAGE_TURN = Math.PI * 0.6;
+const GROUND_PATCH_COUNT = 16;
+const GROUND_PATCH_RX_MIN = 3.4;
+const GROUND_PATCH_RX_SPAN = 4.2;
+const GROUND_PATCH_RY_MIN = 2.6;
+const GROUND_PATCH_RY_SPAN = 3.4;
 const BRICK_PACK = 0.84;
 const BUILDING_FRONT_X = 23.4;
 const BUILDING_DOOR_Y = 9;
@@ -54,6 +62,7 @@ export function createLevel() {
     width: WORLD_WIDTH,
     height: WORLD_HEIGHT,
     terrain: scatterTerrain(building.bounds),
+    ground: scatterGround(),
     entities,
     heroId,
     quest: QUEST.TAKE_KEY,
@@ -110,18 +119,28 @@ function packedBuilding() {
   };
 }
 
+function scatterGround() {
+  const patches = [];
+  for (let i = 0; i < GROUND_PATCH_COUNT; i += 1) {
+    patches.push({
+      id: `ground${i}`,
+      x: hash(i * 3 + 401) * WORLD_WIDTH,
+      y: hash(i * 3 + 402) * WORLD_HEIGHT,
+      rx: GROUND_PATCH_RX_MIN + hash(i * 3 + 403) * GROUND_PATCH_RX_SPAN,
+      ry: GROUND_PATCH_RY_MIN + hash(i * 5 + 419) * GROUND_PATCH_RY_SPAN,
+      tone: hash(i + 443),
+    });
+  }
+  return patches;
+}
+
 function scatterTerrain(buildingBounds) {
   const marks = [];
   for (let i = 0; i < TERRAIN_MARK_COUNT; i += 1) {
     const x = 0.7 + hash(i * 2) * (WORLD_WIDTH - 1.4);
     const y = 0.7 + hash(i * 2 + 1) * (WORLD_HEIGHT - 1.4);
     if (insideBounds(x, y, buildingBounds)) continue;
-    marks.push({
-      id: `terrain${i}`,
-      glyphId: terrainGlyph(i),
-      x,
-      y,
-    });
+    marks.push(terrainMark(`terrain${i}`, terrainGlyph(i), x, y, i));
   }
   addPatch(marks, GLYPH.FLAMMABLE, 11.1, 12.8, 5, 'burn');
   addPatch(marks, GLYPH.WET, 12.4, 7.2, 4, 'wet');
@@ -143,14 +162,27 @@ function insideBounds(x, y, bounds) {
   return x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
 }
 
+function terrainMark(id, glyphId, x, y, seed) {
+  const mark = { id, glyphId, x, y };
+  const glyph = glyphById(glyphId);
+  if (!glyph?.foliage) return mark;
+  mark.size = glyph.size * (FOLIAGE_SIZE_MIN + hash(seed + 211) * FOLIAGE_SIZE_SPAN);
+  mark.rotation = (hash(seed + 307) - 0.5) * FOLIAGE_TURN;
+  return mark;
+}
+
 function terrainGlyph(i) {
   const roll = hash(i + 97);
   if (roll < 0.34) return GLYPH.GROUND;
-  if (roll < 0.56) return GLYPH.GRASS;
-  if (roll < 0.7) return GLYPH.FOLIAGE;
-  if (roll < 0.82) return GLYPH.SPROUT;
+  if (roll < 0.54) return GLYPH.GRASS;
+  if (roll < 0.82) return foliageGlyph(i);
   if (roll < 0.92) return GLYPH.FLAMMABLE;
   return GLYPH.WET;
+}
+
+function foliageGlyph(i) {
+  const ids = glyphs.filter((entry) => entry.foliage);
+  return ids[Math.floor(hash(i + 53) * ids.length)].id;
 }
 
 function hash(n) {

@@ -43,6 +43,18 @@ test('key stays on the near side and extract sits beyond the door', () => {
   assert.ok(distance(hero, extract) > distance(hero, door));
 });
 
+test('foliage marks are not all the same rotation', () => {
+  const foliage = createLevel().terrain.filter((mark) => glyphById(mark.glyphId)?.foliage);
+  assert.ok(foliage.length >= 2);
+  assert.equal(foliage.every((mark) => mark.rotation === foliage[0].rotation), false);
+});
+
+test('ground patches are not all the same tone', () => {
+  const ground = createLevel().ground ?? [];
+  assert.ok(ground.length >= 2);
+  assert.equal(ground.every((patch) => patch.tone === ground[0].tone), false);
+});
+
 function nearestOther(brick, bricks) {
   let nearest = Infinity;
   for (const other of bricks) {
