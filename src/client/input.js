@@ -5,10 +5,7 @@ import { PIXELS_PER_UNIT, screenToWorld } from './render.js';
 
 const CLICK_SLOP_PX = 6;
 const CURSOR = Object.freeze({
-  POINTER: '🖱️',
-  MOVE: '👣',
   ATTACK: '⚔️',
-  AIM: '🔫',
 });
 
 export function createInput(target, options = {}) {
@@ -213,7 +210,7 @@ function localPoint(target, event) {
 function createCursor() {
   const cursor = document.createElement('div');
   cursor.id = 'cursor';
-  cursor.textContent = CURSOR.POINTER;
+  paintAim(cursor);
   document.body.appendChild(cursor);
   return cursor;
 }
@@ -227,14 +224,25 @@ function moveCursor(cursor, clientX, clientY) {
 function paintCursor(cursor, world, point, aiming) {
   cursor.hidden = document.querySelector('.hud-overlay:not([hidden])') != null;
   if (cursor.hidden) return;
-  cursor.textContent = cursorGlyph(world, point, aiming);
+  const glyph = cursorGlyph(world, point, aiming);
+  if (glyph) {
+    cursor.classList.remove('cursor-aim');
+    cursor.replaceChildren();
+    cursor.textContent = glyph;
+    return;
+  }
+  paintAim(cursor);
+}
+
+function paintAim(cursor) {
+  cursor.classList.add('cursor-aim');
+  cursor.replaceChildren();
 }
 
 function cursorGlyph(world, point, aiming) {
-  if (aiming) return CURSOR.AIM;
-  if (!world || !point) return CURSOR.POINTER;
+  if (aiming) return null;
+  if (!world || !point) return null;
   const hit = entityAt(world, point);
   if (hit && isEnemy(hit)) return CURSOR.ATTACK;
-  if (hit && isSelectable(hit)) return CURSOR.POINTER;
-  return CURSOR.MOVE;
+  return null;
 }
