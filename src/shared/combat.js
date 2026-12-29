@@ -168,7 +168,7 @@ function fightAllies(world) {
     if (!target) continue;
     const angle = Math.atan2(target.y - ally.y, target.x - ally.x);
     ally.facing = angle;
-    fireActor(world, ally, angle);
+    fireActor(world, ally, angle, target);
   }
 }
 
@@ -199,21 +199,21 @@ function actEnemies(world, dt) {
     } else {
       enemy.facing = angle;
     }
-    if (distance <= reach) fireActor(world, enemy, angle);
+    if (distance <= reach) fireActor(world, enemy, angle, prey);
   }
 }
 
-function fireActor(world, actor, angle) {
+function fireActor(world, actor, angle, target = null) {
   if ((actor.cooldown ?? 0) > 0) return;
   const verb = heldVerb(actor);
   if (verb === VERB.SLASH || verb === VERB.NONE) slash(world, actor, angle);
   else if (verb === VERB.BOMB) throwBomb(world, actor, angle);
   else if (verb === VERB.SPEAR) throwSpear(world, actor, angle);
   else if (verb === VERB.BEAM) {
-    if (actor.heldGlyphId === GLYPH.PULSE) firePulse(world, actor, angle);
-    else fireBeam(world, actor, angle);
+    if (actor.heldGlyphId === GLYPH.PULSE) firePulse(world, actor, angle, target);
+    else fireBeam(world, actor, angle, target);
   }
-  else if (verb === VERB.WATER) sprayWater(world, actor, angle);
+  else if (verb === VERB.WATER) sprayWater(world, actor, angle, target);
   else if (verb === VERB.FIRE) ignite(world, actor, angle);
   actor.cooldown = weaponCooldown(actor);
 }
@@ -288,9 +288,10 @@ function weaponCooldown(actor) {
   return actor.faction === FACTION.ENEMY ? ENEMY_FIRE_COOLDOWN : FIRE_COOLDOWN;
 }
 
-function fireBeam(world, actor, angle) {
+function fireBeam(world, actor, angle, target) {
   const origin = { x: actor.x, y: actor.y };
-  const length = firstSolidDistance(world, origin.x, origin.y, angle, BEAM_LENGTH, BEAM_RADIUS);
+  const reach = shotLimit(world, actor, BEAM_LENGTH, target);
+  const length = firstSolidDistance(world, origin.x, origin.y, angle, reach, BEAM_RADIUS);
   world.strokes.push({
     kind: VERB.BEAM,
     x: actor.x,
@@ -309,7 +310,7 @@ function fireBeam(world, actor, angle) {
   }
 }
 
-function firePulse(world, actor, angle) {
+function firePulse(world, actor, angle, target) {
   const stroke = {
     kind: VERB.BEAM,
     x: actor.x,
@@ -322,6 +323,7 @@ function firePulse(world, actor, angle) {
     damage: weaponDamage(actor, BEAM_DAMAGE),
     speed: PULSE_SPEED,
     traveled: 0,
+    maxTravel: shotLimit(world, actor, BEAM_LENGTH, target),
     glyphs: [],
   };
   world.strokes.push(stroke);
@@ -329,13 +331,14 @@ function firePulse(world, actor, angle) {
   strikePulse(world, stroke, actor.x, actor.y, 0);
 }
 
-function sprayWater(world, actor, angle) {
+function sprayWater(world, actor, angle, target) {
+  const reach = shotLimit(world, actor, WATER_REACH, target);
   const length = firstSolidDistance(
     world,
     actor.x,
     actor.y,
     angle,
-    WATER_REACH,
+    reach,
     WATER_STREAM_RADIUS,
   );
   world.strokes.push({
@@ -480,6 +483,19 @@ function firstVictimAlong(world, projectile, fromX, fromY, angle, travel, reach)
   return nearest ? { victim: nearest, distance: nearestDistance } : null;
 }
 
+function shotLimit(world, actor, maxRange, target) {
+  if (target) {
+    return Math.min(maxRange, Math.hypot(target.x - actor.x, target.y - actor.y));
+  }
+  if (actor.id !== world.heroId) return maxRange;
+  if (!Number.isFinite(world.aimX) || !Number.isFinite(world.aimY)) return maxRange;
+  return Math.min(maxRange, Math.hypot(world.aimX - actor.x, world.aimY - actor.y));
+}
+
+function pulseTravel(stroke) {
+  return Number.isFinite(stroke.maxTravel) ? stroke.maxTravel : BEAM_LENGTH;
+}
+
 function firstSolidDistance(world, x, y, angle, maxLength, radius) {
   if (maxLength <= 0) return 0;
   const solids = solidBodies(world);
@@ -544,7 +560,7 @@ function advancePulses(world, dt) {
     stroke.traveled += step;
     placePulse(world, stroke);
     strikePulse(world, stroke, fromX, fromY, step);
-    if (stroke.traveled >= BEAM_LENGTH || outOfWorld(world, stroke.x, stroke.y)) {
+    if (stroke.traveled >= pulseTravel(stroke) || outOfWorld(world, stroke.x, stroke.y)) {
       stroke.ttl = 0;
     }
   }
@@ -555,7 +571,7 @@ function isPulseStroke(stroke) {
 }
 
 function placePulse(world, stroke) {
-  const remain = Math.max(0, BEAM_LENGTH - stroke.traveled);
+  const remain = Math.max(0, pulseTravel(stroke) - stroke.traveled);
   const want = Math.min(PULSE_DASH, remain);
   const clear = firstSolidDistance(world, stroke.x, stroke.y, stroke.angle, want, BEAM_RADIUS);
   stroke.length = clear;
