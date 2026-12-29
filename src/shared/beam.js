@@ -3,7 +3,7 @@ import { GLYPH } from './glyphs.js';
 
 export const BEAM_FRINGE_OFFSET = 0.28;
 export const PULSE_DASH = 1.6;
-export const PULSE_GAP = 0.9;
+export const PULSE_GAP = 1.5;
 
 const FAMILY_SPAN = Math.PI / 4;
 const PURE_BAND = 0.2;
@@ -51,30 +51,10 @@ export function layoutBeam(origin, angle, length) {
   return placed;
 }
 
-export function pulseDashes(length) {
-  const dashes = [];
-  const span = length ?? 0;
-  let distance = 0;
-  while (distance < span - 1e-9) {
-    const dash = Math.min(PULSE_DASH, span - distance);
-    dashes.push({ start: distance, length: dash });
-    distance += PULSE_DASH + PULSE_GAP;
-  }
-  return dashes;
-}
-
 export function layoutPulse(origin, angle, length) {
-  const placed = [];
-  const dirX = Math.cos(angle);
-  const dirY = Math.sin(angle);
-  for (const dash of pulseDashes(length)) {
-    const dashOrigin = {
-      x: origin.x + dirX * dash.start,
-      y: origin.y + dirY * dash.start,
-    };
-    placed.push(...layoutBeam(dashOrigin, angle, dash.length));
-  }
-  return placed;
+  const span = Math.max(0, Math.min(PULSE_DASH, length ?? PULSE_DASH));
+  if (span <= 0) return [];
+  return layoutBeam(origin, angle, span);
 }
 
 function strokeBlend(angle) {

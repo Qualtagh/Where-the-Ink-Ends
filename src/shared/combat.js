@@ -1,4 +1,4 @@
-import { BEAM_FRINGE_OFFSET, layoutBeam, layoutPulse, pulseDashes } from './beam.js';
+import { BEAM_FRINGE_OFFSET, layoutBeam, PULSE_DASH, PULSE_GAP } from './beam.js';
 import { COMMAND } from './commands.js';
 import {
   BEAM_LENGTH,
@@ -30,6 +30,9 @@ export const SPEAR_DAMAGE = 1;
 export const BEAM_DAMAGE = 1;
 export const BEAM_RADIUS = BEAM_FRINGE_OFFSET;
 export const BEAM_TTL = 0.14;
+export const PULSE_SPEED = 24;
+export const PULSE_COOLDOWN = (PULSE_DASH + PULSE_GAP) / PULSE_SPEED;
+export const PULSE_LIFE = BEAM_LENGTH / PULSE_SPEED;
 export const SHOT_SPEED = 11;
 export const SHOT_LIFE = 0.7;
 export const SHOT_DAMAGE = 1;
@@ -55,6 +58,7 @@ export function applyCombat(world, dt, commands) {
   fightAllies(world);
   actEnemies(world, step);
   advanceProjectiles(world, step);
+  advancePulses(world, step);
   ageStrokes(world, step);
   growHero(world);
   return world;
@@ -191,11 +195,14 @@ function fireActor(world, actor, angle) {
   if (verb === VERB.SLASH) slash(world, actor, angle);
   else if (verb === VERB.BOMB) plantBomb(world, actor, angle);
   else if (verb === VERB.SPEAR) throwSpear(world, actor, angle);
-  else if (verb === VERB.BEAM) fireBeam(world, actor, angle, actor.heldGlyphId === GLYPH.PULSE);
+  else if (verb === VERB.BEAM) {
+    if (actor.heldGlyphId === GLYPH.PULSE) firePulse(world, actor, angle);
+    else fireBeam(world, actor, angle);
+  }
   else if (verb === VERB.WATER) douse(world, actor, angle);
   else if (verb === VERB.FIRE) ignite(world, actor, angle);
   else defaultShot(world, actor, angle);
-  actor.cooldown = actor.faction === FACTION.ENEMY ? ENEMY_FIRE_COOLDOWN : FIRE_COOLDOWN;
+  actor.cooldown = weaponCooldown(actor);
 }
 
 function heldVerb(actor) {
@@ -262,12 +269,14 @@ function shot(actor, angle, kind, glyphId, speed, life, damage) {
   };
 }
 
-function fireBeam(world, actor, angle, pulsed) {
+function weaponCooldown(actor) {
+  if (actor.heldGlyphId === GLYPH.PULSE) return PULSE_COOLDOWN;
+  return actor.faction === FACTION.ENEMY ? ENEMY_FIRE_COOLDOWN : FIRE_COOLDOWN;
+}
+
+function fireBeam(world, actor, angle) {
   const origin = { x: actor.x, y: actor.y };
   const length = firstSolidDistance(world, origin.x, origin.y, angle, BEAM_LENGTH, BEAM_RADIUS);
-  const placed = pulsed
-    ? layoutPulse(origin, angle, length)
-    : layoutBeam(origin, angle, length);
   world.strokes.push({
     kind: VERB.BEAM,
     x: actor.x,
@@ -275,19 +284,35 @@ function fireBeam(world, actor, angle, pulsed) {
     angle,
     length,
     ttl: BEAM_TTL,
-    glyphId: pulsed ? GLYPH.PULSE : GLYPH.BEAM,
+    glyphId: GLYPH.BEAM,
     faction: actor.faction,
-    glyphs: placed,
+    glyphs: layoutBeam(origin, angle, length),
   });
   const damage = weaponDamage(actor, BEAM_DAMAGE);
   for (const target of foesOf(world, actor)) {
-    const pad = beamHitPad(target);
-    const struck = pulsed
-      ? hitsPulse(origin, angle, length, target, pad)
-      : hitsBeamSegment(origin, angle, length, target, pad);
-    if (!struck) continue;
+    if (!hitsBeamSegment(origin, angle, length, target, beamHitPad(target))) continue;
     hurt(world, target, damage, actor.faction);
   }
+}
+
+function firePulse(world, actor, angle) {
+  const stroke = {
+    kind: VERB.BEAM,
+    x: actor.x,
+    y: actor.y,
+    angle,
+    length: PULSE_DASH,
+    ttl: PULSE_LIFE,
+    glyphId: GLYPH.PULSE,
+    faction: actor.faction,
+    damage: weaponDamage(actor, BEAM_DAMAGE),
+    speed: PULSE_SPEED,
+    traveled: 0,
+    glyphs: [],
+  };
+  world.strokes.push(stroke);
+  placePulse(world, stroke);
+  strikePulse(world, stroke, actor.x, actor.y, 0);
 }
 
 function douse(world, actor, angle) {
@@ -445,15 +470,51 @@ function rayHitsCircle(ox, oy, angle, cx, cy, radius) {
   return null;
 }
 
-function hitsPulse(origin, angle, length, target, pad) {
-  for (const dash of pulseDashes(length)) {
-    const dashOrigin = {
-      x: origin.x + Math.cos(angle) * dash.start,
-      y: origin.y + Math.sin(angle) * dash.start,
-    };
-    if (hitsBeamSegment(dashOrigin, angle, dash.length, target, pad)) return true;
+function advancePulses(world, dt) {
+  for (const stroke of world.strokes) {
+    if (!isPulseStroke(stroke) || stroke.ttl <= 0) continue;
+    const fromX = stroke.x;
+    const fromY = stroke.y;
+    const step = stroke.speed * dt;
+    stroke.x += Math.cos(stroke.angle) * step;
+    stroke.y += Math.sin(stroke.angle) * step;
+    stroke.traveled += step;
+    placePulse(world, stroke);
+    strikePulse(world, stroke, fromX, fromY, step);
+    if (stroke.traveled >= BEAM_LENGTH || outOfWorld(world, stroke.x, stroke.y)) {
+      stroke.ttl = 0;
+    }
   }
-  return false;
+}
+
+function isPulseStroke(stroke) {
+  return stroke.glyphId === GLYPH.PULSE && Number.isFinite(stroke.speed);
+}
+
+function placePulse(world, stroke) {
+  const remain = Math.max(0, BEAM_LENGTH - stroke.traveled);
+  const want = Math.min(PULSE_DASH, remain);
+  const clear = firstSolidDistance(world, stroke.x, stroke.y, stroke.angle, want, BEAM_RADIUS);
+  stroke.length = clear;
+  stroke.glyphs = clear > 0
+    ? layoutBeam({ x: stroke.x, y: stroke.y }, stroke.angle, clear)
+    : [];
+  if (clear + 1e-4 < want) stroke.ttl = 0;
+}
+
+function strikePulse(world, stroke, fromX, fromY, step) {
+  if (stroke.ttl <= 0 && stroke.length <= 0) return;
+  const reach = step + Math.max(stroke.length, 0);
+  for (const target of world.entities) {
+    if (!livingActor(target) || target.faction === stroke.faction) continue;
+    if (target.faction === FACTION.NEUTRAL) continue;
+    if (!hitsStroke({ x: fromX, y: fromY }, stroke.angle, reach, target, beamHitPad(target))) {
+      continue;
+    }
+    hurt(world, target, stroke.damage, stroke.faction);
+    stroke.ttl = 0;
+    return;
+  }
 }
 
 function hitsBeamSegment(origin, angle, length, target, pad) {

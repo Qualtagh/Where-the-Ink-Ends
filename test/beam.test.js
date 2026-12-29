@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { GLYPH } from '../src/shared/glyphs.js';
-import { layoutBeam, layoutPulse, PULSE_DASH, PULSE_GAP } from '../src/shared/beam.js';
+import { layoutBeam, layoutPulse, PULSE_DASH } from '../src/shared/beam.js';
 
 test('horizontal beam uses the horizontal stroke', () => {
   const placed = layoutBeam({ x: 2, y: 3 }, 0, 4);
@@ -106,22 +106,17 @@ test('beam samples advance along the angle', () => {
   }
 });
 
-test('a pulse beam leaves gaps between dashes', () => {
-  const angle = 0;
-  const length = 8;
-  const placed = layoutPulse({ x: 0, y: 0 }, angle, length);
+test('a pulse layout is one short laser segment', () => {
+  const placed = layoutPulse({ x: 0, y: 0 }, 0, 8);
   const core = placed.filter((glyph) => !glyph.fringe);
   assert.ok(core.length > 1);
-  const gapAt = PULSE_DASH + PULSE_GAP * 0.5;
-  const nearGap = core.some((glyph) => Math.abs(glyph.x - gapAt) < PULSE_GAP * 0.35);
-  assert.equal(nearGap, false);
-  assert.ok(core.some((glyph) => glyph.x < PULSE_DASH));
-  assert.ok(core.some((glyph) => glyph.x >= PULSE_DASH + PULSE_GAP - 1e-9));
+  assert.ok(core.every((glyph) => glyph.x <= PULSE_DASH + 1e-9));
+  assert.ok(core.some((glyph) => glyph.x > PULSE_DASH * 0.5));
 });
 
 test('a pulse beam uses the same stroke glyphs as the continuous beam', () => {
   const angle = Math.PI / 8;
-  const beam = new Set(coreIds(layoutBeam({ x: 0, y: 0 }, angle, 6)));
+  const beam = new Set(coreIds(layoutBeam({ x: 0, y: 0 }, angle, PULSE_DASH)));
   const pulse = new Set(coreIds(layoutPulse({ x: 0, y: 0 }, angle, 6)));
   assert.deepEqual([...pulse].sort(), [...beam].sort());
 });
