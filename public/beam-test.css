@@ -28,5 +28,10 @@ body.beam-test #view {
 
 .beam-label-strokes {
   font-family: "Noto Sans Symbols 2", "Noto Sans", sans-serif;
-  font-size: 13px;
+  font-size: 12px;
+}
+
+.beam-label-facing {
+  font-size: 11px;
+  color: #5c4a32;
 }

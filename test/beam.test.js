@@ -1,22 +1,50 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { GLYPH } from '../src/shared/glyphs.js';
 import { layoutBeam } from '../src/shared/beam.js';
 
-test('horizontal beam uses the horizontal stroke', () => {
+test('horizontal beam faces along the shot', () => {
   const placed = layoutBeam({ x: 2, y: 3 }, 0, 4);
   const core = placed.filter((glyph) => !glyph.fringe);
   assert.ok(core.length > 0);
-  assert.ok(core.every((glyph) => glyph.glyphId === GLYPH.BEAM_H));
+  assert.ok(core.every((glyph) => Math.abs(glyph.facing) < 1e-9));
 });
 
-test('a diagonal beam uses a diagonal stroke', () => {
-  const placed = layoutBeam({ x: 1, y: 1 }, Math.PI / 4, 4);
+test('a diagonal beam faces the shot angle', () => {
+  const angle = Math.PI / 4;
+  const placed = layoutBeam({ x: 1, y: 1 }, angle, 4);
   const core = placed.filter((glyph) => !glyph.fringe);
   assert.ok(core.length > 0);
-  assert.ok(core.every((glyph) => (
-    glyph.glyphId === GLYPH.BEAM_D1 || glyph.glyphId === GLYPH.BEAM_D2
-  )));
+  assert.ok(core.every((glyph) => Math.abs(glyph.facing - angle) < 1e-9));
+});
+
+test('a beam uses one stroke glyph', () => {
+  const placed = layoutBeam({ x: 0, y: 0 }, 0.6, 4);
+  const ids = new Set(placed.map((glyph) => glyph.glyphId));
+  assert.equal(ids.size, 1);
+});
+
+test('nearby angles keep the same stroke glyph', () => {
+  const origin = { x: 0, y: 0 };
+  const step = (2 * Math.PI) / 180;
+  const left = layoutBeam(origin, 0.4, 4).filter((glyph) => !glyph.fringe);
+  const right = layoutBeam(origin, 0.4 + step, 4).filter((glyph) => !glyph.fringe);
+  assert.equal(left[0].glyphId, right[0].glyphId);
+});
+
+test('nearby angles change facing continuously', () => {
+  const origin = { x: 0, y: 0 };
+  const step = (2 * Math.PI) / 180;
+  const left = layoutBeam(origin, 0.4, 4).filter((glyph) => !glyph.fringe)[0];
+  const right = layoutBeam(origin, 0.4 + step, 4).filter((glyph) => !glyph.fringe)[0];
+  assert.ok(Math.abs((right.facing - left.facing) - step) < 1e-9);
+});
+
+test('nearby angles change rotation continuously', () => {
+  const origin = { x: 0, y: 0 };
+  const step = (2 * Math.PI) / 180;
+  const left = layoutBeam(origin, 0.4, 4).filter((glyph) => !glyph.fringe)[0];
+  const right = layoutBeam(origin, 0.4 + step, 4).filter((glyph) => !glyph.fringe)[0];
+  assert.ok(Math.abs((right.rotation - left.rotation) - step) < 1e-9);
 });
 
 test('fringe glyphs sit off the core', () => {

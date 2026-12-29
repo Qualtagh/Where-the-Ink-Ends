@@ -1,15 +1,14 @@
 import { BEAM_STEP } from './constants.js';
 import { GLYPH } from './glyphs.js';
 
-export const BEAM_FRINGE_OFFSET = 0.28;
+export const BEAM_FRINGE_OFFSET = 0.07;
 
-const MIX_BAND = Math.PI / 16;
-const STROKE_FAMILIES = [
-  { glyphId: GLYPH.BEAM_H, center: 0 },
-  { glyphId: GLYPH.BEAM_D2, center: Math.PI / 4 },
-  { glyphId: GLYPH.BEAM_V, center: Math.PI / 2 },
-  { glyphId: GLYPH.BEAM_D1, center: (3 * Math.PI) / 4 },
-];
+const STROKE_GLYPH = GLYPH.BEAM_V;
+const STROKE_TURN = -Math.PI / 2;
+
+export function beamRotation(facing) {
+  return (facing ?? 0) + STROKE_TURN;
+}
 
 export function layoutBeam(origin, angle, length) {
   const placed = [];
@@ -18,51 +17,36 @@ export function layoutBeam(origin, angle, length) {
   const dirY = Math.sin(angle);
   const perpX = -dirY;
   const perpY = dirX;
-  const strokes = strokeGlyphIds(angle);
 
   for (let i = 0; i <= steps; i += 1) {
     const distance = Math.min(length, i * BEAM_STEP);
     const x = origin.x + dirX * distance;
     const y = origin.y + dirY * distance;
-    const glyphId = strokes[i % strokes.length];
-    placed.push({ glyphId, x, y, facing: angle });
-    placed.push({
-      glyphId,
-      x: x + perpX * BEAM_FRINGE_OFFSET,
-      y: y + perpY * BEAM_FRINGE_OFFSET,
-      facing: angle,
-      fringe: true,
-    });
-    placed.push({
-      glyphId,
-      x: x - perpX * BEAM_FRINGE_OFFSET,
-      y: y - perpY * BEAM_FRINGE_OFFSET,
-      facing: angle,
-      fringe: true,
-    });
+    placed.push(strokeSample(x, y, angle, false));
+    placed.push(strokeSample(
+      x + perpX * BEAM_FRINGE_OFFSET,
+      y + perpY * BEAM_FRINGE_OFFSET,
+      angle,
+      true,
+    ));
+    placed.push(strokeSample(
+      x - perpX * BEAM_FRINGE_OFFSET,
+      y - perpY * BEAM_FRINGE_OFFSET,
+      angle,
+      true,
+    ));
   }
   return placed;
 }
 
-function strokeGlyphIds(angle) {
-  const turn = wrapTurn(angle);
-  const ranked = STROKE_FAMILIES
-    .map((family) => ({
-      glyphId: family.glyphId,
-      distance: turnDistance(turn, family.center),
-    }))
-    .sort((left, right) => left.distance - right.distance);
-  if (ranked[1].distance - ranked[0].distance < MIX_BAND) {
-    return [ranked[0].glyphId, ranked[1].glyphId];
-  }
-  return [ranked[0].glyphId];
-}
-
-function wrapTurn(angle) {
-  return ((angle % Math.PI) + Math.PI) % Math.PI;
-}
-
-function turnDistance(left, right) {
-  const delta = Math.abs(left - right);
-  return Math.min(delta, Math.PI - delta);
+function strokeSample(x, y, angle, fringe) {
+  const sample = {
+    glyphId: STROKE_GLYPH,
+    x,
+    y,
+    facing: angle,
+    rotation: beamRotation(angle),
+  };
+  if (fringe) sample.fringe = true;
+  return sample;
 }

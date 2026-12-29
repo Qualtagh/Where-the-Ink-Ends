@@ -1,16 +1,22 @@
 import { Application, Graphics } from '/node_modules/pixi.js/dist/pixi.mjs';
 import { bakeAtlas } from './atlas.js';
 import { createRenderer, PIXELS_PER_UNIT } from './render.js';
-import { FONT, VERB } from '../shared/constants.js';
+import { FACTION, FONT, VERB } from '../shared/constants.js';
 import { glyphs, glyphById } from '../shared/glyphs.js';
 import { layoutBeam } from '../shared/beam.js';
 
 const ANGLE_COUNT = 16;
 const COLS = 4;
-const ROWS = 4;
+const RING_ROWS = 4;
+const PAIR_DEGREES = [
+  [21, 23],
+  [44, 46],
+  [67, 69],
+  [88, 90],
+];
 const CELL = 8.2;
 const BEAM_DRAW_LENGTH = 2.7;
-const LABEL_BAND = 1.35;
+const LABEL_BAND = 1.55;
 
 boot();
 
@@ -71,26 +77,40 @@ async function boot() {
 function beamWorld() {
   const strokes = [];
   for (let i = 0; i < ANGLE_COUNT; i += 1) {
-    const col = i % COLS;
-    const row = Math.floor(i / COLS);
-    strokes.push({
-      id: i,
-      kind: VERB.BEAM,
-      x: col * CELL + CELL / 2,
-      y: row * CELL + LABEL_BAND + (CELL - LABEL_BAND) / 2,
-      angle: (i * Math.PI * 2) / ANGLE_COUNT,
-      length: BEAM_DRAW_LENGTH,
-    });
+    strokes.push(beamStroke(i, i % COLS, Math.floor(i / COLS), (i * Math.PI * 2) / ANGLE_COUNT));
   }
+  PAIR_DEGREES.forEach((pair, pairIndex) => {
+    pair.forEach((degrees, side) => {
+      const id = ANGLE_COUNT + pairIndex * 2 + side;
+      const col = (pairIndex * 2 + side) % COLS;
+      const row = RING_ROWS + Math.floor((pairIndex * 2 + side) / COLS);
+      strokes.push(beamStroke(id, col, row, (degrees * Math.PI) / 180));
+    });
+  });
+  const pairRows = Math.ceil((PAIR_DEGREES.length * 2) / COLS);
   return {
     width: COLS * CELL,
-    height: ROWS * CELL,
+    height: (RING_ROWS + pairRows) * CELL,
     heroId: null,
     selectedId: null,
     entities: [],
     terrain: [],
     projectiles: [],
     strokes,
+  };
+}
+
+function beamStroke(id, col, row, angle) {
+  return {
+    id,
+    kind: VERB.BEAM,
+    faction: FACTION.PLAYER,
+    col,
+    row,
+    x: col * CELL + CELL / 2,
+    y: row * CELL + LABEL_BAND + (CELL - LABEL_BAND) / 2,
+    angle,
+    length: BEAM_DRAW_LENGTH,
   };
 }
 
@@ -107,10 +127,8 @@ function drawGuides(guides, world, camera) {
   guides.clear();
   const unit = PIXELS_PER_UNIT * camera.zoom;
   for (const stroke of world.strokes) {
-    const col = stroke.id % COLS;
-    const row = Math.floor(stroke.id / COLS);
-    const topLeft = camera.toScreen(col * CELL, row * CELL);
-    const bottomRight = camera.toScreen((col + 1) * CELL, (row + 1) * CELL);
+    const topLeft = camera.toScreen(stroke.col * CELL, stroke.row * CELL);
+    const bottomRight = camera.toScreen((stroke.col + 1) * CELL, (stroke.row + 1) * CELL);
     guides.rect(topLeft.x, topLeft.y, bottomRight.x - topLeft.x, bottomRight.y - topLeft.y);
     guides.stroke({ width: 1, color: 0x8a7358, alpha: 0.22 });
 
@@ -138,6 +156,10 @@ function makeLabel(root, stroke) {
   const caption = strokeCaption(stroke);
   strokes.textContent = caption.core;
   node.append(angle, strokes);
+  const facing = document.createElement('div');
+  facing.className = 'beam-label-facing';
+  facing.textContent = caption.facing;
+  node.append(facing);
   if (caption.fringe) {
     const fringe = document.createElement('div');
     fringe.className = 'beam-label-strokes';
@@ -150,9 +172,7 @@ function makeLabel(root, stroke) {
 
 function placeLabels(labels, world, camera) {
   for (const label of labels) {
-    const col = label.stroke.id % COLS;
-    const row = Math.floor(label.stroke.id / COLS);
-    const screen = camera.toScreen(col * CELL + 0.18, row * CELL + 0.1);
+    const screen = camera.toScreen(label.stroke.col * CELL + 0.18, label.stroke.row * CELL + 0.1);
     label.node.style.left = `${screen.x}px`;
     label.node.style.top = `${screen.y}px`;
   }
@@ -164,11 +184,18 @@ function strokeCaption(stroke) {
     stroke.angle,
     stroke.length,
   );
-  const core = uniqueGlyphs(placed.filter((piece) => !piece.fringe));
+  const corePieces = placed.filter((piece) => !piece.fringe);
+  const core = uniqueGlyphs(corePieces);
   const fringe = uniqueGlyphs(placed.filter((piece) => piece.fringe));
   const coreText = core.map(glyphCaption).join(' ');
-  if (fringe.length === 0) return { core: coreText, fringe: '' };
-  return { core: coreText, fringe: `fringe ${fringe.map(glyphCaption).join(' ')}` };
+  const facing = corePieces[0]?.facing ?? stroke.angle;
+  const facingText = `facing ${formatDegrees(facing)}°`;
+  if (fringe.length === 0) return { core: coreText, facing: facingText, fringe: '' };
+  return {
+    core: coreText,
+    facing: facingText,
+    fringe: `fringe ${fringe.map(glyphCaption).join(' ')}`,
+  };
 }
 
 function uniqueGlyphs(pieces) {
@@ -186,5 +213,6 @@ function glyphCaption(glyphId) {
 
 function formatDegrees(angle) {
   const degrees = (angle * 180) / Math.PI;
-  return Number.isInteger(degrees) ? String(degrees) : degrees.toFixed(1);
+  const wrapped = ((degrees % 360) + 360) % 360;
+  return Number.isInteger(wrapped) ? String(wrapped) : wrapped.toFixed(1);
 }
