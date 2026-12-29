@@ -4,6 +4,9 @@ import { FACTION, ORDER, STATUS } from '../src/shared/constants.js';
 import { GLYPH, glyphById } from '../src/shared/glyphs.js';
 import { heldPose } from '../src/shared/hold.js';
 
+// Measured from Noto Color Emoji: 🗡️ tip sits down-left of the handle.
+const NATIVE_SWORD_TIP = (3 * Math.PI) / 4;
+
 test('a held sword sits beyond the body along facing', () => {
   const hero = actor(GLYPH.HERO, 5, 5, 0, GLYPH.SLASH);
   const pose = heldPose(hero);
@@ -19,11 +22,12 @@ test('a held sword sits beside the facing line', () => {
   assert.ok(Math.abs(side) > 0.12);
 });
 
-test('held sword rotation follows facing rather than staying native', () => {
-  const east = heldPose(actor(GLYPH.HERO, 5, 5, 0, GLYPH.SLASH));
-  const north = heldPose(actor(GLYPH.HERO, 5, 5, -Math.PI / 2, GLYPH.SLASH));
-  assert.notEqual(east.rotation, north.rotation);
-  assert.equal(north.rotation - east.rotation, -Math.PI / 2);
+test('held sword blade leads the attack along facing', () => {
+  for (const facing of [0, Math.PI / 2, Math.PI, -Math.PI / 2, 0.65]) {
+    const pose = heldPose(actor(GLYPH.HERO, 5, 5, facing, GLYPH.SLASH));
+    const blade = wrapAngle(NATIVE_SWORD_TIP + pose.rotation);
+    assert.ok(Math.abs(wrapAngle(blade - facing)) < 1e-9);
+  }
 });
 
 test('a held bomb stays upright while sitting off the body', () => {
@@ -56,4 +60,8 @@ function actor(glyphId, x, y, facing, heldGlyphId) {
     orderY: y,
     orderTargetId: null,
   };
+}
+
+function wrapAngle(angle) {
+  return Math.atan2(Math.sin(angle), Math.cos(angle));
 }

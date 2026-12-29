@@ -1,4 +1,7 @@
-import { glyphById } from './glyphs.js';
+import { GLYPH, glyphById } from './glyphs.js';
+
+// Noto Color Emoji 🗡️ points down-left; catalog aimTurn assumed the opposite lean.
+const SLASH_NATIVE_TIP = (3 * Math.PI) / 4;
 
 export function heldPose(actor) {
   const held = glyphById(actor.heldGlyphId);
@@ -16,6 +19,7 @@ export function heldPose(actor) {
 }
 
 export function aimedRotation(glyphId, facing) {
+  if (glyphId === GLYPH.SLASH) return (facing ?? 0) - SLASH_NATIVE_TIP;
   const turn = glyphById(glyphId)?.aimTurn;
   if (turn == null) return 0;
   return (facing ?? 0) + turn;
