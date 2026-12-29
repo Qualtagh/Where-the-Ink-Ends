@@ -1,15 +1,15 @@
+import { VERB } from './constants.js';
 import { GLYPH, glyphById } from './glyphs.js';
 
 // Noto Color Emoji 🗡️ points down-left; catalog aimTurn assumed the opposite lean.
 const SLASH_NATIVE_TIP = (3 * Math.PI) / 4;
 const SLASH_SWING = Math.PI * 0.72;
-const SLASH_TRAIL = 5;
 
 export function heldPose(actor, swing) {
   const held = glyphById(actor.heldGlyphId);
   if (!held) return null;
-  if (held.id === GLYPH.SLASH && Number.isFinite(swing)) {
-    return slashHeldPose(actor, held, swing);
+  if (held.verb === VERB.SLASH) {
+    return swordPose(actor, held, Number.isFinite(swing) ? swing : null);
   }
   const body = glyphById(actor.glyphId);
   const facing = actor.facing ?? 0;
@@ -23,22 +23,31 @@ export function heldPose(actor, swing) {
   };
 }
 
-export function slashArcPieces(stroke) {
-  const angle = stroke.angle ?? stroke.facing ?? 0;
-  const radius = stroke.length ?? 1.15;
-  const glyphId = stroke.glyphId ?? GLYPH.SLASH;
-  const pieces = [];
-  for (let i = 0; i < SLASH_TRAIL; i += 1) {
-    const progress = i / (SLASH_TRAIL - 1);
-    const pose = slashArcPose(stroke, angle, progress, radius);
-    pieces.push({
-      glyphId,
-      x: pose.x,
-      y: pose.y,
-      facing: pose.blade,
-    });
-  }
-  return pieces;
+export function slashPieces(stroke, swing, actor) {
+  const held = glyphById(GLYPH.SLASH);
+  const holder = actor ?? {
+    x: stroke.x,
+    y: stroke.y,
+    facing: stroke.angle ?? stroke.facing ?? 0,
+    glyphId: GLYPH.HERO,
+    heldGlyphId: GLYPH.SLASH,
+  };
+  const pose = swordPose(
+    {
+      ...holder,
+      facing: stroke.angle ?? stroke.facing ?? holder.facing ?? 0,
+      heldGlyphId: GLYPH.SLASH,
+    },
+    held,
+    Number.isFinite(swing) ? swing : 0,
+  );
+  return [{
+    glyphId: stroke.glyphId ?? GLYPH.SLASH,
+    x: pose.x,
+    y: pose.y,
+    rotation: pose.rotation,
+    pivot: pose.pivot,
+  }];
 }
 
 export function aimedRotation(glyphId, facing) {
@@ -48,25 +57,32 @@ export function aimedRotation(glyphId, facing) {
   return (facing ?? 0) + turn;
 }
 
-function slashHeldPose(actor, held, swing) {
-  const body = glyphById(actor.glyphId);
+function swordPose(actor, held, swing) {
+  const handle = swordHandle(actor, held);
   const facing = actor.facing ?? 0;
-  const radius = (body?.size ?? 1) * 0.5 + held.holdReach;
-  const pose = slashArcPose(actor, facing, clamp01(swing), radius);
+  const blade = swing == null ? facing : slashBlade(facing, swing);
   return {
-    x: pose.x,
-    y: pose.y,
-    rotation: aimedRotation(held.id, pose.blade),
+    x: handle.x,
+    y: handle.y,
+    rotation: aimedRotation(held.id, blade),
+    pivot: 'handle',
   };
 }
 
-function slashArcPose(origin, angle, progress, radius) {
-  const phi = angle + SLASH_SWING / 2 - SLASH_SWING * progress;
+function swordHandle(actor, held) {
+  const body = glyphById(actor.glyphId);
+  const facing = actor.facing ?? 0;
+  const reach = (body?.size ?? 1) * 0.5 + held.holdReach;
+  const side = held.holdSide;
+  const perp = facing + Math.PI / 2;
   return {
-    x: origin.x + Math.cos(phi) * radius,
-    y: origin.y + Math.sin(phi) * radius,
-    blade: phi - Math.PI / 2,
+    x: actor.x + Math.cos(facing) * reach + Math.cos(perp) * side,
+    y: actor.y + Math.sin(facing) * reach + Math.sin(perp) * side,
   };
+}
+
+function slashBlade(facing, swing) {
+  return facing + SLASH_SWING / 2 - SLASH_SWING * clamp01(swing);
 }
 
 function clamp01(value) {

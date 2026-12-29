@@ -3,7 +3,7 @@ import { BEAM_LENGTH, FACTION, LAYER, ROLE, STATUS, VERB } from '../shared/const
 import { layoutBeam, layoutPulse } from '../shared/beam.js';
 import { GLYPH, glyphById } from '../shared/glyphs.js';
 import { SLASH_TTL } from '../shared/combat.js';
-import { aimedRotation, heldPose, slashArcPieces } from '../shared/hold.js';
+import { aimedRotation, heldPose, slashPieces } from '../shared/hold.js';
 import { entityById } from '../shared/world.js';
 import { ATLAS_BAKE_PX } from './atlas.js';
 import { drawGround } from './ground.js';
@@ -18,6 +18,8 @@ export const PIXELS_PER_UNIT = 24;
 
 const BEAM_GLYPHS = new Set([GLYPH.BEAM_H, GLYPH.BEAM_V, GLYPH.BEAM_D1, GLYPH.BEAM_D2]);
 const HOLD_SCALE = 0.72;
+const HANDLE_AXIS = 0.78;
+const HANDLE_OPAQUE = 28;
 const STATUS_SCALE = 0.42;
 const TERRAIN_ALPHA = 0.82;
 const FRINGE_ALPHA = 0.34;
@@ -174,7 +176,7 @@ function drawStrokes(renderer, seen, world, camera) {
   for (let i = 0; i < strokes.length; i += 1) {
     const stroke = strokes[i];
     if (isWaterStroke(stroke)) continue;
-    const pieces = strokePieces(stroke);
+    const pieces = strokePieces(world, stroke);
     const tint = isBeamStroke(stroke) ? laserTint(world, stroke) : 0xffffff;
     for (let j = 0; j < pieces.length; j += 1) {
       drawStrokePiece(renderer, seen, layer, `s:${stroke.id ?? i}:${j}`, pieces[j], camera, 1, tint);
@@ -199,6 +201,7 @@ function drawStrokePiece(renderer, seen, layer, key, piece, camera, alpha, tint 
     scale: (piece.scale ?? 1) * (fringe ? 0.82 : 1),
     alpha: (piece.alpha ?? 1) * (fringe ? alpha * FRINGE_ALPHA : alpha),
     tint,
+    anchor: piece.pivot === 'handle' ? handleAnchor(renderer, piece.glyphId) : undefined,
   });
 }
 
@@ -261,7 +264,7 @@ function drawWaterRibbon(graphics, stream, camera, time) {
   graphics.stroke({ width: 0.16 * unit, color: WATER_RIBBON_CORE, alpha: 0.7, cap: 'round', join: 'round' });
 }
 
-function strokePieces(stroke) {
+function strokePieces(world, stroke) {
   if (Array.isArray(stroke.glyphs)) return stroke.glyphs;
   if (Array.isArray(stroke.placed)) return stroke.placed;
   if (isBeamStroke(stroke)) {
@@ -273,7 +276,7 @@ function strokePieces(stroke) {
     );
   }
   if (stroke.kind === VERB.SLASH || stroke.glyphId === GLYPH.SLASH) {
-    return slashArcPieces(stroke);
+    return slashStrokePieces(world, stroke);
   }
   if (stroke.kind === VERB.BOMB) return blastPieces(stroke);
   if (stroke.kind === VERB.FIRE) {
@@ -354,7 +357,11 @@ function drawHeldGlyph(renderer, seen, layer, entity, camera, world) {
     pose.x,
     pose.y,
     camera,
-    { scale: HOLD_SCALE, rotation: pose.rotation },
+    {
+      scale: HOLD_SCALE,
+      rotation: pose.rotation,
+      anchor: pose.pivot === 'handle' ? handleAnchor(renderer, entity.heldGlyphId) : undefined,
+    },
   );
 }
 
@@ -422,6 +429,8 @@ function place(renderer, seen, layer, key, glyphId, x, y, camera, options = {}) 
   const screen = screenOf(camera, x, y);
   sprite.x = screen.x;
   sprite.y = screen.y;
+  const anchor = options.anchor ?? { x: 0.5, y: 0.5 };
+  sprite.anchor.set(anchor.x, anchor.y);
   sprite.rotation = options.rotation ?? 0;
   sprite.alpha = options.alpha ?? 1;
   sprite.tint = options.tint ?? 0xffffff;
@@ -478,17 +487,114 @@ function strokeAngle(stroke) {
 
 function slashSwing(world, entity) {
   if (entity.heldGlyphId !== GLYPH.SLASH) return undefined;
+  const nearest = nearestSlash(world, entity.x, entity.y);
+  if (!nearest) return undefined;
+  return slashProgress(nearest);
+}
+
+function slashStrokePieces(world, stroke) {
+  const holder = nearestSwordHolder(world, stroke);
+  if (holder) return [];
+  return slashPieces(stroke, slashProgress(stroke), nearestActor(world, stroke));
+}
+
+function slashProgress(stroke) {
+  if (!Number.isFinite(stroke.ttl) || SLASH_TTL <= 0) return 0;
+  return 1 - Math.max(0, Math.min(1, stroke.ttl / SLASH_TTL));
+}
+
+function nearestSlash(world, x, y) {
   let nearest = null;
   let nearestDistance = 0.6;
   for (const stroke of world.strokes ?? []) {
     if (stroke.kind !== VERB.SLASH && stroke.glyphId !== GLYPH.SLASH) continue;
-    const distance = Math.hypot(stroke.x - entity.x, stroke.y - entity.y);
+    const distance = Math.hypot(stroke.x - x, stroke.y - y);
     if (distance >= nearestDistance) continue;
     nearest = stroke;
     nearestDistance = distance;
   }
-  if (!nearest || !Number.isFinite(nearest.ttl) || SLASH_TTL <= 0) return undefined;
-  return 1 - Math.max(0, Math.min(1, nearest.ttl / SLASH_TTL));
+  return nearest;
+}
+
+function nearestSwordHolder(world, stroke) {
+  let nearest = null;
+  let nearestDistance = 0.6;
+  for (const entity of world.entities ?? []) {
+    if (entity.heldGlyphId !== GLYPH.SLASH) continue;
+    const distance = Math.hypot(stroke.x - entity.x, stroke.y - entity.y);
+    if (distance >= nearestDistance) continue;
+    nearest = entity;
+    nearestDistance = distance;
+  }
+  return nearest;
+}
+
+function nearestActor(world, stroke) {
+  let nearest = null;
+  let nearestDistance = 0.6;
+  for (const entity of world.entities ?? []) {
+    if (glyphById(entity.glyphId)?.role !== ROLE.ACTOR) continue;
+    const distance = Math.hypot(stroke.x - entity.x, stroke.y - entity.y);
+    if (distance >= nearestDistance) continue;
+    nearest = entity;
+    nearestDistance = distance;
+  }
+  return nearest;
+}
+
+function handleAnchor(renderer, glyphId) {
+  renderer.handleAnchors ??= new Map();
+  const cached = renderer.handleAnchors.get(glyphId);
+  if (cached) return cached;
+  const anchor = measureHandleAnchor(renderer.atlas[glyphId]) ?? { x: 0.5, y: 0.5 };
+  renderer.handleAnchors.set(glyphId, anchor);
+  return anchor;
+}
+
+function measureHandleAnchor(texture) {
+  const canvas = textureCanvas(texture);
+  if (!canvas?.getContext) return null;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  const { width, height } = canvas;
+  const data = ctx.getImageData(0, 0, width, height).data;
+  let tipX = 0;
+  let tipY = 0;
+  let pommelX = 0;
+  let pommelY = 0;
+  let tipScore = -Infinity;
+  let pommelScore = -Infinity;
+  let found = false;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (data[(y * width + x) * 4 + 3] < HANDLE_OPAQUE) continue;
+      found = true;
+      const downLeft = -x + y;
+      const upRight = x - y;
+      if (downLeft > tipScore) {
+        tipScore = downLeft;
+        tipX = x;
+        tipY = y;
+      }
+      if (upRight > pommelScore) {
+        pommelScore = upRight;
+        pommelX = x;
+        pommelY = y;
+      }
+    }
+  }
+  if (!found) return null;
+  return {
+    x: (tipX + (pommelX - tipX) * HANDLE_AXIS) / width,
+    y: (tipY + (pommelY - tipY) * HANDLE_AXIS) / height,
+  };
+}
+
+function textureCanvas(texture) {
+  const resource = texture?.source?.resource;
+  if (resource?.getContext) return resource;
+  if (resource?.source?.getContext) return resource.source;
+  return null;
 }
 
 function statusGlyph(status) {
