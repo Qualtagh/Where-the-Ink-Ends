@@ -12,6 +12,8 @@ export function createWorld() {
     kills: 0,
     quest: level.quest,
     aim: 0,
+    spawnAge: 0,
+    spawnSerial: 0,
     projectiles: [],
     strokes: [],
   };
@@ -28,6 +30,8 @@ export function copyWorld(world) {
     kills: world.kills,
     quest: world.quest,
     aim: world.aim,
+    spawnAge: world.spawnAge ?? 0,
+    spawnSerial: world.spawnSerial ?? 0,
     projectiles: world.projectiles.map((shot) => ({ ...shot })),
     strokes: world.strokes.map((stroke) => ({ ...stroke })),
   };

@@ -2,6 +2,7 @@ import { COMMAND } from './commands.js';
 import { HERO_SPEED, QUEST } from './constants.js';
 import { applyCombat, livingActor, tryMove } from './combat.js';
 import { applyQuest } from './quest.js';
+import { applySpawn } from './spawn.js';
 import { applySquad } from './squad.js';
 import { applyTerrain } from './terrain.js';
 import { copyWorld, entityById } from './world.js';
@@ -16,6 +17,7 @@ export function tick(world, dt, commands) {
   applySquad(next, step, list);
   applyCombat(next, step, list);
   applyTerrain(next, step);
+  applySpawn(next, step);
   applyQuest(next);
   return next;
 }
