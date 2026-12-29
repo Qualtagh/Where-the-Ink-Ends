@@ -31,16 +31,18 @@ export const BEAM_DAMAGE = 1;
 export const BEAM_HIT_REACH = 0.42;
 export const BEAM_TTL = 0.14;
 export const SHOT_SPEED = 11;
-export const SHOT_LIFE = 0.45;
+export const SHOT_LIFE = 0.7;
 export const SHOT_DAMAGE = 1;
 export const SHOT_RADIUS = 0.2;
 export const WATER_REACH = 1.4;
 export const FIRE_REACH = 0.7;
 export const FIRE_COOLDOWN = 0.32;
+export const ENEMY_FIRE_COOLDOWN = 0.78;
+export const HURT_COOLDOWN = 0.5;
 export const GROWN_DAMAGE_BONUS = 1;
-export const ENEMY_SPEED = 6.2;
-export const ENEMY_SIGHT = 8;
-export const ALLY_FIGHT_REACH = 6.5;
+export const ENEMY_SPEED = 7.4;
+export const ENEMY_SIGHT = 24;
+export const ALLY_FIGHT_REACH = 8;
 
 export function applyCombat(world, dt, commands) {
   const step = dt ?? 0;
@@ -78,6 +80,7 @@ function coolActors(world, dt) {
   for (const entity of world.entities) {
     if (!livingActor(entity)) continue;
     entity.cooldown = Math.max(0, (entity.cooldown ?? 0) - dt);
+    entity.hurtCooldown = Math.max(0, (entity.hurtCooldown ?? 0) - dt);
   }
 }
 
@@ -157,7 +160,7 @@ function allyFightTarget(world, ally) {
       }
     }
   }
-  return nearestFoe(world, ally, ALLY_FIGHT_REACH);
+  return nearestFoe(world, ally, Math.max(ALLY_FIGHT_REACH, fightReach(ally)));
 }
 
 function actEnemies(world, dt) {
@@ -192,7 +195,7 @@ function fireActor(world, actor, angle) {
   else if (verb === VERB.WATER) douse(world, actor, angle);
   else if (verb === VERB.FIRE) ignite(world, actor, angle);
   else defaultShot(world, actor, angle);
-  actor.cooldown = FIRE_COOLDOWN;
+  actor.cooldown = actor.faction === FACTION.ENEMY ? ENEMY_FIRE_COOLDOWN : FIRE_COOLDOWN;
 }
 
 function heldVerb(actor) {
@@ -270,6 +273,8 @@ function fireBeam(world, actor, angle) {
     length: BEAM_LENGTH,
     ttl: BEAM_TTL,
     glyphId: GLYPH.BEAM,
+    faction: actor.faction,
+    glyphs: placed,
   });
   const damage = weaponDamage(actor, BEAM_DAMAGE);
   const hit = new Set();
@@ -388,7 +393,9 @@ function ageStrokes(world, dt) {
 
 function hurt(world, target, amount, attackerFaction) {
   if (!livingActor(target)) return;
+  if ((target.hurtCooldown ?? 0) > 0) return;
   target.hp = Math.max(0, target.hp - amount);
+  target.hurtCooldown = HURT_COOLDOWN;
   if (target.hp > 0) return;
   kill(world, target, attackerFaction);
 }

@@ -1,9 +1,54 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND } from '../src/shared/commands.js';
-import { FACTION, GROWTH_KILLS, ORDER, QUEST, STATUS } from '../src/shared/constants.js';
+import { FACTION, GROWTH_KILLS, HERO_HP, ORDER, QUEST, STATUS } from '../src/shared/constants.js';
 import { applyCombat } from '../src/shared/combat.js';
 import { GLYPH } from '../src/shared/glyphs.js';
+import { createWorld, entityById } from '../src/shared/world.js';
+
+test('the starting hero has 5 HP', () => {
+  const world = createWorld();
+  assert.equal(entityById(world, world.heroId).hp, 5);
+});
+
+test('an enemy slash reduces hero HP', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, HERO_HP, GLYPH.SLASH),
+    actor('foe', GLYPH.ENEMY_GRUNT, 6, 5, FACTION.ENEMY, 3, GLYPH.SLASH),
+  ]);
+  applyCombat(world, 1 / 60, []);
+  assert.equal(entity(world, 'hero').hp, 4);
+});
+
+test('a second hit in the same instant does not drain another HP', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, HERO_HP, GLYPH.SLASH),
+    actor('foeA', GLYPH.ENEMY_GRUNT, 6, 5, FACTION.ENEMY, 3, GLYPH.SLASH),
+    actor('foeB', GLYPH.ENEMY_GRUNT, 4, 5, FACTION.ENEMY, 3, GLYPH.SLASH),
+  ]);
+  applyCombat(world, 1 / 60, []);
+  assert.equal(entity(world, 'hero').hp, 4);
+});
+
+test('enough hits kill the hero', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, HERO_HP, GLYPH.SLASH),
+    actor('foe', GLYPH.ENEMY_GRUNT, 6, 5, FACTION.ENEMY, 20, GLYPH.SLASH),
+  ]);
+  for (let i = 0; i < 12; i += 1) {
+    applyCombat(world, 0.8, []);
+  }
+  assert.equal(entity(world, 'hero').hp, 0);
+});
+
+test('a beam hits a distant fixture target', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.BEAM),
+    actor('foe', GLYPH.ENEMY_GRUNT, 19, 9, FACTION.ENEMY, 3, null),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.equal(entity(world, 'foe').hp, 2);
+});
 
 test('slash damages an adjacent enemy', () => {
   const world = arena([

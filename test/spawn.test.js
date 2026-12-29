@@ -22,16 +22,24 @@ test('spawning waits until the interval has passed', () => {
   assert.equal(livingEnemies(world), 0);
 });
 
-test('the starting hero survives five adjacent enemy slashes', () => {
+test('starting allies have 4 HP', () => {
+  const world = createWorld();
+  const allies = world.entities.filter((entity) => (
+    entity.faction === FACTION.PLAYER && entity.id !== world.heroId
+  ));
+  assert.ok(allies.length > 0);
+  assert.ok(allies.every((ally) => ally.hp === 4));
+});
+
+test('the starting hero survives two spaced enemy slashes', () => {
   const world = createWorld();
   const hero = entityById(world, world.heroId);
   const foe = world.entities.find((entity) => entity.faction === FACTION.ENEMY);
   foe.x = hero.x + 0.8;
   foe.y = hero.y;
   foe.heldGlyphId = GLYPH.SLASH;
-  for (let i = 0; i < 5; i += 1) {
-    applyCombat(world, 0.34, []);
-  }
+  applyCombat(world, 0.8, []);
+  applyCombat(world, 0.8, []);
   assert.ok(entityById(world, world.heroId).hp > 0);
 });
 

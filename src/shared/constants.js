@@ -5,11 +5,11 @@ export const TICK_HZ = 60;
 export const HERO_SPEED = 11;
 export const SQUAD_SIZE = 3;
 export const ALLY_COUNT = 2;
-export const HERO_HP = 12;
-export const ALLY_HP = 9;
+export const HERO_HP = 5;
+export const ALLY_HP = 4;
 export const ENEMY_HP = 3;
 export const GROWTH_KILLS = 5;
-export const BEAM_LENGTH = 10;
+export const BEAM_LENGTH = 18;
 export const BEAM_STEP = 0.5;
 export const SERVER_PORT = 4173;
 
