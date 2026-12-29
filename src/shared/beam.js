@@ -7,7 +7,7 @@ export const PULSE_GAP = 1.5;
 
 const FAMILY_SPAN = Math.PI / 4;
 const PURE_BAND = 0.2;
-const MIN_STEP = 0.22;
+const MIN_STEP = 0.4;
 const OFF_AXIS_DENSITY = 0.55;
 const MIX_DENSITY = 0.5;
 const STROKE_FAMILIES = [
@@ -33,6 +33,7 @@ export function layoutBeam(origin, angle, length) {
     const y = origin.y + dirY * distance;
     const family = strokeFamily(blend, i);
     placed.push(strokeSample(family, x, y, angle, false));
+    if (i % 2 !== 0) continue;
     placed.push(strokeSample(
       family,
       x + perpX * BEAM_FRINGE_OFFSET,

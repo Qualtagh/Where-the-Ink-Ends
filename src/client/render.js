@@ -58,6 +58,7 @@ export function createRenderer(app, atlas) {
     marks,
     water,
     sprites: new Map(),
+    spritePool: [],
     draw(world, camera) {
       syncCamera(this.app, world, camera);
       const seen = new Set();
@@ -409,9 +410,8 @@ function place(renderer, seen, layer, key, glyphId, x, y, camera, options = {}) 
 
   let sprite = renderer.sprites.get(key);
   if (!sprite) {
-    sprite = new Sprite(texture);
-    sprite.anchor.set(0.5);
-    layer.addChild(sprite);
+    sprite = takeSprite(renderer, texture);
+    if (sprite.parent !== layer) layer.addChild(sprite);
     renderer.sprites.set(key, sprite);
   } else if (sprite.texture !== texture) {
     sprite.texture = texture;
@@ -429,10 +429,24 @@ function place(renderer, seen, layer, key, glyphId, x, y, camera, options = {}) 
   seen.add(key);
 }
 
+function takeSprite(renderer, texture) {
+  const sprite = renderer.spritePool.pop();
+  if (!sprite) {
+    const created = new Sprite(texture);
+    created.anchor.set(0.5);
+    return created;
+  }
+  sprite.texture = texture;
+  sprite.visible = true;
+  return sprite;
+}
+
 function sweepSprites(renderer, seen) {
   for (const [key, sprite] of renderer.sprites) {
     if (seen.has(key)) continue;
-    sprite.destroy();
+    sprite.visible = false;
+    sprite.parent?.removeChild(sprite);
+    renderer.spritePool.push(sprite);
     renderer.sprites.delete(key);
   }
 }

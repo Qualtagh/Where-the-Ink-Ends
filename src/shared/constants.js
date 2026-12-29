@@ -10,7 +10,7 @@ export const ALLY_HP = 4;
 export const ENEMY_HP = 3;
 export const GROWTH_KILLS = 5;
 export const BEAM_LENGTH = 18;
-export const BEAM_STEP = 0.5;
+export const BEAM_STEP = 0.72;
 export const SERVER_PORT = 4173;
 
 export const FACTION = Object.freeze({
