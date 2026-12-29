@@ -482,31 +482,38 @@ function firstVictimAlong(world, projectile, fromX, fromY, angle, travel, reach)
 
 function firstSolidDistance(world, x, y, angle, maxLength, radius) {
   if (maxLength <= 0) return 0;
-  if (blocked(world, x, y, radius)) return 0;
-  const dirX = Math.cos(angle);
-  const dirY = Math.sin(angle);
-  const step = 0.05;
-  let clear = 0;
-  for (let distance = step; distance < maxLength; distance += step) {
-    if (!blocked(world, x + dirX * distance, y + dirY * distance, radius)) {
-      clear = distance;
-      continue;
-    }
-    return contactDistance(world, x, y, dirX, dirY, clear, distance, radius);
+  const solids = solidBodies(world);
+  if (overlapsSolid(solids, x, y, radius)) return 0;
+  let nearest = maxLength;
+  for (const solid of solids) {
+    const hit = rayHitsCircle(x, y, angle, solid.x, solid.y, radius + solid.radius);
+    if (hit == null || hit < 0 || hit > nearest) continue;
+    nearest = hit;
   }
-  if (!blocked(world, x + dirX * maxLength, y + dirY * maxLength, radius)) return maxLength;
-  return contactDistance(world, x, y, dirX, dirY, clear, maxLength, radius);
+  return nearest;
 }
 
-function contactDistance(world, x, y, dirX, dirY, clear, hitAt, radius) {
-  let low = clear;
-  let high = hitAt;
-  for (let i = 0; i < 8; i += 1) {
-    const mid = (low + high) / 2;
-    if (blocked(world, x + dirX * mid, y + dirY * mid, radius)) high = mid;
-    else low = mid;
+function solidBodies(world) {
+  const bodies = [];
+  collectSolids(bodies, world.entities);
+  collectSolids(bodies, world.terrain);
+  return bodies;
+}
+
+function collectSolids(bodies, items) {
+  for (const item of items ?? []) {
+    const glyph = glyphById(item.glyphId);
+    if (!glyph?.solid) continue;
+    const size = Number.isFinite(item.size) ? item.size : glyph.size;
+    bodies.push({ x: item.x, y: item.y, radius: size / 2 });
   }
-  return low;
+}
+
+function overlapsSolid(solids, x, y, radius) {
+  for (const solid of solids) {
+    if (Math.hypot(solid.x - x, solid.y - y) <= radius + solid.radius) return true;
+  }
+  return false;
 }
 
 function rayHitsCircle(ox, oy, angle, cx, cy, radius) {
