@@ -90,6 +90,7 @@ function drawSelect(select, world, camera, canvas, overlay) {
   const selected = entityById(world, world.selectedId);
   const show = Boolean(
     selected
+    && selected.id !== world.heroId
     && selected.hp > 0
     && selected.faction === FACTION.PLAYER
     && camera
