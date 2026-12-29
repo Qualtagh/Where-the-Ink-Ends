@@ -192,8 +192,7 @@ function strokePieces(stroke) {
   if (Array.isArray(stroke.glyphs)) return stroke.glyphs;
   if (Array.isArray(stroke.placed)) return stroke.placed;
   if (isBeamStroke(stroke)) {
-    const layout = stroke.glyphId === GLYPH.PULSE ? layoutPulse : layoutBeam;
-    return layout(
+    return layoutBeam(
       { x: stroke.x, y: stroke.y },
       strokeAngle(stroke),
       stroke.length ?? BEAM_LENGTH,
