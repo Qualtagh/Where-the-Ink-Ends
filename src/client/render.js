@@ -5,6 +5,7 @@ import { GLYPH, glyphById } from '../shared/glyphs.js';
 import { aimedRotation, heldPose } from '../shared/hold.js';
 import { entityById } from '../shared/world.js';
 import { ATLAS_BAKE_PX } from './atlas.js';
+import { drawGround } from './ground.js';
 
 export const PIXELS_PER_UNIT = 24;
 
@@ -16,10 +17,6 @@ const FRINGE_ALPHA = 0.34;
 const LASER_PLAYER = 0x3dff6a;
 const LASER_ENEMY = 0xff3b30;
 const WET_PUDDLE = 0x3d9ad4;
-const GROUND_WARM = Object.freeze({ r: 232, g: 214, b: 186 });
-const GROUND_COOL = Object.freeze({ r: 214, g: 224, b: 196 });
-const GROUND_DRY = Object.freeze({ r: 236, g: 220, b: 198 });
-const GROUND_ALPHA = 0.34;
 const FACTION_INK = Object.freeze({
   [FACTION.PLAYER]: 0x2f6f8f,
   [FACTION.ENEMY]: 0x8f3d32,
@@ -52,7 +49,7 @@ export function createRenderer(app, atlas) {
     draw(world, camera) {
       syncCamera(this.app, world, camera);
       const seen = new Set();
-      drawGround(this, world, camera);
+      drawGround(this.ground, world, camera);
       drawTerrain(this, seen, world, camera);
       drawMarks(this, world, camera);
       drawEntities(this, seen, world, camera);
@@ -110,30 +107,6 @@ function followTarget(world) {
 
 function livingPlayer(entity) {
   return Boolean(entity && entity.hp > 0 && entity.faction === FACTION.PLAYER);
-}
-
-function drawGround(renderer, world, camera) {
-  const graphics = renderer.ground;
-  graphics.clear();
-  const unit = PIXELS_PER_UNIT * (camera.zoom ?? 1);
-  for (const patch of world.ground ?? []) {
-    const center = screenOf(camera, patch.x, patch.y);
-    graphics.ellipse(center.x, center.y, patch.rx * unit, patch.ry * unit);
-    graphics.fill({ color: groundColor(patch.tone), alpha: GROUND_ALPHA });
-  }
-}
-
-function groundColor(tone) {
-  const t = Number.isFinite(tone) ? tone : 0.5;
-  if (t < 0.5) return mixInk(GROUND_WARM, GROUND_DRY, t * 2);
-  return mixInk(GROUND_DRY, GROUND_COOL, (t - 0.5) * 2);
-}
-
-function mixInk(left, right, t) {
-  const r = Math.round(left.r + (right.r - left.r) * t);
-  const g = Math.round(left.g + (right.g - left.g) * t);
-  const b = Math.round(left.b + (right.b - left.b) * t);
-  return (r << 16) | (g << 8) | b;
 }
 
 function drawTerrain(renderer, seen, world, camera) {
@@ -219,7 +192,8 @@ function strokePieces(stroke) {
   if (Array.isArray(stroke.glyphs)) return stroke.glyphs;
   if (Array.isArray(stroke.placed)) return stroke.placed;
   if (isBeamStroke(stroke)) {
-    return layoutBeam(
+    const layout = stroke.glyphId === GLYPH.PULSE ? layoutPulse : layoutBeam;
+    return layout(
       { x: stroke.x, y: stroke.y },
       strokeAngle(stroke),
       stroke.length ?? BEAM_LENGTH,

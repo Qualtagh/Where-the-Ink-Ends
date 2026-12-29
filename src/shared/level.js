@@ -11,6 +11,7 @@ import {
   WORLD_WIDTH,
 } from './constants.js';
 import { GLYPH, glyphById, glyphs } from './glyphs.js';
+import { scatterGround } from './ground.js';
 
 const TERRAIN_MARK_COUNT = 64;
 const PLANT_COUNT = 18;
@@ -22,11 +23,6 @@ const FOLIAGE_TURN = Math.PI * 1.1;
 const TREE_SIZE_MIN = 0.8;
 const TREE_SIZE_SPAN = 0.4;
 const TREE_TURN = Math.PI * 0.5;
-const GROUND_PATCH_COUNT = 16;
-const GROUND_PATCH_RX_MIN = 3.4;
-const GROUND_PATCH_RX_SPAN = 4.2;
-const GROUND_PATCH_RY_MIN = 2.6;
-const GROUND_PATCH_RY_SPAN = 3.4;
 const BRICK_PACK = 0.84;
 const BUILDING_FRONT_X = 23.4;
 const BUILDING_DOOR_Y = 9;
@@ -123,21 +119,6 @@ function packedBuilding() {
       bottom: botY + brickDrawnSize(),
     },
   };
-}
-
-function scatterGround() {
-  const patches = [];
-  for (let i = 0; i < GROUND_PATCH_COUNT; i += 1) {
-    patches.push({
-      id: `ground${i}`,
-      x: hash(i * 3 + 401) * WORLD_WIDTH,
-      y: hash(i * 3 + 402) * WORLD_HEIGHT,
-      rx: GROUND_PATCH_RX_MIN + hash(i * 3 + 403) * GROUND_PATCH_RX_SPAN,
-      ry: GROUND_PATCH_RY_MIN + hash(i * 5 + 419) * GROUND_PATCH_RY_SPAN,
-      tone: hash(i + 443),
-    });
-  }
-  return patches;
 }
 
 function scatterTerrain(buildingBounds) {
