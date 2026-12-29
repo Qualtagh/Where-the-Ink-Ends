@@ -1,6 +1,7 @@
 import { COMMAND } from './commands.js';
 import { FACTION, HERO_SPEED, QUEST } from './constants.js';
 import { applyCombat, livingActor, tryMove } from './combat.js';
+import { createWalkNav } from './pathfinding.js';
 import { applyQuest } from './quest.js';
 import { applySpawn } from './spawn.js';
 import { ALLY_SPEED, applySquad } from './squad.js';
@@ -14,8 +15,10 @@ export function tick(world, dt, commands) {
   if (next.quest === QUEST.WON || next.quest === QUEST.LOST) return next;
   applyMove(next, step, list);
   applyAim(next, list);
+  next.walkNav = createWalkNav(next);
   applySquad(next, step, list);
   applyCombat(next, step, list);
+  delete next.walkNav;
   applyTerrain(next, step);
   applySpawn(next, step);
   applyQuest(next);

@@ -156,15 +156,77 @@ test('an attack order still sends a holding ally toward the enemy', () => {
 });
 
 test('an ally does not walk through a brick', () => {
+  const brick = item('brick', GLYPH.BRICK, 6, 5);
+  const world = arena([
+    actor('hero', GLYPH.HERO, 3, 5, FACTION.PLAYER, 5),
+    actor('ally', GLYPH.ALLY_SCOUT, 4, 5, FACTION.PLAYER, 4),
+    brick,
+  ]);
+  for (let i = 0; i < 40; i += 1) {
+    applySquad(world, 0.1, [{ type: COMMAND.ORDER, id: 'ally', x: 8, y: 5 }]);
+    const ally = entity(world, 'ally');
+    assert.ok(Math.hypot(ally.x - brick.x, ally.y - brick.y) > 0.8);
+  }
+});
+
+test('an ally paths around a brick to the ordered point', () => {
   const world = arena([
     actor('hero', GLYPH.HERO, 3, 5, FACTION.PLAYER, 5),
     actor('ally', GLYPH.ALLY_SCOUT, 4, 5, FACTION.PLAYER, 4),
     item('brick', GLYPH.BRICK, 6, 5),
   ]);
-  for (let i = 0; i < 20; i += 1) {
+  for (let i = 0; i < 40; i += 1) {
     applySquad(world, 0.1, [{ type: COMMAND.ORDER, id: 'ally', x: 8, y: 5 }]);
   }
-  assert.ok(entity(world, 'ally').x < 6);
+  const ally = entity(world, 'ally');
+  assert.ok(Math.hypot(ally.x - 8, ally.y - 5) < 0.4);
+});
+
+test('an ally paths around a solid tree toward the hero', () => {
+  const tree = {
+    id: 'tree',
+    glyphId: GLYPH.TREE_LARGE,
+    x: 8,
+    y: 5,
+    size: 2.05,
+  };
+  const world = arena([
+    actor('hero', GLYPH.HERO, 12, 5, FACTION.PLAYER, 5),
+    actor('ally', GLYPH.ALLY_SCOUT, 4, 5, FACTION.PLAYER, 4),
+  ]);
+  world.terrain = [tree];
+  for (let i = 0; i < 50; i += 1) {
+    applySquad(world, 0.1, []);
+    const ally = entity(world, 'ally');
+    assert.ok(Math.hypot(ally.x - tree.x, ally.y - tree.y) > tree.size / 2 + 0.3);
+  }
+  const ally = entity(world, 'ally');
+  assert.ok(ally.x > 9);
+});
+
+test('an attack order paths a holding ally around a tree', () => {
+  const tree = {
+    id: 'tree',
+    glyphId: GLYPH.TREE_LARGE,
+    x: 12,
+    y: 6,
+    size: 2.05,
+  };
+  const world = holdWorld();
+  world.terrain = [tree];
+  world.entities.push(actor('foe', GLYPH.ENEMY_GRUNT, 16, 6, FACTION.ENEMY, 3));
+  for (let i = 0; i < 40; i += 1) {
+    applySquad(world, 0.1, [{
+      type: COMMAND.ORDER,
+      id: 'ally',
+      x: 16,
+      y: 6,
+      targetId: 'foe',
+    }]);
+    const ally = entity(world, 'ally');
+    assert.ok(Math.hypot(ally.x - tree.x, ally.y - tree.y) > tree.size / 2 + 0.3);
+  }
+  assert.ok(entity(world, 'ally').x > 13);
 });
 
 function holdWorld() {

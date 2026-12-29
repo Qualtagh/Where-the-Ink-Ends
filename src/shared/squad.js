@@ -2,7 +2,8 @@ import { COMMAND } from './commands.js';
 import { FACTION, ORDER, ROLE, STRATEGY, VERB } from './constants.js';
 import { glyphById } from './glyphs.js';
 import { entityById } from './world.js';
-import { livingActor, tryMove } from './combat.js';
+import { livingActor } from './combat.js';
+import { createWalkNav, stepAlongPath } from './pathfinding.js';
 
 export const ALLY_SPEED = 9.5;
 export const FOLLOW_DISTANCE = 1.35;
@@ -75,6 +76,7 @@ function moveAllies(world, dt, commands) {
     && entity.faction === FACTION.PLAYER
     && entity.id !== world.heroId
   ));
+  const nav = world.walkNav ?? createWalkNav(world);
   for (const ally of allies) {
     if (ally.id === steeredId) {
       plantHold(ally, hero);
@@ -82,7 +84,7 @@ function moveAllies(world, dt, commands) {
     }
     const goal = allyGoal(world, hero, ally, dt);
     if (!goal) continue;
-    stepToward(world, ally, goal.x, goal.y, dt);
+    stepToward(world, nav, ally, goal.x, goal.y, dt);
   }
 }
 
@@ -217,14 +219,8 @@ function nearHero(hero, ally, distance) {
   };
 }
 
-function stepToward(world, ally, x, y, dt) {
-  const dx = x - ally.x;
-  const dy = y - ally.y;
-  const distance = Math.hypot(dx, dy);
+function stepToward(world, nav, ally, x, y, dt) {
+  const distance = Math.hypot(x - ally.x, y - ally.y);
   if (distance <= ARRIVE_REACH) return;
-  const step = Math.min(distance, ALLY_SPEED * dt);
-  const nx = ally.x + (dx / distance) * step;
-  const ny = ally.y + (dy / distance) * step;
-  ally.facing = Math.atan2(dy, dx);
-  tryMove(world, ally, nx, ny);
+  stepAlongPath(world, ally, x, y, dt, ALLY_SPEED, nav);
 }
