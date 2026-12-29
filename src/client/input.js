@@ -5,7 +5,11 @@ import { terrainAt } from '../shared/terrain.js';
 import { PIXELS_PER_UNIT, screenToWorld } from './render.js';
 
 const CLICK_SLOP_PX = 6;
-const CURSOR_GLYPH = '➤';
+const CURSOR = Object.freeze({
+  AIM: '👆',
+  SELECT: '👉',
+  FIRE: '🎯',
+});
 
 export function createInput(target, options = {}) {
   const camera = options.camera ?? null;
@@ -35,7 +39,8 @@ export function createInput(target, options = {}) {
     const point = localPoint(target, event);
     pointerX = point.x;
     pointerY = point.y;
-    moveCursor(cursor, event.clientX, event.clientY, aim);
+    moveCursor(cursor, event.clientX, event.clientY);
+    paintCursor(cursor, world, pointerToWorld(point.x, point.y, camera), firing && pointerDown);
   };
   const onPointerDown = (event) => {
     if (event.button !== 0) return;
@@ -106,7 +111,7 @@ export function createInput(target, options = {}) {
         resolveClick(list, world, pointerToWorld(click.x, click.y, camera));
       }
       pending.length = 0;
-      moveCursor(cursor, null, null, aim);
+      paintCursor(cursor, world, pointerWorld, firing && pointerDown);
       return list;
     },
   };
@@ -198,15 +203,27 @@ function localPoint(target, event) {
 function createCursor() {
   const cursor = document.createElement('div');
   cursor.id = 'cursor';
-  cursor.textContent = CURSOR_GLYPH;
+  cursor.textContent = CURSOR.AIM;
   document.body.appendChild(cursor);
   return cursor;
 }
 
-function moveCursor(cursor, clientX, clientY, angle) {
-  if (clientX != null && clientY != null) {
-    cursor.style.left = `${clientX}px`;
-    cursor.style.top = `${clientY}px`;
-  }
-  cursor.style.transform = `translate(-20%, -50%) rotate(${angle}rad)`;
+function moveCursor(cursor, clientX, clientY) {
+  if (clientX == null || clientY == null) return;
+  cursor.style.left = `${clientX}px`;
+  cursor.style.top = `${clientY}px`;
+}
+
+function paintCursor(cursor, world, point, attacking) {
+  cursor.hidden = document.querySelector('.hud-overlay:not([hidden])') != null;
+  if (cursor.hidden) return;
+  cursor.textContent = cursorGlyph(world, point, attacking);
+}
+
+function cursorGlyph(world, point, attacking) {
+  if (attacking) return CURSOR.FIRE;
+  if (!world || !point) return CURSOR.AIM;
+  const hit = entityAt(world, point);
+  if (hit && isSelectable(hit)) return CURSOR.SELECT;
+  return CURSOR.AIM;
 }

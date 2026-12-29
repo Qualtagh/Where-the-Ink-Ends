@@ -130,7 +130,11 @@ body {
   left: 0;
   top: 0;
   z-index: 5;
-  font-size: 22px;
+  font-size: 26px;
   pointer-events: none;
-  transform-origin: 20% 50%;
+  transform: translate(-50%, -18%);
+}
+
+#cursor[hidden] {
+  display: none;
 }
