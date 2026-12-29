@@ -13,6 +13,13 @@ test('aim updates world aim and hero facing', () => {
   assert.equal(hero.facing, 1.2);
 });
 
+test('aim stores the pointer world point', () => {
+  const world = createWorld();
+  const next = tick(world, 1 / 60, [{ type: COMMAND.AIM, angle: 0.4, x: 11, y: 7 }]);
+  assert.equal(next.aimX, 11);
+  assert.equal(next.aimY, 7);
+});
+
 test('moveHero walks the selected ally and leaves the hero still', () => {
   const world = createWorld();
   const ally = world.entities.find((entity) => (

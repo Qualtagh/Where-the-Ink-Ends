@@ -58,6 +58,10 @@ function applyAim(world, commands) {
   for (const command of commands) {
     if (command.type !== COMMAND.AIM) continue;
     world.aim = command.angle;
+    if (Number.isFinite(command.x) && Number.isFinite(command.y)) {
+      world.aimX = command.x;
+      world.aimY = command.y;
+    }
     if (hero) hero.facing = command.angle;
   }
 }

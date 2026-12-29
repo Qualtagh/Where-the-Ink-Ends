@@ -141,7 +141,7 @@ export function createInput(target, options = {}) {
       const pointerWorld = pointerToWorld(pointerX, pointerY, camera);
       if (hero) {
         aim = Math.atan2(pointerWorld.y - hero.y, pointerWorld.x - hero.x);
-        list.push({ type: COMMAND.AIM, angle: aim });
+        list.push({ type: COMMAND.AIM, angle: aim, x: pointerWorld.x, y: pointerWorld.y });
       }
 
       if (defending) list.push({ type: COMMAND.DEFEND });
