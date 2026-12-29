@@ -32,7 +32,8 @@ function rasterize(glyph, bakePx, dpr) {
   const textHeight = Math.ceil(
     (metrics.actualBoundingBoxAscent ?? bakePx) + (metrics.actualBoundingBoxDescent ?? bakePx * 0.25),
   );
-  const pad = Math.ceil(bakePx * 0.28);
+  const contourPx = glyph.contour ? Math.max(2, Math.round(bakePx * 0.022)) : 0;
+  const pad = Math.ceil(bakePx * 0.28) + contourPx;
   canvas.width = Math.max(bakePx, textWidth) + pad * 2;
   canvas.height = Math.max(bakePx, textHeight) + pad * 2;
 
@@ -42,6 +43,7 @@ function rasterize(glyph, bakePx, dpr) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = inkFor(glyph);
   ctx.fillText(glyph.character, canvas.width / 2, canvas.height / 2);
+  if (contourPx > 0) paintContour(canvas, contourPx);
 
   const texture = Texture.from({ resource: canvas, resolution: dpr }, true);
   texture.source.resolution = dpr;
@@ -61,4 +63,38 @@ function fontFor(glyph) {
 function inkFor(glyph) {
   if (glyph.role === ROLE.TERRAIN) return '#9a8464';
   return '#5c4a32';
+}
+
+function paintContour(canvas, radius) {
+  const ctx = canvas.getContext('2d');
+  const { width, height } = canvas;
+  const source = ctx.getImageData(0, 0, width, height);
+  const outline = ctx.createImageData(width, height);
+  for (let i = 0; i < source.data.length; i += 4) {
+    if (source.data[i + 3] < 28) continue;
+    outline.data[i] = 61;
+    outline.data[i + 1] = 44;
+    outline.data[i + 2] = 30;
+    outline.data[i + 3] = 230;
+  }
+  const stamp = document.createElement('canvas');
+  stamp.width = width;
+  stamp.height = height;
+  stamp.getContext('2d').putImageData(outline, 0, 0);
+
+  const glyph = document.createElement('canvas');
+  glyph.width = width;
+  glyph.height = height;
+  glyph.getContext('2d').putImageData(source, 0, 0);
+
+  ctx.clearRect(0, 0, width, height);
+  const radiusSq = radius * radius;
+  for (let dy = -radius; dy <= radius; dy += 1) {
+    for (let dx = -radius; dx <= radius; dx += 1) {
+      if (dx === 0 && dy === 0) continue;
+      if (dx * dx + dy * dy > radiusSq) continue;
+      ctx.drawImage(stamp, dx, dy);
+    }
+  }
+  ctx.drawImage(glyph, 0, 0);
 }

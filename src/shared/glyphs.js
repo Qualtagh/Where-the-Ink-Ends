@@ -37,13 +37,13 @@ export const GLYPH = Object.freeze({
 });
 
 export const glyphs = Object.freeze([
-  glyph(GLYPH.HERO, '🙂', ROLE.ACTOR, VERB.NONE, 1.2, false, false, { contour: true }),
-  glyph(GLYPH.HERO_GROWN, '😎', ROLE.ACTOR, VERB.NONE, 1.3, false, false, { contour: true }),
-  glyph(GLYPH.ALLY_SCOUT, '😺', ROLE.ACTOR, VERB.NONE, 1.1, false, false, { contour: true }),
-  glyph(GLYPH.ALLY_GUARD, '🐶', ROLE.ACTOR, VERB.NONE, 1.1, false, false, { contour: true }),
-  glyph(GLYPH.ENEMY_GRUNT, '😠', ROLE.ACTOR, VERB.NONE, 1.1, false, false, { contour: true }),
-  glyph(GLYPH.ENEMY_BRUTE, '👹', ROLE.ACTOR, VERB.NONE, 1.25, false, false, { contour: true }),
-  glyph(GLYPH.ENEMY_SPITTER, '👿', ROLE.ACTOR, VERB.NONE, 1.1, false, false, { contour: true }),
+  glyph(GLYPH.HERO, '🙂', ROLE.ACTOR, VERB.NONE, 1.2, false, false),
+  glyph(GLYPH.HERO_GROWN, '😎', ROLE.ACTOR, VERB.NONE, 1.3, false, false),
+  glyph(GLYPH.ALLY_SCOUT, '😺', ROLE.ACTOR, VERB.NONE, 1.1, false, false),
+  glyph(GLYPH.ALLY_GUARD, '🐶', ROLE.ACTOR, VERB.NONE, 1.1, false, false),
+  glyph(GLYPH.ENEMY_GRUNT, '😠', ROLE.ACTOR, VERB.NONE, 1.1, false, false),
+  glyph(GLYPH.ENEMY_BRUTE, '👹', ROLE.ACTOR, VERB.NONE, 1.25, false, false),
+  glyph(GLYPH.ENEMY_SPITTER, '👿', ROLE.ACTOR, VERB.NONE, 1.1, false, false),
   glyph(GLYPH.SLASH, '🗡️', ROLE.WEAPON, VERB.SLASH, 0.92, false, false, {
     contour: true,
     aimTurn: Math.PI / 4,
