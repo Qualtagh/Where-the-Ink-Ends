@@ -12,6 +12,7 @@ export const GLYPH = Object.freeze({
   BOMB: 'bomb',
   SPEAR: 'spear',
   BEAM: 'beam',
+  PULSE: 'pulse',
   FIRE: 'fire',
   WATER: 'water',
   BRICK: 'brick',
@@ -79,6 +80,12 @@ export const glyphs = Object.freeze([
     holdSide: 0.26,
   }),
   glyph(GLYPH.BEAM, '⚡', ROLE.WEAPON, VERB.BEAM, 0.9, false, false, {
+    contour: true,
+    aimTurn: Math.PI / 4,
+    holdReach: 0.5,
+    holdSide: 0.26,
+  }),
+  glyph(GLYPH.PULSE, '💫', ROLE.WEAPON, VERB.BEAM, 0.9, false, false, {
     contour: true,
     aimTurn: Math.PI / 4,
     holdReach: 0.5,

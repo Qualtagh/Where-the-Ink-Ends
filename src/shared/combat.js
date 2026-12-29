@@ -1,4 +1,4 @@
-import { layoutBeam } from './beam.js';
+import { layoutBeam, layoutPulse } from './beam.js';
 import { COMMAND } from './commands.js';
 import {
   BEAM_LENGTH,
@@ -191,7 +191,7 @@ function fireActor(world, actor, angle) {
   if (verb === VERB.SLASH) slash(world, actor, angle);
   else if (verb === VERB.BOMB) plantBomb(world, actor, angle);
   else if (verb === VERB.SPEAR) throwSpear(world, actor, angle);
-  else if (verb === VERB.BEAM) fireBeam(world, actor, angle);
+  else if (verb === VERB.BEAM) fireBeam(world, actor, angle, actor.heldGlyphId === GLYPH.PULSE);
   else if (verb === VERB.WATER) douse(world, actor, angle);
   else if (verb === VERB.FIRE) ignite(world, actor, angle);
   else defaultShot(world, actor, angle);
@@ -262,9 +262,11 @@ function shot(actor, angle, kind, glyphId, speed, life, damage) {
   };
 }
 
-function fireBeam(world, actor, angle) {
+function fireBeam(world, actor, angle, pulsed) {
   const origin = { x: actor.x, y: actor.y };
-  const placed = layoutBeam(origin, angle, BEAM_LENGTH);
+  const placed = pulsed
+    ? layoutPulse(origin, angle, BEAM_LENGTH)
+    : layoutBeam(origin, angle, BEAM_LENGTH);
   world.strokes.push({
     kind: VERB.BEAM,
     x: actor.x,
@@ -272,7 +274,7 @@ function fireBeam(world, actor, angle) {
     angle,
     length: BEAM_LENGTH,
     ttl: BEAM_TTL,
-    glyphId: GLYPH.BEAM,
+    glyphId: pulsed ? GLYPH.PULSE : GLYPH.BEAM,
     faction: actor.faction,
     glyphs: placed,
   });

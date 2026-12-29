@@ -50,6 +50,33 @@ test('a beam hits a distant fixture target', () => {
   assert.equal(entity(world, 'foe').hp, 2);
 });
 
+test('a pulse beam hits a target on a dash', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.PULSE),
+    actor('foe', GLYPH.ENEMY_GRUNT, 6, 9, FACTION.ENEMY, 3, null),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.equal(entity(world, 'foe').hp, 2);
+});
+
+test('a pulse beam misses a target in a gap', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.PULSE),
+    actor('foe', GLYPH.ENEMY_GRUNT, 7.05, 9, FACTION.ENEMY, 3, null),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.equal(entity(world, 'foe').hp, 3);
+});
+
+test('walking over a pulse weapon equips it', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SLASH),
+    item('pulsePickup', GLYPH.PULSE, 5.2, 5),
+  ]);
+  applyCombat(world, 1 / 60, []);
+  assert.equal(entity(world, 'hero').heldGlyphId, GLYPH.PULSE);
+});
+
 test('slash damages an adjacent enemy', () => {
   const world = arena([
     actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SLASH),
