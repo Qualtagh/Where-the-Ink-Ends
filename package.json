@@ -3,7 +3,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test test"
   },
   "dependencies": {
     "pixi.js": "8.24.0"
