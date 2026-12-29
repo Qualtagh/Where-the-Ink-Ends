@@ -2,6 +2,7 @@ import { Container, Graphics, Sprite } from '/node_modules/pixi.js/dist/pixi.mjs
 import { BEAM_LENGTH, FACTION, LAYER, ROLE, STATUS, VERB } from '../shared/constants.js';
 import { layoutBeam } from '../shared/beam.js';
 import { GLYPH, glyphById } from '../shared/glyphs.js';
+import { aimedRotation, heldPose } from '../shared/hold.js';
 import { entityById } from '../shared/world.js';
 import { ATLAS_BAKE_PX } from './atlas.js';
 
@@ -149,7 +150,7 @@ function drawStrokes(renderer, seen, world, camera) {
     const glyphId = shot.glyphId ?? glyphForKind(shot.kind);
     if (!glyphId) continue;
     place(renderer, seen, layer, `p:${shot.id ?? i}`, glyphId, shot.x, shot.y, camera, {
-      rotation: shot.facing ?? shot.angle ?? 0,
+      rotation: aimedRotation(glyphId, shot.facing ?? shot.angle ?? 0),
     });
   }
 
@@ -253,18 +254,18 @@ function isBeamStroke(stroke) {
 }
 
 function drawHeldGlyph(renderer, seen, layer, entity, camera) {
-  const facing = entity.facing ?? 0;
-  const reach = 0.58 * (glyphById(entity.glyphId)?.size ?? 1);
+  const pose = heldPose(entity);
+  if (!pose) return;
   place(
     renderer,
     seen,
     layer,
     `h:${entity.id}`,
     entity.heldGlyphId,
-    entity.x + Math.cos(facing) * reach,
-    entity.y + Math.sin(facing) * reach,
+    pose.x,
+    pose.y,
     camera,
-    { scale: HOLD_SCALE, rotation: facing },
+    { scale: HOLD_SCALE, rotation: pose.rotation },
   );
 }
 
@@ -362,7 +363,7 @@ function drawRank(entity) {
 
 function strokeRotation(piece) {
   if (BEAM_GLYPHS.has(piece.glyphId)) return 0;
-  return piece.facing ?? piece.angle ?? 0;
+  return aimedRotation(piece.glyphId, piece.facing ?? piece.angle ?? 0);
 }
 
 function strokeAngle(stroke) {
