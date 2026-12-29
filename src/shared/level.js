@@ -10,7 +10,7 @@ import {
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from './constants.js';
-import { GLYPH, glyphById, glyphs } from './glyphs.js';
+import { GLYPH, glyphById, glyphs, jitteredMaxSize } from './glyphs.js';
 import { scatterGround } from './ground.js';
 
 const FIELD_AREA = WORLD_WIDTH * WORLD_HEIGHT;
@@ -275,9 +275,14 @@ function terrainMark(id, glyphId, x, y, seed) {
   const mark = { id, glyphId, x, y };
   const glyph = glyphById(glyphId);
   if (!glyph?.foliage) return mark;
-  const sizeMin = glyph.tree ? TREE_SIZE_MIN : FOLIAGE_SIZE_MIN;
-  const sizeSpan = glyph.tree ? TREE_SIZE_SPAN : FOLIAGE_SIZE_SPAN;
-  mark.size = glyph.size * (sizeMin + hash(seed + 211) * sizeSpan);
+  mark.maxSize = jitteredMaxSize(glyph, hash(seed + 409));
+  if (glyph.solid) {
+    mark.size = mark.maxSize * (0.97 + hash(seed + 211) * 0.03);
+  } else {
+    const sizeMin = glyph.tree ? TREE_SIZE_MIN : FOLIAGE_SIZE_MIN;
+    const sizeSpan = glyph.tree ? TREE_SIZE_SPAN : FOLIAGE_SIZE_SPAN;
+    mark.size = Math.min(mark.maxSize, glyph.size * (sizeMin + hash(seed + 211) * sizeSpan));
+  }
   mark.rotation = (hash(seed + 307) - 0.5) * (glyph.lean ?? 0);
   return mark;
 }

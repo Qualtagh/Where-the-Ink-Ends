@@ -118,6 +118,34 @@ test('foliage marks are not all the same size', () => {
   assert.equal(foliage.every((mark) => mark.size === foliage[0].size), false);
 });
 
+test('trees of one kind can finish at different max sizes', () => {
+  const trees = createLevel().terrain.filter((mark) => mark.glyphId === GLYPH.TREE);
+  assert.ok(trees.length >= 2);
+  assert.equal(trees.every((mark) => mark.maxSize === trees[0].maxSize), false);
+});
+
+test('each plant stays within its max size', () => {
+  const foliage = createLevel().terrain.filter((mark) => glyphById(mark.glyphId)?.foliage);
+  assert.ok(foliage.length >= 1);
+  for (const mark of foliage) {
+    assert.ok(Number.isFinite(mark.maxSize));
+    assert.ok(drawnSize(mark) <= mark.maxSize + 1e-9);
+  }
+});
+
+test('the same seed rebuilds the same map', () => {
+  const first = createLevel();
+  const second = createLevel();
+  assert.equal(first.terrain.length, second.terrain.length);
+  for (let i = 0; i < first.terrain.length; i += 1) {
+    assert.deepEqual(pickMark(first.terrain[i]), pickMark(second.terrain[i]));
+  }
+  assert.equal(first.ground.length, second.ground.length);
+  for (let i = 0; i < first.ground.length; i += 1) {
+    assert.deepEqual(first.ground[i], second.ground[i]);
+  }
+});
+
 test('the field includes at least one tree', () => {
   const trees = createLevel().terrain.filter((mark) => glyphById(mark.glyphId)?.tree);
   assert.ok(trees.length >= 1);
@@ -244,6 +272,18 @@ test('ground patches are not all the same tone', () => {
 
 function drawnSize(mark) {
   return Number.isFinite(mark.size) ? mark.size : glyphById(mark.glyphId).size;
+}
+
+function pickMark(mark) {
+  return {
+    id: mark.id,
+    glyphId: mark.glyphId,
+    x: mark.x,
+    y: mark.y,
+    size: mark.size,
+    maxSize: mark.maxSize,
+    rotation: mark.rotation,
+  };
 }
 
 function nearestOther(brick, bricks) {

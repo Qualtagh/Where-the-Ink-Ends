@@ -2,6 +2,8 @@ import { ROLE, VERB } from './constants.js';
 
 export const TREE_LEAN = Math.PI / 8;
 export const PLANT_LEAN = Math.PI / 3;
+export const MAX_SIZE_JITTER = 0.05;
+export const PLANT_GROW_STEP = 0.18;
 
 export const GLYPH = Object.freeze({
   HERO: 'hero',
@@ -122,30 +124,42 @@ export const glyphs = Object.freeze([
   glyph(GLYPH.FLAMMABLE, '"', ROLE.TERRAIN, VERB.NONE, 0.52, true, false),
   glyph(GLYPH.WET, '~', ROLE.TERRAIN, VERB.WATER, 0.52, false, false),
   glyph(GLYPH.ASH, '🪵', ROLE.TERRAIN, VERB.NONE, 0.62, false, false),
-  glyph(GLYPH.FOLIAGE, '🌿', ROLE.TERRAIN, VERB.NONE, 0.44, true, false, { foliage: true }),
-  glyph(GLYPH.SPROUT, '🌱', ROLE.TERRAIN, VERB.NONE, 0.4, true, false, { foliage: true }),
-  glyph(GLYPH.CLOVER, '🍀', ROLE.TERRAIN, VERB.NONE, 0.4, true, false, { foliage: true }),
-  glyph(GLYPH.LEAF, '🍃', ROLE.TERRAIN, VERB.NONE, 0.38, true, false, { foliage: true }),
-  glyph(GLYPH.SHAMROCK, '☘️', ROLE.TERRAIN, VERB.NONE, 0.4, true, false, { foliage: true }),
-  glyph(GLYPH.FALLEN_LEAF, '🍂', ROLE.TERRAIN, VERB.NONE, 0.38, true, false, { foliage: true }),
-  glyph(GLYPH.MAPLE_LEAF, '🍁', ROLE.TERRAIN, VERB.NONE, 0.38, true, false, { foliage: true }),
-  glyph(GLYPH.TULIP, '🌷', ROLE.TERRAIN, VERB.NONE, 0.44, true, false, { foliage: true }),
-  glyph(GLYPH.SUNFLOWER, '🌻', ROLE.TERRAIN, VERB.NONE, 0.46, true, false, { foliage: true }),
-  glyph(GLYPH.BLOSSOM, '🌼', ROLE.TERRAIN, VERB.NONE, 0.42, true, false, { foliage: true }),
-  glyph(GLYPH.ROSE, '🌹', ROLE.TERRAIN, VERB.NONE, 0.42, true, false, { foliage: true }),
-  glyph(GLYPH.HIBISCUS, '🌺', ROLE.TERRAIN, VERB.NONE, 0.44, true, false, { foliage: true }),
-  glyph(GLYPH.CHERRY_BLOSSOM, '🌸', ROLE.TERRAIN, VERB.NONE, 0.42, true, false, { foliage: true }),
-  glyph(GLYPH.WHEAT, '🌾', ROLE.TERRAIN, VERB.NONE, 0.44, true, false, { foliage: true }),
-  glyph(GLYPH.MUSHROOM, '🍄', ROLE.TERRAIN, VERB.NONE, 0.4, true, false, { foliage: true }),
-  glyph(GLYPH.CACTUS, '🌵', ROLE.TERRAIN, VERB.NONE, 0.48, true, false, { foliage: true }),
-  glyph(GLYPH.BUSH, '🪴', ROLE.TERRAIN, VERB.NONE, 0.56, true, false, { foliage: true, bush: true }),
-  glyph(GLYPH.SHRUB, '🎋', ROLE.TERRAIN, VERB.NONE, 0.54, true, false, { foliage: true, bush: true }),
-  glyph(GLYPH.TREE, '🌳', ROLE.TERRAIN, VERB.NONE, 0.7, true, false, { foliage: true, tree: true }),
-  glyph(GLYPH.EVERGREEN, '🌲', ROLE.TERRAIN, VERB.NONE, 0.68, true, false, { foliage: true, tree: true }),
-  glyph(GLYPH.PALM, '🌴', ROLE.TERRAIN, VERB.NONE, 0.66, true, false, { foliage: true, tree: true }),
-  glyph(GLYPH.TREE_LARGE, '🌳', ROLE.TERRAIN, VERB.NONE, 2.05, true, true, { foliage: true, tree: true }),
-  glyph(GLYPH.EVERGREEN_LARGE, '🌲', ROLE.TERRAIN, VERB.NONE, 2.15, true, true, { foliage: true, tree: true }),
-  glyph(GLYPH.PALM_LARGE, '🌴', ROLE.TERRAIN, VERB.NONE, 1.95, true, true, { foliage: true, tree: true }),
+  glyph(GLYPH.FOLIAGE, '🌿', ROLE.TERRAIN, VERB.NONE, 0.44, true, false, { foliage: true, maxSize: 0.62 }),
+  glyph(GLYPH.SPROUT, '🌱', ROLE.TERRAIN, VERB.NONE, 0.4, true, false, { foliage: true, maxSize: 0.56 }),
+  glyph(GLYPH.CLOVER, '🍀', ROLE.TERRAIN, VERB.NONE, 0.4, true, false, { foliage: true, maxSize: 0.56 }),
+  glyph(GLYPH.LEAF, '🍃', ROLE.TERRAIN, VERB.NONE, 0.38, true, false, { foliage: true, maxSize: 0.54 }),
+  glyph(GLYPH.SHAMROCK, '☘️', ROLE.TERRAIN, VERB.NONE, 0.4, true, false, { foliage: true, maxSize: 0.56 }),
+  glyph(GLYPH.FALLEN_LEAF, '🍂', ROLE.TERRAIN, VERB.NONE, 0.38, true, false, { foliage: true, maxSize: 0.54 }),
+  glyph(GLYPH.MAPLE_LEAF, '🍁', ROLE.TERRAIN, VERB.NONE, 0.38, true, false, { foliage: true, maxSize: 0.54 }),
+  glyph(GLYPH.TULIP, '🌷', ROLE.TERRAIN, VERB.NONE, 0.44, true, false, { foliage: true, maxSize: 0.62 }),
+  glyph(GLYPH.SUNFLOWER, '🌻', ROLE.TERRAIN, VERB.NONE, 0.46, true, false, { foliage: true, maxSize: 0.64 }),
+  glyph(GLYPH.BLOSSOM, '🌼', ROLE.TERRAIN, VERB.NONE, 0.42, true, false, { foliage: true, maxSize: 0.58 }),
+  glyph(GLYPH.ROSE, '🌹', ROLE.TERRAIN, VERB.NONE, 0.42, true, false, { foliage: true, maxSize: 0.58 }),
+  glyph(GLYPH.HIBISCUS, '🌺', ROLE.TERRAIN, VERB.NONE, 0.44, true, false, { foliage: true, maxSize: 0.62 }),
+  glyph(GLYPH.CHERRY_BLOSSOM, '🌸', ROLE.TERRAIN, VERB.NONE, 0.42, true, false, { foliage: true, maxSize: 0.58 }),
+  glyph(GLYPH.WHEAT, '🌾', ROLE.TERRAIN, VERB.NONE, 0.44, true, false, { foliage: true, maxSize: 0.62 }),
+  glyph(GLYPH.MUSHROOM, '🍄', ROLE.TERRAIN, VERB.NONE, 0.4, true, false, { foliage: true, maxSize: 0.56 }),
+  glyph(GLYPH.CACTUS, '🌵', ROLE.TERRAIN, VERB.NONE, 0.48, true, false, { foliage: true, maxSize: 0.68 }),
+  glyph(GLYPH.BUSH, '🪴', ROLE.TERRAIN, VERB.NONE, 0.56, true, false, { foliage: true, bush: true, maxSize: 1.12 }),
+  glyph(GLYPH.SHRUB, '🎋', ROLE.TERRAIN, VERB.NONE, 0.54, true, false, { foliage: true, bush: true, maxSize: 1.08 }),
+  glyph(GLYPH.TREE, '🌳', ROLE.TERRAIN, VERB.NONE, 0.7, true, false, {
+    foliage: true, tree: true, maxSize: 2.05, matureId: GLYPH.TREE_LARGE,
+  }),
+  glyph(GLYPH.EVERGREEN, '🌲', ROLE.TERRAIN, VERB.NONE, 0.68, true, false, {
+    foliage: true, tree: true, maxSize: 2.15, matureId: GLYPH.EVERGREEN_LARGE,
+  }),
+  glyph(GLYPH.PALM, '🌴', ROLE.TERRAIN, VERB.NONE, 0.66, true, false, {
+    foliage: true, tree: true, maxSize: 1.95, matureId: GLYPH.PALM_LARGE,
+  }),
+  glyph(GLYPH.TREE_LARGE, '🌳', ROLE.TERRAIN, VERB.NONE, 2.05, true, true, {
+    foliage: true, tree: true, maxSize: 2.12,
+  }),
+  glyph(GLYPH.EVERGREEN_LARGE, '🌲', ROLE.TERRAIN, VERB.NONE, 2.15, true, true, {
+    foliage: true, tree: true, maxSize: 2.22,
+  }),
+  glyph(GLYPH.PALM_LARGE, '🌴', ROLE.TERRAIN, VERB.NONE, 1.95, true, true, {
+    foliage: true, tree: true, maxSize: 2.02,
+  }),
   glyph(GLYPH.BEAM_H, '─', ROLE.EFFECT, VERB.BEAM, 1, false, false),
   glyph(GLYPH.BEAM_V, '│', ROLE.EFFECT, VERB.BEAM, 1, false, false),
   glyph(GLYPH.BEAM_D1, '╱', ROLE.EFFECT, VERB.BEAM, 1, false, false),
@@ -154,6 +168,25 @@ export const glyphs = Object.freeze([
 
 export function glyphById(id) {
   return glyphs.find((entry) => entry.id === id);
+}
+
+export function jitteredMaxSize(glyph, unit) {
+  const base = glyph?.maxSize ?? glyph?.size ?? 0;
+  const t = Number.isFinite(unit) ? Math.min(Math.max(unit, 0), 1) : 0.5;
+  return base * (1 - MAX_SIZE_JITTER / 2 + t * MAX_SIZE_JITTER);
+}
+
+export function growPlantMark(mark, step = PLANT_GROW_STEP) {
+  const glyph = glyphById(mark.glyphId);
+  if (!glyph?.foliage) return mark;
+  const maxSize = Number.isFinite(mark.maxSize) ? mark.maxSize : jitteredMaxSize(glyph, 0.5);
+  const size = Number.isFinite(mark.size) ? mark.size : glyph.size;
+  mark.maxSize = maxSize;
+  mark.size = Math.min(maxSize, size + step);
+  if (glyph.matureId && mark.size >= maxSize - 1e-9) {
+    mark.glyphId = glyph.matureId;
+  }
+  return mark;
 }
 
 function glyph(id, character, role, verb, size, flammable, solid, extras = {}) {
@@ -173,5 +206,7 @@ function glyph(id, character, role, verb, size, flammable, solid, extras = {}) {
     tree: extras.tree ?? false,
     bush: extras.bush ?? false,
     lean: extras.lean ?? (extras.tree ? TREE_LEAN : extras.foliage ? PLANT_LEAN : 0),
+    maxSize: extras.maxSize ?? size,
+    matureId: extras.matureId ?? null,
   });
 }
