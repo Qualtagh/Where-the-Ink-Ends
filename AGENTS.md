@@ -1,0 +1,67 @@
+# Agent instructions
+
+## Workflow
+
+- When a task (or a subtask of a compound task) is done, commit it. Do not wait to be asked.
+- Never push changes.
+- Commit separate changes separately.
+- If a task contains several independent changes, commit each separately as you go.
+
+## Tests
+
+- Never add tautological tests. It's ok to have unit tests comparing a specific case to a general implementation. It's ok to have integration or end-to-end tests. But comparing actual implementation to expected test-only implementation is useless.
+- Don't assert what a data file contains, such as a config default or the order of its entries. Test a rule on data with a small fixture.
+- Build the real dependency graph in tests and replace only the outer boundary (HTTP). Never copy production wiring into a harness.
+- One behaviour per test, in the test file of the module that owns it.
+- Don't add hooks to production code that only tests use.
+- Give tests that start an external program an explicit timeout.
+
+## Removing code
+
+- When a mechanism is replaced, delete the old API and every call to it in the same change. No empty functions kept so that callers compile.
+- Delete migrations and compatibility fallbacks once the data is migrated; git keeps them.
+- When an entity is deleted, delete every record keyed by it. Delete fields nothing reads and exports nothing calls.
+
+## One source of truth
+
+- Declare each list and constant once (steps, views, file names, eye height) in a module both the server and the page can import, so without Node imports. Derive everything else from it.
+- Use one identifier per concept in code, on disk and in the API. Only display labels differ.
+- Keep one implementation per idea: one store for versions, one function that decides what is out of date, one set of rules for what the game shows.
+- Put rules the game and the tools share in `src/shared`, behind an interface each side implements.
+- Extract a helper at the second copy. Search for an existing helper before writing a new one.
+
+## Structure
+
+- Keep doing the work (files, buffers), keeping its results, and handling requests in separate functions and modules.
+- Keep generic infrastructure (job queue, HTTP helpers, page components) free of domain knowledge; the caller owns the domain.
+- Inject boundaries (the API client), not one callback per operation.
+- Make a property of one data entry a field of that entry, not a name check in code.
+
+## Data and state
+
+- No module-level mutable state that redirects reads or writes; pass the target explicitly.
+- Store each fact once. Don't store what the path already says.
+- Pass reasons and states as codes; words are for display only. Never branch on display text.
+- Record facts about an immutable file when it is written instead of recomputing them on every request.
+- Make a result derived from another with the parameters recorded with its source.
+- Before writing code that preserves a file's formatting, check whether the format is canonical (`JSON.stringify` output).
+- In a process that deletes files it has read, turn sharp's file cache off (`sharp.cache({ files: 0 })`): Windows refuses to delete an open file.
+
+## Naming and comments
+
+- When a name gains a second meaning, rename one of the two at once.
+- Keep comments true to the code, and change them in the same edit. Replace a comment rather than stacking another above it.
+- If possible, avoid comments in favour of self-documented code (proper, intention showing variable and function names). The code should be obvious enough, so comments won't be needed. But if that's not possible in a particular place, and you feel like a comment will simplify reading, it's totally fine to add it.
+
+## UI
+
+- For buttons, prefer icons over text labels if there exists a matching and precise option. It's ok to move the label to tooltip.
+- Avoid disclaimers and help sections as summary/description labels in UI. Keep UI clean.
+- Keep a tooltip to one short sentence. A list of keys or steps belongs in a tooltip, not in a panel.
+
+## Tools
+
+- When adding a new library to the project or a skill, ask user to approve.
+- Before asking for approval, perform a sanity check of the tool: is it trustworthy, open source, official, popular?
+- Note that popularity alone is not sufficient since it can be forged.
+- After approval, perform a security check: does the tool perform any actions it's not supposed to do? Examples (but not limited to): crypto mining, ransomware, sending files or passwords to 3rd party servers, any external requests are suspicious actually, telemetry, prompt injection.
