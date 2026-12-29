@@ -32,7 +32,10 @@ export function createHud(root, options = {}) {
   restart.addEventListener('click', restartRun);
   overlay.addEventListener('click', restartRun);
   overlay.append(outcome, restart);
-  root.append(hearts, quest, select, overlay);
+  const fps = document.createElement('div');
+  fps.className = 'hud-fps';
+  const fpsMeter = { frames: 0, start: performance.now() };
+  root.append(hearts, quest, select, overlay, fps);
 
   return {
     root,
@@ -41,8 +44,21 @@ export function createHud(root, options = {}) {
       quest.textContent = questCue(world);
       drawOverlay(overlay, outcome, world.quest);
       drawSelect(select, world, camera, canvas, overlay);
+      drawFps(fps, fpsMeter);
     },
   };
+}
+
+const FPS_WINDOW_MS = 500;
+
+function drawFps(root, meter) {
+  meter.frames += 1;
+  const now = performance.now();
+  const elapsed = now - meter.start;
+  if (elapsed < FPS_WINDOW_MS) return;
+  root.textContent = `${Math.round((meter.frames * 1000) / elapsed)} fps`;
+  meter.frames = 0;
+  meter.start = now;
 }
 
 function createSelectMarks() {
