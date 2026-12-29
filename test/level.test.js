@@ -109,16 +109,53 @@ test('the field uses several plant types', () => {
   assert.ok(types.size >= 4);
 });
 
-test('foliage stays smaller than the hero', () => {
+test('plants stay smaller than the hero', () => {
   const level = createLevel();
   const hero = level.entities.find((entity) => entity.id === 'hero');
   const heroSize = glyphById(hero.glyphId).size;
-  const foliage = level.terrain.filter((mark) => glyphById(mark.glyphId)?.foliage);
-  assert.ok(foliage.length >= 1);
-  for (const mark of foliage) {
-    const drawn = Number.isFinite(mark.size) ? mark.size : glyphById(mark.glyphId).size;
-    assert.ok(drawn < heroSize);
+  const plants = level.terrain.filter((mark) => {
+    const glyph = glyphById(mark.glyphId);
+    return glyph?.foliage && !glyph.tree;
+  });
+  assert.ok(plants.length >= 1);
+  for (const mark of plants) {
+    assert.ok(drawnSize(mark) < heroSize);
   }
+});
+
+test('some trees grow larger than the hero', () => {
+  const level = createLevel();
+  const hero = level.entities.find((entity) => entity.id === 'hero');
+  const heroSize = glyphById(hero.glyphId).size;
+  const trees = level.terrain.filter((mark) => glyphById(mark.glyphId)?.tree);
+  assert.ok(trees.some((mark) => drawnSize(mark) > heroSize));
+});
+
+test('the field includes solid obstacle trees', () => {
+  const trees = createLevel().terrain.filter((mark) => {
+    const glyph = glyphById(mark.glyphId);
+    return glyph?.tree && glyph.solid;
+  });
+  assert.ok(trees.length >= 1);
+});
+
+test('plants and trees grow denser in some regions than others', () => {
+  const level = createLevel();
+  const growth = level.terrain.filter((mark) => glyphById(mark.glyphId)?.foliage);
+  const cell = 16;
+  const counts = [];
+  for (let y = cell / 2; y < level.height; y += cell) {
+    for (let x = cell / 2; x < level.width; x += cell) {
+      counts.push(growth.filter((mark) => (
+        Math.hypot(mark.x - x, mark.y - y) < cell * 0.7
+      )).length);
+    }
+  }
+  const densest = Math.max(...counts);
+  const sparsest = Math.min(...counts);
+  const quietCells = counts.filter((count) => count <= densest * 0.2).length;
+  assert.ok(densest >= sparsest * 4);
+  assert.ok(quietCells >= 3);
 });
 
 test('ground patches are not all the same tone', () => {
@@ -126,6 +163,10 @@ test('ground patches are not all the same tone', () => {
   assert.ok(ground.length >= 2);
   assert.equal(ground.every((patch) => patch.tone === ground[0].tone), false);
 });
+
+function drawnSize(mark) {
+  return Number.isFinite(mark.size) ? mark.size : glyphById(mark.glyphId).size;
+}
 
 function nearestOther(brick, bricks) {
   let nearest = Infinity;

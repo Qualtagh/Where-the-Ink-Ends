@@ -15,15 +15,30 @@ import { scatterGround } from './ground.js';
 
 const FIELD_AREA = WORLD_WIDTH * WORLD_HEIGHT;
 const TERRAIN_MARK_COUNT = Math.round(FIELD_AREA / 9);
-const PLANT_COUNT = Math.round(FIELD_AREA / 32);
-const TREE_COUNT = Math.round(FIELD_AREA / 64);
-const TREE_GAP = 2.6;
+const PLANT_COUNT = Math.round(FIELD_AREA / 48);
+const FOREST_PLANT_COUNT = Math.round(FIELD_AREA / 16);
+const TREE_COUNT = Math.round(FIELD_AREA / 110);
+const LARGE_TREE_COUNT = Math.round(FIELD_AREA / 150);
+const TREE_GAP = 2.4;
+const LARGE_TREE_GAP = 3.8;
 const FOLIAGE_SIZE_MIN = 0.7;
 const FOLIAGE_SIZE_SPAN = 0.62;
 const FOLIAGE_TURN = Math.PI * 1.1;
 const TREE_SIZE_MIN = 0.8;
 const TREE_SIZE_SPAN = 0.4;
 const TREE_TURN = Math.PI / 8;
+const OPEN_GROWTH_CHANCE = 0.12;
+const FOREST_EDGE = 0.16;
+const SOLID_TREE_CLEAR = 3;
+const SOLID_TREE_BUILDING_PAD = 1.8;
+const LARGE_TREE_MARGIN = 1.8;
+const FOREST_PATCHES = Object.freeze([
+  forestPatch(0.24, 0.2, 13),
+  forestPatch(0.22, 0.78, 12.5),
+  forestPatch(0.5, 0.18, 11),
+  forestPatch(0.56, 0.82, 12),
+  forestPatch(0.73, 0.3, 10),
+]);
 const BRICK_PACK = 0.84;
 const BUILDING_RIGHT_INSET = 8.6;
 const BUILDING_DEPTH_STEPS = 4;
@@ -65,7 +80,7 @@ export function createLevel() {
   return {
     width: WORLD_WIDTH,
     height: WORLD_HEIGHT,
-    terrain: scatterTerrain(building.bounds),
+    terrain: scatterTerrain(building.bounds, entities),
     ground: scatterGround(),
     entities,
     heroId,
@@ -123,47 +138,116 @@ function packedBuilding() {
   };
 }
 
-function scatterTerrain(buildingBounds) {
+function scatterTerrain(buildingBounds, keepouts) {
   const marks = [];
   for (let i = 0; i < TERRAIN_MARK_COUNT; i += 1) {
     const x = 0.7 + hash(i * 2) * (WORLD_WIDTH - 1.4);
     const y = 0.7 + hash(i * 2 + 1) * (WORLD_HEIGHT - 1.4);
     if (insideBounds(x, y, buildingBounds)) continue;
-    marks.push(terrainMark(`terrain${i}`, terrainGlyph(i), x, y, i));
+    marks.push(terrainMark(`terrain${i}`, terrainGlyph(i, x, y), x, y, i));
   }
-  scatterCatalog(marks, buildingBounds, PLANT_COUNT, 'plant', 601, plantGlyph);
-  scatterTrees(marks, buildingBounds);
+  scatterPlants(marks, buildingBounds);
+  scatterTrees(marks, buildingBounds, keepouts);
   addPatch(marks, GLYPH.FLAMMABLE, fieldX(0.347), fieldY(0.711), 5, 'burn');
   addPatch(marks, GLYPH.WET, fieldX(0.388), fieldY(0.4), 4, 'wet');
   return marks;
 }
 
-function scatterCatalog(marks, buildingBounds, count, prefix, seed, chooseGlyph) {
-  for (let i = 0; i < count; i += 1) {
-    const x = 0.8 + hash(i * 3 + seed) * (WORLD_WIDTH - 1.6);
-    const y = 0.8 + hash(i * 3 + seed + 1) * (WORLD_HEIGHT - 1.6);
+function scatterPlants(marks, buildingBounds) {
+  scatterOpenPlants(marks, buildingBounds);
+  scatterForestPlants(marks, buildingBounds);
+}
+
+function scatterOpenPlants(marks, buildingBounds) {
+  for (let i = 0; i < PLANT_COUNT; i += 1) {
+    const x = 0.8 + hash(i * 3 + 601) * (WORLD_WIDTH - 1.6);
+    const y = 0.8 + hash(i * 3 + 602) * (WORLD_HEIGHT - 1.6);
     if (insideBounds(x, y, buildingBounds)) continue;
-    marks.push(terrainMark(`${prefix}${i}`, chooseGlyph(i + seed), x, y, seed + i));
+    if (!growHere(x, y, 601 + i, OPEN_GROWTH_CHANCE)) continue;
+    marks.push(terrainMark(`plant${i}`, plantGlyph(i + 601), x, y, 601 + i));
   }
 }
 
-function scatterTrees(marks, buildingBounds) {
+function scatterForestPlants(marks, buildingBounds) {
   let placed = 0;
-  for (let i = 0; placed < TREE_COUNT && i < TREE_COUNT * 5; i += 1) {
-    const x = 1.2 + hash(i * 3 + 701) * (WORLD_WIDTH - 2.4);
-    const y = 1.2 + hash(i * 3 + 702) * (WORLD_HEIGHT - 2.4);
+  for (let i = 0; placed < FOREST_PLANT_COUNT && i < FOREST_PLANT_COUNT * 6; i += 1) {
+    const x = 0.8 + hash(i * 3 + 661) * (WORLD_WIDTH - 1.6);
+    const y = 0.8 + hash(i * 3 + 662) * (WORLD_HEIGHT - 1.6);
     if (insideBounds(x, y, buildingBounds)) continue;
-    if (tooCloseToTree(marks, x, y)) continue;
-    marks.push(terrainMark(`tree${placed}`, treeGlyph(i), x, y, 800 + i));
+    if (!inForest(x, y)) continue;
+    marks.push(terrainMark(`grovePlant${placed}`, plantGlyph(i + 661), x, y, 661 + i));
     placed += 1;
   }
 }
 
-function tooCloseToTree(marks, x, y) {
+function scatterTrees(marks, buildingBounds, keepouts) {
+  scatterTreeSet(marks, buildingBounds, keepouts, LARGE_TREE_COUNT, 'timber', 901, true);
+  scatterTreeSet(marks, buildingBounds, keepouts, TREE_COUNT, 'tree', 701, false);
+}
+
+function scatterTreeSet(marks, buildingBounds, keepouts, count, prefix, seed, large) {
+  let placed = 0;
+  const margin = large ? LARGE_TREE_MARGIN : 1.2;
+  const gap = large ? LARGE_TREE_GAP : TREE_GAP;
+  for (let i = 0; placed < count && i < count * 10; i += 1) {
+    const x = margin + hash(i * 3 + seed) * (WORLD_WIDTH - margin * 2);
+    const y = margin + hash(i * 3 + seed + 1) * (WORLD_HEIGHT - margin * 2);
+    if (insideBounds(x, y, buildingBounds)) continue;
+    if (large) {
+      if (!inForest(x, y)) continue;
+      if (nearBuilding(x, y, buildingBounds, SOLID_TREE_BUILDING_PAD)) continue;
+      if (nearKeepout(x, y, keepouts, SOLID_TREE_CLEAR)) continue;
+    } else if (!growHere(x, y, seed + i, OPEN_GROWTH_CHANCE * 0.6)) {
+      continue;
+    }
+    if (tooCloseToTree(marks, x, y, gap)) continue;
+    marks.push(terrainMark(`${prefix}${placed}`, treeGlyph(i + seed, large), x, y, seed + 100 + i));
+    placed += 1;
+  }
+}
+
+function tooCloseToTree(marks, x, y, gap) {
   return marks.some((mark) => (
     glyphById(mark.glyphId)?.tree
-    && Math.hypot(mark.x - x, mark.y - y) < TREE_GAP
+    && Math.hypot(mark.x - x, mark.y - y) < gap
   ));
+}
+
+function nearKeepout(x, y, keepouts, reach) {
+  return (keepouts ?? []).some((point) => Math.hypot(point.x - x, point.y - y) < reach);
+}
+
+function nearBuilding(x, y, bounds, pad) {
+  return x >= bounds.left - pad && x <= bounds.right + pad
+    && y >= bounds.top - pad && y <= bounds.bottom + pad;
+}
+
+function growHere(x, y, seed, openChance) {
+  const weight = forestWeight(x, y);
+  if (weight >= FOREST_EDGE) return hash(seed + 419) < 0.4 + weight * 0.6;
+  return hash(seed + 419) < openChance;
+}
+
+function inForest(x, y) {
+  return forestWeight(x, y) >= FOREST_EDGE;
+}
+
+function forestWeight(x, y) {
+  let weight = 0;
+  for (const patch of FOREST_PATCHES) {
+    const distance = Math.hypot(x - patch.x, y - patch.y);
+    if (distance >= patch.radius) continue;
+    weight = Math.max(weight, 1 - distance / patch.radius);
+  }
+  return weight;
+}
+
+function forestPatch(fx, fy, radius) {
+  return Object.freeze({
+    x: WORLD_WIDTH * fx,
+    y: WORLD_HEIGHT * fy,
+    radius,
+  });
 }
 
 function addPatch(marks, glyphId, cx, cy, count, prefix) {
@@ -201,11 +285,14 @@ function terrainMark(id, glyphId, x, y, seed) {
   return mark;
 }
 
-function terrainGlyph(i) {
+function terrainGlyph(i, x, y) {
   const roll = hash(i + 97);
   if (roll < 0.28) return GLYPH.GROUND;
   if (roll < 0.46) return GLYPH.GRASS;
-  if (roll < 0.84) return plantGlyph(i);
+  if (roll < 0.84) {
+    if (growHere(x, y, i, OPEN_GROWTH_CHANCE)) return plantGlyph(i);
+    return hash(i + 3) < 0.55 ? GLYPH.GRASS : GLYPH.GROUND;
+  }
   if (roll < 0.92) return GLYPH.FLAMMABLE;
   return GLYPH.WET;
 }
@@ -214,8 +301,8 @@ function plantGlyph(i) {
   return pickGlyph(i, (entry) => entry.foliage && !entry.tree);
 }
 
-function treeGlyph(i) {
-  return pickGlyph(i, (entry) => entry.tree && !entry.solid);
+function treeGlyph(i, large) {
+  return pickGlyph(i, (entry) => entry.tree && Boolean(entry.solid) === large);
 }
 
 function pickGlyph(i, match) {
