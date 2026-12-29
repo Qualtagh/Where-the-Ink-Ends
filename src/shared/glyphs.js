@@ -1,5 +1,8 @@
 import { ROLE, VERB } from './constants.js';
 
+export const TREE_LEAN = Math.PI / 8;
+export const PLANT_LEAN = Math.PI / 3;
+
 export const GLYPH = Object.freeze({
   HERO: 'hero',
   HERO_GROWN: 'heroGrown',
@@ -164,5 +167,6 @@ function glyph(id, character, role, verb, size, flammable, solid, extras = {}) {
     holdSide: extras.holdSide ?? 0.2,
     foliage: extras.foliage ?? false,
     tree: extras.tree ?? false,
+    lean: extras.lean ?? (extras.tree ? TREE_LEAN : extras.foliage ? PLANT_LEAN : 0),
   });
 }

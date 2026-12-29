@@ -76,6 +76,28 @@ test('trees stay nearly upright', () => {
   }
 });
 
+test('small plants and fungi stay mostly upright', () => {
+  const plants = createLevel().terrain.filter((mark) => {
+    const glyph = glyphById(mark.glyphId);
+    return glyph?.foliage && !glyph.tree;
+  });
+  assert.ok(plants.length >= 1);
+  for (const plant of plants) {
+    assert.ok(Math.abs(plant.rotation) <= Math.PI / 6);
+  }
+});
+
+test('mushrooms do not lie on the ground', () => {
+  const mushrooms = createLevel().terrain.filter((mark) => mark.glyphId === GLYPH.MUSHROOM);
+  assert.ok(mushrooms.length >= 1);
+  for (const mushroom of mushrooms) {
+    const tilt = Math.abs(mushroom.rotation);
+    assert.ok(tilt <= Math.PI / 6);
+    assert.ok(Math.abs(tilt - Math.PI / 2) > Math.PI / 6);
+    assert.ok(Math.abs(tilt - Math.PI) > Math.PI / 6);
+  }
+});
+
 test('some plants tilt more than any tree', () => {
   const marks = createLevel().terrain;
   const trees = marks.filter((mark) => glyphById(mark.glyphId)?.tree);

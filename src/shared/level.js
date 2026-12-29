@@ -23,10 +23,8 @@ const TREE_GAP = 2.4;
 const LARGE_TREE_GAP = 3.8;
 const FOLIAGE_SIZE_MIN = 0.7;
 const FOLIAGE_SIZE_SPAN = 0.62;
-const FOLIAGE_TURN = Math.PI * 1.1;
 const TREE_SIZE_MIN = 0.8;
 const TREE_SIZE_SPAN = 0.4;
-const TREE_TURN = Math.PI / 8;
 const OPEN_GROWTH_CHANCE = 0.12;
 const FOREST_EDGE = 0.16;
 const SOLID_TREE_CLEAR = 3;
@@ -279,9 +277,8 @@ function terrainMark(id, glyphId, x, y, seed) {
   if (!glyph?.foliage) return mark;
   const sizeMin = glyph.tree ? TREE_SIZE_MIN : FOLIAGE_SIZE_MIN;
   const sizeSpan = glyph.tree ? TREE_SIZE_SPAN : FOLIAGE_SIZE_SPAN;
-  const turn = glyph.tree ? TREE_TURN : FOLIAGE_TURN;
   mark.size = glyph.size * (sizeMin + hash(seed + 211) * sizeSpan);
-  mark.rotation = (hash(seed + 307) - 0.5) * turn;
+  mark.rotation = (hash(seed + 307) - 0.5) * (glyph.lean ?? 0);
   return mark;
 }
 
