@@ -9,7 +9,7 @@ import {
   STATUS,
   VERB,
 } from './constants.js';
-import { GLYPH, glyphById } from './glyphs.js';
+import { GLYPH, glyphById, growPlantMark, jitteredMaxSize } from './glyphs.js';
 import { ensureWalkNav, navBlocks, stepAlongPath } from './pathfinding.js';
 import { blocked } from './terrain.js';
 import { entityById } from './world.js';
@@ -709,24 +709,37 @@ function growAlongStream(world, origin, angle, length) {
     y: origin.y + Math.sin(angle) * length,
   };
   restoreAshNear(world, origin, angle, length);
+  growPlantsAlong(world, origin, angle, length);
   if (blocked(world, tip.x, tip.y, ACTOR_RADIUS)) return;
   if (foliageNear(world, tip.x, tip.y, PLANT_STREAM_GAP)) return;
+  const sprout = glyphById(GLYPH.SPROUT);
   world.terrain.push({
     id: nextTerrainId(world, 'grown'),
     glyphId: GLYPH.SPROUT,
     x: tip.x,
     y: tip.y,
-    size: glyphById(GLYPH.SPROUT).size,
+    size: sprout.size,
+    maxSize: jitteredMaxSize(sprout, 0.5),
     rotation: 0,
   });
+}
+
+function growPlantsAlong(world, origin, angle, length) {
+  for (const mark of world.terrain) {
+    if (!glyphById(mark.glyphId)?.foliage) continue;
+    if (!hitsStroke(origin, angle, length, mark, WATER_STREAM_PAD)) continue;
+    growPlantMark(mark);
+  }
 }
 
 function restoreAshNear(world, origin, angle, length) {
   for (const mark of world.terrain) {
     if (mark.glyphId !== GLYPH.ASH) continue;
     if (!hitsStroke(origin, angle, length, mark, WATER_STREAM_PAD)) continue;
+    const sprout = glyphById(GLYPH.SPROUT);
     mark.glyphId = GLYPH.SPROUT;
-    mark.size = glyphById(GLYPH.SPROUT).size;
+    mark.size = sprout.size;
+    mark.maxSize = jitteredMaxSize(sprout, 0.5);
     mark.rotation = mark.rotation ?? 0;
   }
 }
