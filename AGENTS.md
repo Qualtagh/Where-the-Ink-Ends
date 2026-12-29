@@ -8,6 +8,9 @@
 - If a task contains several independent changes, commit each separately as you go.
 - Always distribute independent tasks among subagents. If a request contains independent workstreams, split them across subagents rather than giving one agent the whole pile.
 - Subagents commit their own finished work independently. The coordinator should not be the only one committing. When a subagent finishes a coherent change, it commits that change itself. Still never push. Still commit separate changes separately. When several subagents work in parallel, each commits only the files it owns.
+- A subagent that starts the game for verification must use its own free port, not the shared default, if another server may already be running.
+- Do not reload or lock another agent's browser tab.
+- Keep to owned files; do not edit a file another running agent owns.
 
 ## Tests
 
