@@ -10,7 +10,7 @@ import {
   VERB,
 } from './constants.js';
 import { GLYPH, glyphById } from './glyphs.js';
-import { createWalkNav, stepAlongPath } from './pathfinding.js';
+import { ensureWalkNav, navBlocks, stepAlongPath } from './pathfinding.js';
 import { blocked } from './terrain.js';
 import { entityById } from './world.js';
 
@@ -75,6 +75,8 @@ export function blockedAt(world, x, y, radius = ACTOR_RADIUS) {
   if (x < radius || y < radius || x > world.width - radius || y > world.height - radius) {
     return true;
   }
+  const nav = world.walkNav;
+  if (nav && radius === nav.radius) return navBlocks(nav, x, y);
   return blocked(world, x, y, radius);
 }
 
@@ -176,7 +178,8 @@ function allyFightTarget(world, ally) {
 }
 
 function actEnemies(world, dt) {
-  const nav = world.walkNav ?? createWalkNav(world);
+  const nav = ensureWalkNav(world);
+  world.walkNav = nav;
   for (const enemy of world.entities) {
     if (!livingActor(enemy) || enemy.faction !== FACTION.ENEMY) continue;
     const prey = nearestPlayer(world, enemy, ENEMY_SIGHT);

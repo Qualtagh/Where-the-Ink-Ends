@@ -3,7 +3,7 @@ import { FACTION, ORDER, ROLE, STRATEGY, VERB } from './constants.js';
 import { glyphById } from './glyphs.js';
 import { entityById } from './world.js';
 import { livingActor } from './combat.js';
-import { createWalkNav, stepAlongPath } from './pathfinding.js';
+import { ensureWalkNav, stepAlongPath } from './pathfinding.js';
 
 export const ALLY_SPEED = 9.5;
 export const FOLLOW_DISTANCE = 1.35;
@@ -76,7 +76,8 @@ function moveAllies(world, dt, commands) {
     && entity.faction === FACTION.PLAYER
     && entity.id !== world.heroId
   ));
-  const nav = world.walkNav ?? createWalkNav(world);
+  const nav = ensureWalkNav(world);
+  world.walkNav = nav;
   for (const ally of allies) {
     if (ally.id === steeredId) {
       plantHold(ally, hero);
