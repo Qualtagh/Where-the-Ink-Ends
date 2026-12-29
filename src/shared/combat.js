@@ -20,7 +20,9 @@ export const SLASH_LENGTH = 1.35;
 export const SLASH_REACH = 0.55;
 export const SLASH_DAMAGE = 1;
 export const SLASH_TTL = 0.12;
-export const BOMB_FUSE = 0.55;
+export const BOMB_THROW_DISTANCE = 5.4;
+export const BOMB_FLIGHT = 0.5;
+export const BOMB_ARC_HEIGHT = 1.8;
 export const BOMB_RADIUS = 1.8;
 export const BOMB_DAMAGE = 2;
 export const BOMB_TTL = 0.18;
@@ -190,7 +192,7 @@ function fireActor(world, actor, angle) {
   if ((actor.cooldown ?? 0) > 0) return;
   const verb = heldVerb(actor);
   if (verb === VERB.SLASH) slash(world, actor, angle);
-  else if (verb === VERB.BOMB) plantBomb(world, actor, angle);
+  else if (verb === VERB.BOMB) throwBomb(world, actor, angle);
   else if (verb === VERB.SPEAR) throwSpear(world, actor, angle);
   else if (verb === VERB.BEAM) {
     if (actor.heldGlyphId === GLYPH.PULSE) firePulse(world, actor, angle);
@@ -225,16 +227,20 @@ function slash(world, actor, angle) {
   }
 }
 
-function plantBomb(world, actor, angle) {
-  const distance = 0.7;
+function throwBomb(world, actor, angle) {
+  const speed = BOMB_THROW_DISTANCE / BOMB_FLIGHT;
   world.projectiles.push({
     kind: VERB.BOMB,
-    x: actor.x + Math.cos(angle) * distance,
-    y: actor.y + Math.sin(angle) * distance,
-    vx: 0,
-    vy: 0,
+    x: actor.x,
+    y: actor.y,
+    groundX: actor.x,
+    groundY: actor.y,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
     angle,
-    ttl: BOMB_FUSE,
+    ttl: BOMB_FLIGHT,
+    flight: BOMB_FLIGHT,
+    z: 0,
     glyphId: GLYPH.BOMB,
     faction: actor.faction,
     damage: weaponDamage(actor, BOMB_DAMAGE),
@@ -352,7 +358,8 @@ function advanceProjectiles(world, dt) {
   for (const projectile of world.projectiles) {
     projectile.ttl -= dt;
     if (projectile.kind === VERB.BOMB) {
-      if (projectile.ttl > 0) {
+      flyBomb(projectile, dt);
+      if (projectile.ttl > 0 && !outOfWorld(world, bombGroundX(projectile), bombGroundY(projectile))) {
         kept.push(projectile);
         continue;
       }
@@ -390,11 +397,33 @@ function advanceProjectiles(world, dt) {
   world.projectiles = kept;
 }
 
+function flyBomb(bomb, dt) {
+  const groundX = bombGroundX(bomb) + bomb.vx * dt;
+  const groundY = bombGroundY(bomb) + bomb.vy * dt;
+  const flight = bomb.flight ?? BOMB_FLIGHT;
+  const flown = Math.min(1, Math.max(0, 1 - bomb.ttl / flight));
+  bomb.groundX = groundX;
+  bomb.groundY = groundY;
+  bomb.z = 4 * BOMB_ARC_HEIGHT * flown * (1 - flown);
+  bomb.x = groundX;
+  bomb.y = groundY - bomb.z;
+}
+
+function bombGroundX(bomb) {
+  return bomb.groundX ?? bomb.x;
+}
+
+function bombGroundY(bomb) {
+  return bomb.groundY ?? bomb.y;
+}
+
 function explodeBomb(world, bomb) {
+  const x = bombGroundX(bomb);
+  const y = bombGroundY(bomb);
   world.strokes.push({
     kind: VERB.BOMB,
-    x: bomb.x,
-    y: bomb.y,
+    x,
+    y,
     angle: bomb.angle ?? 0,
     length: BOMB_RADIUS,
     ttl: BOMB_TTL,
@@ -402,7 +431,7 @@ function explodeBomb(world, bomb) {
   });
   for (const entity of world.entities) {
     if (!livingActor(entity) || entity.faction === bomb.faction) continue;
-    if (Math.hypot(entity.x - bomb.x, entity.y - bomb.y) > BOMB_RADIUS) continue;
+    if (Math.hypot(entity.x - x, entity.y - y) > BOMB_RADIUS) continue;
     hurt(world, entity, bomb.damage, bomb.faction);
   }
 }
@@ -582,7 +611,7 @@ function fightReach(actor) {
   const verb = heldVerb(actor);
   if (verb === VERB.BEAM) return BEAM_LENGTH;
   if (verb === VERB.SPEAR || verb === VERB.NONE) return 6;
-  if (verb === VERB.BOMB) return 5;
+  if (verb === VERB.BOMB) return BOMB_THROW_DISTANCE;
   if (verb === VERB.WATER) return WATER_REACH;
   return SLASH_LENGTH + SLASH_REACH;
 }

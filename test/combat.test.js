@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND } from '../src/shared/commands.js';
 import { FACTION, GROWTH_KILLS, HERO_HP, ORDER, QUEST, STATUS } from '../src/shared/constants.js';
-import { applyCombat } from '../src/shared/combat.js';
+import { applyCombat, BOMB_THROW_DISTANCE } from '../src/shared/combat.js';
 import { GLYPH } from '../src/shared/glyphs.js';
 import { createWorld, entityById } from '../src/shared/world.js';
 
@@ -213,6 +213,54 @@ test('using water sets wet status', () => {
   ]);
   applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
   assert.equal(entity(world, 'hero').status, STATUS.WET);
+});
+
+test('a thrown bomb flies forward', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.BOMB),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  const bomb = world.projectiles.find((entry) => entry.kind === 'bomb');
+  assert.ok(bomb.groundX > 5);
+});
+
+test('a thrown bomb rises on an arc', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.BOMB),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  for (let i = 0; i < 12; i += 1) applyCombat(world, 1 / 60, []);
+  const bomb = world.projectiles.find((entry) => entry.kind === 'bomb');
+  assert.ok(bomb.z > 0);
+  assert.ok(bomb.y < bomb.groundY);
+});
+
+test('a bomb flies over a solid tree and explodes on landing', () => {
+  const tree = { id: 'tree', glyphId: GLYPH.TREE_LARGE, x: 8, y: 9, size: 2.05 };
+  const landX = 5 + BOMB_THROW_DISTANCE;
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.BOMB),
+    actor('foe', GLYPH.ENEMY_GRUNT, landX, 9, FACTION.ENEMY, 3, GLYPH.BEAM),
+  ]);
+  world.terrain = [tree];
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  for (let i = 0; i < 40; i += 1) applyCombat(world, 1 / 60, []);
+  assert.equal(entity(world, 'foe').hp, 1);
+  assert.equal(world.projectiles.length, 0);
+});
+
+test('a bomb burst leaves a short explosion stroke', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.BOMB),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  let blast = null;
+  for (let i = 0; i < 40; i += 1) {
+    applyCombat(world, 1 / 60, []);
+    blast = world.strokes.find((entry) => entry.kind === 'bomb') ?? blast;
+  }
+  assert.ok(blast);
+  assert.ok(blast.x > 5 + BOMB_THROW_DISTANCE * 0.8);
 });
 
 test('an enemy paths around a solid tree toward the hero', () => {
