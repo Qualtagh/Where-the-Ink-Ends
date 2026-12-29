@@ -168,7 +168,7 @@ function isWaterStroke(stroke) {
 
 function sprayingWater(actor) {
   if ((actor.hp ?? 0) <= 0) return false;
-  if (actor.heldGlyphId !== GLYPH.WATER) return false;
+  if (glyphById(actor.heldGlyphId)?.verb !== VERB.WATER) return false;
   if ((actor.cooldown ?? 0) <= 0) return false;
   return glyphById(actor.glyphId)?.role === ROLE.ACTOR;
 }
