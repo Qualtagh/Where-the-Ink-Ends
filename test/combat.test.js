@@ -68,6 +68,40 @@ test('a pulse beam misses a target in a gap', () => {
   assert.equal(entity(world, 'foe').hp, 3);
 });
 
+test('a beam stops at a solid tree', () => {
+  const tree = { id: 'tree', glyphId: GLYPH.TREE_LARGE, x: 10, y: 9, size: 2.05 };
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.BEAM),
+    actor('foe', GLYPH.ENEMY_GRUNT, 16, 9, FACTION.ENEMY, 3, null),
+  ]);
+  world.terrain = [tree];
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  const stroke = world.strokes.find((entry) => entry.glyphId === GLYPH.BEAM);
+  assert.equal(entity(world, 'foe').hp, 3);
+  assert.ok(stroke.glyphs.every((glyph) => glyph.x < tree.x));
+});
+
+test('a beam aimed past an enemy still hits if the segment intersects', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.BEAM),
+    actor('foe', GLYPH.ENEMY_GRUNT, 12, 9.5, FACTION.ENEMY, 3, null),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.equal(entity(world, 'foe').hp, 2);
+});
+
+test('a spear stops at brick', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 9, FACTION.PLAYER, HERO_HP, GLYPH.SPEAR),
+    actor('brick', GLYPH.BRICK, 8, 9, FACTION.NEUTRAL, 1, null),
+    actor('foe', GLYPH.ENEMY_GRUNT, 12, 9, FACTION.ENEMY, 3, null),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  for (let i = 0; i < 40; i += 1) applyCombat(world, 1 / 60, []);
+  assert.equal(entity(world, 'foe').hp, 3);
+  assert.equal(world.projectiles.length, 0);
+});
+
 test('walking over a pulse weapon equips it', () => {
   const world = arena([
     actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SLASH),

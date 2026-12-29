@@ -1,4 +1,4 @@
-import { layoutBeam, layoutPulse } from './beam.js';
+import { BEAM_FRINGE_OFFSET, layoutBeam, layoutPulse, pulseDashes } from './beam.js';
 import { COMMAND } from './commands.js';
 import {
   BEAM_LENGTH,
@@ -28,7 +28,7 @@ export const SPEAR_LIFE = 0.7;
 export const SPEAR_RADIUS = 0.22;
 export const SPEAR_DAMAGE = 1;
 export const BEAM_DAMAGE = 1;
-export const BEAM_HIT_REACH = 0.42;
+export const BEAM_RADIUS = BEAM_FRINGE_OFFSET;
 export const BEAM_TTL = 0.14;
 export const SHOT_SPEED = 11;
 export const SHOT_LIFE = 0.7;
@@ -264,31 +264,29 @@ function shot(actor, angle, kind, glyphId, speed, life, damage) {
 
 function fireBeam(world, actor, angle, pulsed) {
   const origin = { x: actor.x, y: actor.y };
+  const length = firstSolidDistance(world, origin.x, origin.y, angle, BEAM_LENGTH, BEAM_RADIUS);
   const placed = pulsed
-    ? layoutPulse(origin, angle, BEAM_LENGTH)
-    : layoutBeam(origin, angle, BEAM_LENGTH);
+    ? layoutPulse(origin, angle, length)
+    : layoutBeam(origin, angle, length);
   world.strokes.push({
     kind: VERB.BEAM,
     x: actor.x,
     y: actor.y,
     angle,
-    length: BEAM_LENGTH,
+    length,
     ttl: BEAM_TTL,
     glyphId: pulsed ? GLYPH.PULSE : GLYPH.BEAM,
     faction: actor.faction,
     glyphs: placed,
   });
   const damage = weaponDamage(actor, BEAM_DAMAGE);
-  const hit = new Set();
-  for (const sample of placed) {
-    if (sample.fringe) continue;
-    if (blocked(world, sample.x, sample.y, SPEAR_RADIUS)) break;
-    for (const target of foesOf(world, actor)) {
-      if (hit.has(target.id)) continue;
-      if (Math.hypot(target.x - sample.x, target.y - sample.y) > BEAM_HIT_REACH) continue;
-      hurt(world, target, damage, actor.faction);
-      hit.add(target.id);
-    }
+  for (const target of foesOf(world, actor)) {
+    const pad = beamHitPad(target);
+    const struck = pulsed
+      ? hitsPulse(origin, angle, length, target, pad)
+      : hitsBeamSegment(origin, angle, length, target, pad);
+    if (!struck) continue;
+    hurt(world, target, damage, actor.faction);
   }
 }
 
@@ -339,17 +337,32 @@ function advanceProjectiles(world, dt) {
       explodeBomb(world, projectile);
       continue;
     }
+    const fromX = projectile.x;
+    const fromY = projectile.y;
     projectile.x += projectile.vx * dt;
     projectile.y += projectile.vy * dt;
     if (projectile.ttl <= 0) continue;
     if (outOfWorld(world, projectile.x, projectile.y)) continue;
     const radius = projectile.kind === VERB.SPEAR ? SPEAR_RADIUS : SHOT_RADIUS;
-    if (blocked(world, projectile.x, projectile.y, radius)) continue;
-    const victim = firstVictim(world, projectile, radius + ACTOR_RADIUS);
-    if (victim) {
-      hurt(world, victim, projectile.damage, projectile.faction);
+    const travel = Math.hypot(projectile.x - fromX, projectile.y - fromY);
+    const heading = travel > 1e-9
+      ? Math.atan2(projectile.y - fromY, projectile.x - fromX)
+      : (projectile.angle ?? 0);
+    const obstacleAt = firstSolidDistance(world, fromX, fromY, heading, travel, radius);
+    const victimHit = firstVictimAlong(
+      world,
+      projectile,
+      fromX,
+      fromY,
+      heading,
+      travel,
+      radius + ACTOR_RADIUS,
+    );
+    if (victimHit && victimHit.distance <= obstacleAt) {
+      hurt(world, victimHit.victim, projectile.damage, projectile.faction);
       continue;
     }
+    if (obstacleAt <= travel) continue;
     kept.push(projectile);
   }
   world.projectiles = kept;
@@ -372,19 +385,92 @@ function explodeBomb(world, bomb) {
   }
 }
 
-function firstVictim(world, projectile, reach) {
+function firstVictimAlong(world, projectile, fromX, fromY, angle, travel, reach) {
   let nearest = null;
-  let nearestDistance = reach;
+  let nearestDistance = travel + 1e-9;
   for (const entity of world.entities) {
     if (!livingActor(entity) || entity.faction === projectile.faction) continue;
     if (entity.faction === FACTION.NEUTRAL) continue;
-    const distance = Math.hypot(entity.x - projectile.x, entity.y - projectile.y);
-    if (distance <= nearestDistance) {
-      nearest = entity;
-      nearestDistance = distance;
-    }
+    const hitAt = rayHitsCircle(fromX, fromY, angle, entity.x, entity.y, reach);
+    if (hitAt == null || hitAt > nearestDistance) continue;
+    nearest = entity;
+    nearestDistance = hitAt;
   }
-  return nearest;
+  return nearest ? { victim: nearest, distance: nearestDistance } : null;
+}
+
+function firstSolidDistance(world, x, y, angle, maxLength, radius) {
+  if (maxLength <= 0) return 0;
+  if (blocked(world, x, y, radius)) return 0;
+  const dirX = Math.cos(angle);
+  const dirY = Math.sin(angle);
+  const step = 0.05;
+  let clear = 0;
+  for (let distance = step; distance < maxLength; distance += step) {
+    if (!blocked(world, x + dirX * distance, y + dirY * distance, radius)) {
+      clear = distance;
+      continue;
+    }
+    return contactDistance(world, x, y, dirX, dirY, clear, distance, radius);
+  }
+  if (!blocked(world, x + dirX * maxLength, y + dirY * maxLength, radius)) return maxLength;
+  return contactDistance(world, x, y, dirX, dirY, clear, maxLength, radius);
+}
+
+function contactDistance(world, x, y, dirX, dirY, clear, hitAt, radius) {
+  let low = clear;
+  let high = hitAt;
+  for (let i = 0; i < 8; i += 1) {
+    const mid = (low + high) / 2;
+    if (blocked(world, x + dirX * mid, y + dirY * mid, radius)) high = mid;
+    else low = mid;
+  }
+  return low;
+}
+
+function rayHitsCircle(ox, oy, angle, cx, cy, radius) {
+  const dirX = Math.cos(angle);
+  const dirY = Math.sin(angle);
+  const fx = ox - cx;
+  const fy = oy - cy;
+  const b = fx * dirX + fy * dirY;
+  const c = fx * fx + fy * fy - radius * radius;
+  if (c > 0 && b > 0) return null;
+  const disc = b * b - c;
+  if (disc < 0) return null;
+  const first = -b - Math.sqrt(disc);
+  if (first >= 0) return first;
+  const second = -b + Math.sqrt(disc);
+  if (second >= 0) return 0;
+  return null;
+}
+
+function hitsPulse(origin, angle, length, target, pad) {
+  for (const dash of pulseDashes(length)) {
+    const dashOrigin = {
+      x: origin.x + Math.cos(angle) * dash.start,
+      y: origin.y + Math.sin(angle) * dash.start,
+    };
+    if (hitsBeamSegment(dashOrigin, angle, dash.length, target, pad)) return true;
+  }
+  return false;
+}
+
+function hitsBeamSegment(origin, angle, length, target, pad) {
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  const tx = target.x - origin.x;
+  const ty = target.y - origin.y;
+  const along = tx * dx + ty * dy;
+  if (along < 0 || along > length) return false;
+  const px = origin.x + dx * along;
+  const py = origin.y + dy * along;
+  return Math.hypot(target.x - px, target.y - py) <= pad;
+}
+
+function beamHitPad(target) {
+  const size = glyphById(target.glyphId)?.size ?? ACTOR_RADIUS * 2;
+  return size / 2 + BEAM_RADIUS;
 }
 
 function ageStrokes(world, dt) {
