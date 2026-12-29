@@ -3,7 +3,11 @@ import test from 'node:test';
 import { COMMAND } from '../src/shared/commands.js';
 import { FACTION, ORDER, QUEST, STATUS, STRATEGY } from '../src/shared/constants.js';
 import { GLYPH } from '../src/shared/glyphs.js';
-import { applySquad } from '../src/shared/squad.js';
+import {
+  applySquad,
+  LEASH_DISTANCE,
+  REJOIN_DISTANCE,
+} from '../src/shared/squad.js';
 
 test('an ally on follow moves toward the hero', () => {
   const world = arena([
@@ -79,6 +83,78 @@ test('an ally faces its own movement rather than world aim', () => {
   assert.ok(Math.abs(facing) < 0.4);
 });
 
+test('a relocated ally holds position after WASD stops', () => {
+  const world = holdWorld();
+  const before = { ...entity(world, 'ally') };
+  applySquad(world, 0.2, []);
+  const ally = entity(world, 'ally');
+  assert.ok(Math.hypot(ally.x - before.x, ally.y - before.y) < 0.05);
+});
+
+test('a relocated ally holds position after a move order', () => {
+  const ally = actor('ally', GLYPH.ALLY_GUARD, 4, 6, FACTION.PLAYER, 4);
+  ally.strategy = STRATEGY.PATROL;
+  const world = arena([
+    actor('hero', GLYPH.HERO, 4, 5, FACTION.PLAYER, 5),
+    ally,
+  ]);
+  applySquad(world, 0.25, [{ type: COMMAND.ORDER, id: 'ally', x: 10, y: 6 }]);
+  for (let i = 0; i < 40; i += 1) applySquad(world, 0.1, []);
+  const guard = entity(world, 'ally');
+  assert.ok(Math.hypot(guard.x - 10, guard.y - 6) < 0.3);
+});
+
+test('a holding ally stays when placed beside the hero', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 8, 5, FACTION.PLAYER, 5),
+    actor('ally', GLYPH.ALLY_SCOUT, 8 - REJOIN_DISTANCE * 0.4, 5, FACTION.PLAYER, 4),
+  ]);
+  world.selectedId = 'ally';
+  applySquad(world, 0.1, [{ type: COMMAND.MOVE_HERO, dx: 1, dy: 0 }]);
+  const planted = { ...entity(world, 'ally') };
+  for (let i = 0; i < 12; i += 1) applySquad(world, 0.1, []);
+  const ally = entity(world, 'ally');
+  assert.ok(Math.hypot(ally.x - planted.x, ally.y - planted.y) < 0.05);
+});
+
+test('a holding ally rejoins when the hero passes nearby', () => {
+  const world = holdWorld();
+  const hero = entity(world, 'hero');
+  const ally = entity(world, 'ally');
+  hero.x = ally.x;
+  hero.y = ally.y;
+  const holdX = ally.x;
+  const holdY = ally.y;
+  for (let i = 0; i < 8; i += 1) applySquad(world, 0.1, []);
+  const rejoined = entity(world, 'ally');
+  assert.ok(Math.hypot(rejoined.x - holdX, rejoined.y - holdY) > 0.2);
+});
+
+test('a holding ally returns when the hero moves too far away', () => {
+  const world = holdWorld();
+  const hero = entity(world, 'hero');
+  const ally = entity(world, 'ally');
+  hero.x = ally.x + LEASH_DISTANCE + 1;
+  hero.y = ally.y;
+  const before = ally.x;
+  applySquad(world, 0.25, []);
+  assert.ok(entity(world, 'ally').x > before);
+});
+
+test('an attack order still sends a holding ally toward the enemy', () => {
+  const world = holdWorld();
+  world.entities.push(actor('foe', GLYPH.ENEMY_GRUNT, 16, 6, FACTION.ENEMY, 3));
+  const before = entity(world, 'ally').x;
+  applySquad(world, 0.25, [{
+    type: COMMAND.ORDER,
+    id: 'ally',
+    x: 16,
+    y: 6,
+    targetId: 'foe',
+  }]);
+  assert.ok(entity(world, 'ally').x > before);
+});
+
 test('an ally does not walk through a brick', () => {
   const world = arena([
     actor('hero', GLYPH.HERO, 3, 5, FACTION.PLAYER, 5),
@@ -90,6 +166,16 @@ test('an ally does not walk through a brick', () => {
   }
   assert.ok(entity(world, 'ally').x < 6);
 });
+
+function holdWorld() {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 4, 5, FACTION.PLAYER, 5),
+    actor('ally', GLYPH.ALLY_SCOUT, 10, 6, FACTION.PLAYER, 4),
+  ]);
+  world.selectedId = 'ally';
+  applySquad(world, 0.1, [{ type: COMMAND.MOVE_HERO, dx: 1, dy: 0 }]);
+  return world;
+}
 
 function followWorld(facing) {
   const world = arena([

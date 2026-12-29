@@ -28,6 +28,7 @@ export const STATUS = Object.freeze({
 export const ORDER = Object.freeze({
   FOLLOW: 'follow',
   MOVE: 'move',
+  HOLD: 'hold',
   ATTACK: 'attack',
   PICKUP: 'pickup',
 });

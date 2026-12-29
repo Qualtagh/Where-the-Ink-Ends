@@ -10,6 +10,8 @@ export const LURK_DISTANCE = 1.9;
 export const PATROL_RADIUS = 1.05;
 export const PATROL_RATE = 1.35;
 export const ARRIVE_REACH = 0.18;
+export const REJOIN_DISTANCE = 2.4;
+export const LEASH_DISTANCE = 12;
 
 export function applySquad(world, dt, commands) {
   const list = commands ?? [];
@@ -74,7 +76,10 @@ function moveAllies(world, dt, commands) {
     && entity.id !== world.heroId
   ));
   for (const ally of allies) {
-    if (ally.id === steeredId) continue;
+    if (ally.id === steeredId) {
+      plantHold(ally, hero);
+      continue;
+    }
     const goal = allyGoal(world, hero, ally, dt);
     if (!goal) continue;
     stepToward(world, ally, goal.x, goal.y, dt);
@@ -102,7 +107,14 @@ function hasMove(commands) {
 
 function allyGoal(world, hero, ally, dt) {
   if (ally.order === ORDER.MOVE) {
+    if (arrived(ally, ally.orderX, ally.orderY)) {
+      plantHold(ally, hero);
+      return holdGoal(hero, ally, dt);
+    }
     return { x: ally.orderX, y: ally.orderY };
+  }
+  if (ally.order === ORDER.HOLD) {
+    return holdGoal(hero, ally, dt);
   }
   if (ally.order === ORDER.ATTACK || ally.order === ORDER.PICKUP) {
     const target = ally.orderTargetId ? entityById(world, ally.orderTargetId) : null;
@@ -111,10 +123,52 @@ function allyGoal(world, hero, ally, dt) {
       ally.orderY = target.y;
       return { x: target.x, y: target.y };
     }
-    ally.order = ORDER.FOLLOW;
-    ally.orderTargetId = null;
+    resumeDefault(ally);
   }
   return strategyGoal(hero, ally, dt);
+}
+
+function holdGoal(hero, ally, dt) {
+  if (releaseHold(hero, ally)) {
+    resumeDefault(ally);
+    return strategyGoal(hero, ally, dt);
+  }
+  return { x: ally.orderX ?? ally.x, y: ally.orderY ?? ally.y };
+}
+
+function plantHold(ally, hero) {
+  ally.order = ORDER.HOLD;
+  ally.orderTargetId = null;
+  ally.orderX = ally.x;
+  ally.orderY = ally.y;
+  const gap = heroGap(hero, ally);
+  ally.holdRejoinArmed = gap > REJOIN_DISTANCE;
+  ally.holdLeashArmed = gap <= LEASH_DISTANCE;
+}
+
+function releaseHold(hero, ally) {
+  const gap = heroGap(hero, ally);
+  if (!Number.isFinite(gap)) return false;
+  if (gap > REJOIN_DISTANCE) ally.holdRejoinArmed = true;
+  if (gap <= LEASH_DISTANCE) ally.holdLeashArmed = true;
+  if (ally.holdLeashArmed && gap > LEASH_DISTANCE) return true;
+  return Boolean(ally.holdRejoinArmed && gap <= REJOIN_DISTANCE);
+}
+
+function resumeDefault(ally) {
+  ally.order = ORDER.FOLLOW;
+  ally.orderTargetId = null;
+  ally.holdRejoinArmed = false;
+  ally.holdLeashArmed = false;
+}
+
+function arrived(ally, x, y) {
+  return Math.hypot((x ?? ally.x) - ally.x, (y ?? ally.y) - ally.y) <= ARRIVE_REACH;
+}
+
+function heroGap(hero, ally) {
+  if (!hero || !livingActor(hero)) return Infinity;
+  return Math.hypot(hero.x - ally.x, hero.y - ally.y);
 }
 
 function strategyGoal(hero, ally, dt) {
