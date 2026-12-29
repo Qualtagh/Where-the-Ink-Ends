@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND } from '../src/shared/commands.js';
 import { FACTION, GROWTH_KILLS, HERO_HP, ORDER, QUEST, STATUS } from '../src/shared/constants.js';
-import { applyCombat, BOMB_THROW_DISTANCE } from '../src/shared/combat.js';
+import {
+  applyCombat,
+  BOMB_THROW_DISTANCE,
+  WATER_PUSH,
+  WATER_REACH,
+  WET_SECONDS,
+} from '../src/shared/combat.js';
 import { GLYPH } from '../src/shared/glyphs.js';
 import { createWorld, entityById } from '../src/shared/world.js';
 
@@ -261,6 +267,81 @@ test('a bomb burst leaves a short explosion stroke', () => {
   }
   assert.ok(blast);
   assert.ok(blast.x > 5 + BOMB_THROW_DISTANCE * 0.8);
+});
+
+test('a water stream wets a foe ahead of the spray', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+    actor('foe', GLYPH.ENEMY_GRUNT, 5 + WATER_REACH * 0.6, 5, FACTION.ENEMY, 3, GLYPH.BEAM),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.equal(entity(world, 'foe').status, STATUS.WET);
+});
+
+test('a water stream does not wet a foe behind the spray', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+    actor('foe', GLYPH.ENEMY_GRUNT, 3.2, 5, FACTION.ENEMY, 3, GLYPH.BEAM),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.equal(entity(world, 'foe').status, STATUS.NONE);
+});
+
+test('a water stream pushes a foe away', () => {
+  const foeX = 6.4;
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+    actor('foe', GLYPH.ENEMY_GRUNT, foeX, 5, FACTION.ENEMY, 3, GLYPH.BEAM),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.ok(entity(world, 'foe').x >= foeX + WATER_PUSH * 0.5);
+});
+
+test('a water stream douses fire on the ground', () => {
+  const fire = { id: 'fire', glyphId: GLYPH.FIRE, x: 6.5, y: 5 };
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+  ]);
+  world.terrain = [fire];
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.equal(fire.glyphId, GLYPH.WET);
+});
+
+test('a water stream grows a plant where it hits the ground', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.ok(world.terrain.some((mark) => mark.glyphId === GLYPH.SPROUT));
+});
+
+test('a water stream restores ash to a sprout', () => {
+  const ash = { id: 'ash', glyphId: GLYPH.ASH, x: 6.4, y: 5 };
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+  ]);
+  world.terrain = [ash];
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.equal(ash.glyphId, GLYPH.SPROUT);
+});
+
+test('wet status dries after a short time', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.WATER),
+  ]);
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  applyCombat(world, WET_SECONDS + 0.1, []);
+  assert.equal(entity(world, 'hero').status, STATUS.NONE);
+});
+
+test('a wet foe does not catch fire', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.FIRE),
+    actor('foe', GLYPH.ENEMY_GRUNT, 5.6, 5, FACTION.ENEMY, 3, GLYPH.BEAM),
+  ]);
+  entity(world, 'foe').status = STATUS.WET;
+  applyCombat(world, 1 / 60, [{ type: COMMAND.FIRE }]);
+  assert.equal(entity(world, 'foe').status, STATUS.WET);
 });
 
 test('an enemy paths around a solid tree toward the hero', () => {

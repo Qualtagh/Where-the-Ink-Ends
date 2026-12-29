@@ -40,7 +40,14 @@ export const SHOT_SPEED = 11;
 export const SHOT_LIFE = 0.7;
 export const SHOT_DAMAGE = 1;
 export const SHOT_RADIUS = 0.2;
-export const WATER_REACH = 1.4;
+export const WATER_REACH = 3.6;
+export const WATER_STREAM_TTL = 0.22;
+export const WATER_COOLDOWN = 0.1;
+export const WATER_PUSH = 0.42;
+export const WATER_STREAM_PAD = 0.55;
+export const WATER_STREAM_RADIUS = 0.12;
+export const WET_SECONDS = 2;
+export const PLANT_STREAM_GAP = 0.7;
 export const FIRE_REACH = 0.7;
 export const FIRE_COOLDOWN = 0.32;
 export const ENEMY_FIRE_COOLDOWN = 0.78;
@@ -55,6 +62,7 @@ export function applyCombat(world, dt, commands) {
   const list = commands ?? [];
   world.projectiles ??= [];
   world.strokes ??= [];
+  world.terrain ??= [];
   coolActors(world, step);
   collectPickups(world);
   fireHero(world, list);
@@ -88,6 +96,7 @@ function coolActors(world, dt) {
     if (!livingActor(entity)) continue;
     entity.cooldown = Math.max(0, (entity.cooldown ?? 0) - dt);
     entity.hurtCooldown = Math.max(0, (entity.hurtCooldown ?? 0) - dt);
+    ageWet(entity, dt);
   }
 }
 
@@ -198,7 +207,7 @@ function fireActor(world, actor, angle) {
     if (actor.heldGlyphId === GLYPH.PULSE) firePulse(world, actor, angle);
     else fireBeam(world, actor, angle);
   }
-  else if (verb === VERB.WATER) douse(world, actor, angle);
+  else if (verb === VERB.WATER) sprayWater(world, actor, angle);
   else if (verb === VERB.FIRE) ignite(world, actor, angle);
   else defaultShot(world, actor, angle);
   actor.cooldown = weaponCooldown(actor);
@@ -274,6 +283,7 @@ function shot(actor, angle, kind, glyphId, speed, life, damage) {
 
 function weaponCooldown(actor) {
   if (actor.heldGlyphId === GLYPH.PULSE) return PULSE_COOLDOWN;
+  if (heldVerb(actor) === VERB.WATER) return WATER_COOLDOWN;
   return actor.faction === FACTION.ENEMY ? ENEMY_FIRE_COOLDOWN : FIRE_COOLDOWN;
 }
 
@@ -318,22 +328,41 @@ function firePulse(world, actor, angle) {
   strikePulse(world, stroke, actor.x, actor.y, 0);
 }
 
-function douse(world, actor, angle) {
+function sprayWater(world, actor, angle) {
+  const length = firstSolidDistance(
+    world,
+    actor.x,
+    actor.y,
+    angle,
+    WATER_REACH,
+    WATER_STREAM_RADIUS,
+  );
   world.strokes.push({
     kind: VERB.WATER,
     x: actor.x,
     y: actor.y,
     angle,
-    length: WATER_REACH,
-    ttl: SLASH_TTL,
+    length,
+    ttl: WATER_STREAM_TTL,
     glyphId: GLYPH.WATER,
+    faction: actor.faction,
   });
   wetActor(actor);
+  const origin = { x: actor.x, y: actor.y };
   for (const other of world.entities) {
-    if (!livingActor(other)) continue;
-    if (Math.hypot(other.x - actor.x, other.y - actor.y) > WATER_REACH) continue;
-    wetActor(other);
+    if (other.id === actor.id) continue;
+    if (livingActor(other)) {
+      if (!hitsStroke(origin, angle, length, other, WATER_STREAM_PAD)) continue;
+      wetActor(other);
+      if (isFoe(actor, other)) pushAlong(world, other, angle, WATER_PUSH);
+      continue;
+    }
+    if (other.glyphId !== GLYPH.FIRE) continue;
+    if (!hitsStroke(origin, angle, length, other, WATER_STREAM_PAD)) continue;
+    other.glyphId = GLYPH.WET;
   }
+  douseFireAlong(world, origin, angle, length);
+  growAlongStream(world, origin, angle, length);
 }
 
 function ignite(world, actor, angle) {
@@ -665,11 +694,92 @@ function hitsStroke(origin, angle, length, target, pad) {
 
 function wetActor(actor) {
   actor.status = STATUS.WET;
+  actor.wetAge = 0;
+}
+
+function ageWet(actor, dt) {
+  if (actor.status !== STATUS.WET) {
+    delete actor.wetAge;
+    return;
+  }
+  actor.wetAge = (actor.wetAge ?? 0) + dt;
+  if (actor.wetAge < WET_SECONDS) return;
+  actor.status = STATUS.NONE;
+  delete actor.wetAge;
 }
 
 function burnActor(actor) {
   if (actor.status === STATUS.WET) return;
   actor.status = STATUS.BURN;
+}
+
+function isFoe(actor, other) {
+  return other.faction !== actor.faction && other.faction !== FACTION.NEUTRAL;
+}
+
+function pushAlong(world, target, angle, distance) {
+  tryMove(
+    world,
+    target,
+    target.x + Math.cos(angle) * distance,
+    target.y + Math.sin(angle) * distance,
+  );
+}
+
+function douseFireAlong(world, origin, angle, length) {
+  for (const mark of world.terrain) {
+    if (mark.glyphId !== GLYPH.FIRE) continue;
+    if (!hitsStroke(origin, angle, length, mark, WATER_STREAM_PAD)) continue;
+    mark.glyphId = GLYPH.WET;
+    delete mark.burnAge;
+  }
+}
+
+function growAlongStream(world, origin, angle, length) {
+  if (length <= 0) return;
+  const tip = {
+    x: origin.x + Math.cos(angle) * length,
+    y: origin.y + Math.sin(angle) * length,
+  };
+  restoreAshNear(world, origin, angle, length);
+  if (blocked(world, tip.x, tip.y, ACTOR_RADIUS)) return;
+  if (foliageNear(world, tip.x, tip.y, PLANT_STREAM_GAP)) return;
+  world.terrain.push({
+    id: nextTerrainId(world, 'grown'),
+    glyphId: GLYPH.SPROUT,
+    x: tip.x,
+    y: tip.y,
+    size: glyphById(GLYPH.SPROUT).size,
+    rotation: 0,
+  });
+}
+
+function restoreAshNear(world, origin, angle, length) {
+  for (const mark of world.terrain) {
+    if (mark.glyphId !== GLYPH.ASH) continue;
+    if (!hitsStroke(origin, angle, length, mark, WATER_STREAM_PAD)) continue;
+    mark.glyphId = GLYPH.SPROUT;
+    mark.size = glyphById(GLYPH.SPROUT).size;
+    mark.rotation = mark.rotation ?? 0;
+  }
+}
+
+function foliageNear(world, x, y, reach) {
+  return world.terrain.some((mark) => (
+    glyphById(mark.glyphId)?.foliage
+    && Math.hypot(mark.x - x, mark.y - y) <= reach
+  ));
+}
+
+function nextTerrainId(world, prefix) {
+  const used = new Set(world.terrain.map((mark) => mark.id));
+  let index = world.terrain.length;
+  let id = `${prefix}${index}`;
+  while (used.has(id)) {
+    index += 1;
+    id = `${prefix}${index}`;
+  }
+  return id;
 }
 
 function outOfWorld(world, x, y) {

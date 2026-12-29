@@ -93,7 +93,7 @@ function applyHazardStatus(marks, entities) {
     if (glyphById(entity.glyphId)?.role !== ROLE.ACTOR) continue;
     if (nearAny(entity, waters, HAZARD_REACH)) {
       entity.status = STATUS.WET;
-    } else if (nearAny(entity, fires, HAZARD_REACH)) {
+    } else if (entity.status !== STATUS.WET && nearAny(entity, fires, HAZARD_REACH)) {
       entity.status = STATUS.BURN;
     }
   }

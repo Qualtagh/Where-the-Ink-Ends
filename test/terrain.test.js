@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { FACTION, STATUS } from '../src/shared/constants.js';
 import { GLYPH } from '../src/shared/glyphs.js';
 import { applyTerrain, blocked, terrainAt } from '../src/shared/terrain.js';
 
@@ -66,6 +67,24 @@ test('distant flammable does not ignite', () => {
   };
   for (let i = 0; i < 10; i += 1) applyTerrain(world, 0.1);
   assert.equal(grass.glyphId, GLYPH.GRASS);
+});
+
+test('a wet actor beside fire stays wet', () => {
+  const actor = {
+    id: 'hero',
+    glyphId: GLYPH.HERO,
+    x: 3,
+    y: 3,
+    faction: FACTION.PLAYER,
+    hp: 5,
+    status: STATUS.WET,
+  };
+  const world = {
+    terrain: [{ id: 'fire', glyphId: GLYPH.FIRE, x: 3.2, y: 3 }],
+    entities: [actor],
+  };
+  applyTerrain(world, 0.1);
+  assert.equal(actor.status, STATUS.WET);
 });
 
 test('blocked is true when overlapping a solid brick', () => {
