@@ -15,7 +15,7 @@ export function applySquad(world, dt, commands) {
   const list = commands ?? [];
   applySelect(world, list);
   applyOrders(world, list);
-  moveAllies(world, dt ?? 0);
+  moveAllies(world, dt ?? 0, list);
   return world;
 }
 
@@ -65,18 +65,39 @@ function isPickupTarget(entity) {
     || glyph.verb === VERB.WATER;
 }
 
-function moveAllies(world, dt) {
+function moveAllies(world, dt, commands) {
   const hero = entityById(world, world.heroId);
+  const steeredId = steeredAllyId(world, commands);
   const allies = world.entities.filter((entity) => (
     livingActor(entity)
     && entity.faction === FACTION.PLAYER
     && entity.id !== world.heroId
   ));
   for (const ally of allies) {
+    if (ally.id === steeredId) continue;
     const goal = allyGoal(world, hero, ally, dt);
     if (!goal) continue;
     stepToward(world, ally, goal.x, goal.y, dt);
   }
+}
+
+function steeredAllyId(world, commands) {
+  if (!hasMove(commands)) return null;
+  const selected = entityById(world, world.selectedId);
+  if (!selected || selected.id === world.heroId) return null;
+  if (!livingActor(selected) || selected.faction !== FACTION.PLAYER) return null;
+  return selected.id;
+}
+
+function hasMove(commands) {
+  let dx = 0;
+  let dy = 0;
+  for (const command of commands ?? []) {
+    if (command.type !== COMMAND.MOVE_HERO) continue;
+    dx += command.dx;
+    dy += command.dy;
+  }
+  return dx !== 0 || dy !== 0;
 }
 
 function allyGoal(world, hero, ally, dt) {
