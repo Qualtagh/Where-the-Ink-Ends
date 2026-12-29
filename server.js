@@ -6,6 +6,7 @@ import { SERVER_PORT } from './src/shared/constants.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const HOST = '127.0.0.1';
+const PORT = resolvePort();
 
 const TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -38,9 +39,34 @@ const server = http.createServer((request, response) => {
   });
 });
 
-server.listen(SERVER_PORT, HOST, () => {
-  console.log(`http://${HOST}:${SERVER_PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`http://${HOST}:${PORT}`);
 });
+
+function resolvePort() {
+  const argPort = portFromArgv(process.argv);
+  if (argPort !== undefined) return argPort;
+  if (process.env.PORT) return parsePort(process.env.PORT);
+  return SERVER_PORT;
+}
+
+function portFromArgv(argv) {
+  const index = argv.indexOf('--port');
+  if (index !== -1 && argv[index + 1] !== undefined) {
+    return parsePort(argv[index + 1]);
+  }
+  const prefixed = argv.find((arg) => arg.startsWith('--port='));
+  if (prefixed) return parsePort(prefixed.slice('--port='.length));
+  return undefined;
+}
+
+function parsePort(value) {
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`Invalid port: ${value}`);
+  }
+  return port;
+}
 
 function resolveRequest(url) {
   let pathname;

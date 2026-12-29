@@ -40,4 +40,6 @@ npm start
 
 Open the printed URL in Chrome. WASD moves, the mouse aims and fires, and a click selects an ally or issues an order.
 
+The server listens on port 4173. Set `PORT` or pass `--port` to use another port.
+
 To inspect beam glyph directions, open `/beam-test.html` on the same server. The page draws `layoutBeam` at 16 angles around a full turn.
