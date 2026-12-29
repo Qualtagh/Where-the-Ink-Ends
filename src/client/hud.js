@@ -1,4 +1,4 @@
-import { ALLY_HP, FACTION, HERO_HP, QUEST } from '../shared/constants.js';
+import { ALLY_HP, FACTION, HERO_HP, QUEST, ROLE } from '../shared/constants.js';
 import { GLYPH, glyphById } from '../shared/glyphs.js';
 import { questCue } from '../shared/quest.js';
 import { entityById } from '../shared/world.js';
@@ -8,6 +8,7 @@ export function createHud(root, options = {}) {
   const camera = options.camera ?? null;
   const canvas = options.canvas ?? null;
   const onRestart = options.onRestart ?? (() => window.location.reload());
+  const partyIds = new Set();
 
   root.replaceChildren();
   const hearts = document.createElement('div');
@@ -40,7 +41,7 @@ export function createHud(root, options = {}) {
   return {
     root,
     draw(world) {
-      drawHearts(hearts, world);
+      drawHearts(hearts, world, partyIds);
       quest.textContent = questCue(world);
       drawOverlay(overlay, outcome, world.quest);
       drawSelect(select, world, camera, canvas, overlay);
@@ -73,26 +74,56 @@ function createSelectMarks() {
   return select;
 }
 
-function drawHearts(root, world) {
+function drawHearts(root, world, partyIds) {
   root.replaceChildren();
   for (const entity of world.entities) {
-    if (entity.faction !== FACTION.PLAYER) continue;
-    const row = document.createElement('div');
-    row.className = 'hud-heart-row';
-    const face = document.createElement('span');
-    face.className = 'hud-face';
-    face.textContent = glyphById(entity.glyphId)?.character ?? '';
-    row.append(face);
-    const maxHp = entity.id === world.heroId ? HERO_HP : ALLY_HP;
-    const filled = Math.max(0, Math.round(entity.hp));
-    for (let i = 0; i < maxHp; i += 1) {
-      const pip = document.createElement('span');
-      pip.className = 'hud-pip';
-      pip.textContent = i < filled ? glyphById(GLYPH.HEART).character : glyphById(GLYPH.HEART_EMPTY).character;
-      row.append(pip);
-    }
-    root.append(row);
+    if (entity.faction === FACTION.PLAYER) partyIds.add(entity.id);
   }
+  for (const entity of world.entities) {
+    if (livingPartyMember(entity)) {
+      root.append(livingHeartRow(entity, world));
+      continue;
+    }
+    if (deadAlly(entity, world, partyIds)) root.append(deadAllyRow());
+  }
+}
+
+function livingPartyMember(entity) {
+  return entity.faction === FACTION.PLAYER && entity.hp > 0;
+}
+
+function deadAlly(entity, world, partyIds) {
+  return partyIds.has(entity.id)
+    && entity.id !== world.heroId
+    && (entity.hp <= 0 || glyphById(entity.glyphId)?.role === ROLE.CORPSE);
+}
+
+function livingHeartRow(entity, world) {
+  const row = document.createElement('div');
+  row.className = 'hud-heart-row';
+  const face = document.createElement('span');
+  face.className = 'hud-face';
+  face.textContent = glyphById(entity.glyphId)?.character ?? '';
+  row.append(face);
+  const maxHp = entity.id === world.heroId ? HERO_HP : ALLY_HP;
+  const filled = Math.max(0, Math.round(entity.hp));
+  for (let i = 0; i < maxHp; i += 1) {
+    const pip = document.createElement('span');
+    pip.className = 'hud-pip';
+    pip.textContent = i < filled ? glyphById(GLYPH.HEART).character : glyphById(GLYPH.HEART_EMPTY).character;
+    row.append(pip);
+  }
+  return row;
+}
+
+function deadAllyRow() {
+  const row = document.createElement('div');
+  row.className = 'hud-heart-row';
+  const skull = document.createElement('span');
+  skull.className = 'hud-face hud-skull';
+  skull.textContent = glyphById(GLYPH.CORPSE).character;
+  row.append(skull);
+  return row;
 }
 
 function drawSelect(select, world, camera, canvas, overlay) {

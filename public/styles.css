@@ -63,6 +63,7 @@ body {
 
 .hud-face,
 .hud-pip,
+.hud-skull,
 .hud-quest,
 .hud-outcome,
 #cursor {
@@ -72,6 +73,18 @@ body {
 .hud-face {
   width: 1.4em;
   font-size: 18px;
+}
+
+.hud-skull {
+  filter:
+    drop-shadow(0.7px 0 0 #3d2c1e)
+    drop-shadow(-0.7px 0 0 #3d2c1e)
+    drop-shadow(0 0.7px 0 #3d2c1e)
+    drop-shadow(0 -0.7px 0 #3d2c1e)
+    drop-shadow(0.7px 0.7px 0 #3d2c1e)
+    drop-shadow(-0.7px 0.7px 0 #3d2c1e)
+    drop-shadow(0.7px -0.7px 0 #3d2c1e)
+    drop-shadow(-0.7px -0.7px 0 #3d2c1e);
 }
 
 .hud-pip {
