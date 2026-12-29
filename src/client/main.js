@@ -1,10 +1,12 @@
-import { Application, Text } from '/node_modules/pixi.js/dist/pixi.mjs';
+import { Application } from '/node_modules/pixi.js/dist/pixi.mjs';
 import { bakeAtlas } from './atlas.js';
+import { createCamera } from './camera.js';
+import { createRenderer } from './render.js';
 import { COMMAND } from '../shared/commands.js';
 import { FONT } from '../shared/constants.js';
-import { glyphById, glyphs } from '../shared/glyphs.js';
+import { glyphs } from '../shared/glyphs.js';
 import { tick } from '../shared/sim.js';
-import { createWorld, entityById } from '../shared/world.js';
+import { createWorld } from '../shared/world.js';
 
 boot();
 
@@ -33,17 +35,19 @@ async function boot() {
     background: '#f3ead7',
     antialias: true,
     preference: 'webgl',
+    resolution: window.devicePixelRatio || 1,
+    autoDensity: true,
   });
 
-  await bakeAtlas(glyphs);
-
-  const labels = new Map();
+  const atlas = await bakeAtlas(glyphs);
+  const renderer = createRenderer(app, atlas);
+  const camera = createCamera(app.screen.width, app.screen.height);
   let world = createWorld();
-  drawWorld(app, labels, world);
+  renderer.draw(world, camera);
 
   app.ticker.add((ticker) => {
     world = tick(world, ticker.deltaMS / 1000, moveCommands(keys));
-    drawWorld(app, labels, world);
+    renderer.draw(world, camera);
   });
 }
 
@@ -56,42 +60,4 @@ function moveCommands(keys) {
   if (keys.has('s') || keys.has('arrowdown')) dy += 1;
   if (dx === 0 && dy === 0) return [];
   return [{ type: COMMAND.MOVE_HERO, dx, dy }];
-}
-
-function drawWorld(app, labels, world) {
-  const cell = 28;
-  for (let y = 0; y < world.height; y += 1) {
-    for (let x = 0; x < world.width; x += 1) {
-      place(app, labels, `t:${x}:${y}`, world.terrain[y][x], x, y, cell, 0.55);
-    }
-  }
-  for (const entity of world.entities) {
-    place(app, labels, `e:${entity.id}`, entity.glyphId, entity.x, entity.y, cell, 1);
-  }
-  const hero = entityById(world, world.heroId);
-  if (hero?.heldGlyphId) {
-    place(app, labels, 'held', hero.heldGlyphId, hero.x + 0.45, hero.y + 0.35, cell, 0.7);
-  }
-}
-
-function place(app, labels, key, glyphId, x, y, cell, scale) {
-  const glyph = glyphById(glyphId);
-  if (!glyph) return;
-  let label = labels.get(key);
-  if (!label) {
-    label = new Text({
-      text: glyph.character,
-      style: {
-        fontFamily: `"${FONT.EMOJI}", "${FONT.SYMBOLS}", "${FONT.SANS}"`,
-        fontSize: 22,
-        fill: '#5c4a32',
-      },
-    });
-    label.anchor.set(0.5);
-    app.stage.addChild(label);
-    labels.set(key, label);
-  }
-  label.x = (x + 0.5) * cell;
-  label.y = (y + 0.5) * cell;
-  label.scale.set(scale * glyph.size);
 }

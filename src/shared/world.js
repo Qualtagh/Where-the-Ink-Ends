@@ -21,7 +21,7 @@ export function copyWorld(world) {
   return {
     width: world.width,
     height: world.height,
-    terrain: world.terrain.map((row) => row.slice()),
+    terrain: world.terrain.map((mark) => ({ ...mark })),
     entities: world.entities.map((entity) => ({ ...entity })),
     selectedId: world.selectedId,
     heroId: world.heroId,

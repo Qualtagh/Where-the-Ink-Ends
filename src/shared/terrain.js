@@ -1,12 +1,18 @@
+import { TERRAIN_REACH } from './constants.js';
+
 export function applyTerrain(world, dt) {
   return world;
 }
 
 export function terrainAt(world, x, y) {
-  const cellX = Math.floor(x);
-  const cellY = Math.floor(y);
-  if (cellY < 0 || cellX < 0 || cellY >= world.height || cellX >= world.width) {
-    return null;
+  let nearest = null;
+  let nearestDistance = TERRAIN_REACH;
+  for (const mark of world.terrain) {
+    const distance = Math.hypot(mark.x - x, mark.y - y);
+    if (distance <= nearestDistance) {
+      nearest = mark;
+      nearestDistance = distance;
+    }
   }
-  return world.terrain[cellY][cellX];
+  return nearest;
 }

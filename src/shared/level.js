@@ -11,16 +11,9 @@ import {
 } from './constants.js';
 import { GLYPH } from './glyphs.js';
 
-export function createLevel() {
-  const terrain = [];
-  for (let y = 0; y < WORLD_HEIGHT; y += 1) {
-    const row = [];
-    for (let x = 0; x < WORLD_WIDTH; x += 1) {
-      row.push(terrainGlyph(x, y));
-    }
-    terrain.push(row);
-  }
+const TERRAIN_MARK_COUNT = 64;
 
+export function createLevel() {
   const heroId = 'hero';
   const entities = [
     actor(heroId, GLYPH.HERO, 3, 9, FACTION.PLAYER, HERO_HP, GLYPH.SLASH),
@@ -51,17 +44,37 @@ export function createLevel() {
   return {
     width: WORLD_WIDTH,
     height: WORLD_HEIGHT,
-    terrain,
+    terrain: scatterTerrain(),
     entities,
     heroId,
     quest: QUEST.TAKE_KEY,
   };
 }
 
-function terrainGlyph(x, y) {
-  if (y === 3 || y === 14) return GLYPH.FLAMMABLE;
-  if ((x + y) % 7 === 0) return GLYPH.GRASS;
-  return GLYPH.GROUND;
+function scatterTerrain() {
+  const marks = [];
+  for (let i = 0; i < TERRAIN_MARK_COUNT; i += 1) {
+    marks.push({
+      id: `terrain${i}`,
+      glyphId: terrainGlyph(i),
+      x: 0.7 + hash(i * 2) * (WORLD_WIDTH - 1.4),
+      y: 0.7 + hash(i * 2 + 1) * (WORLD_HEIGHT - 1.4),
+    });
+  }
+  return marks;
+}
+
+function terrainGlyph(i) {
+  const roll = hash(i + 97);
+  if (roll < 0.48) return GLYPH.GROUND;
+  if (roll < 0.8) return GLYPH.GRASS;
+  if (roll < 0.93) return GLYPH.FLAMMABLE;
+  return GLYPH.WET;
+}
+
+function hash(n) {
+  const value = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+  return value - Math.floor(value);
 }
 
 function actor(id, glyphId, x, y, faction, hp, heldGlyphId) {
