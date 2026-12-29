@@ -63,6 +63,7 @@ function fontFor(glyph) {
 function inkFor(glyph) {
   if (glyph.role === ROLE.TERRAIN) return '#9a8464';
   if (glyph.role === ROLE.EFFECT && glyph.verb === VERB.BEAM) return '#ffffff';
+  if (glyph.role === ROLE.EFFECT && glyph.verb === VERB.WATER) return '#f3fbff';
   return '#5c4a32';
 }
 

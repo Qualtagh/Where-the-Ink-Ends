@@ -7,6 +7,12 @@ import { aimedRotation, heldPose, slashArcPieces } from '../shared/hold.js';
 import { entityById } from '../shared/world.js';
 import { ATLAS_BAKE_PX } from './atlas.js';
 import { drawGround } from './ground.js';
+import {
+  layoutWater,
+  WATER_STREAM_TINT,
+  waterRibbon,
+  waterStreams,
+} from './water.js';
 
 export const PIXELS_PER_UNIT = 24;
 
@@ -18,6 +24,8 @@ const FRINGE_ALPHA = 0.34;
 const LASER_PLAYER = 0x2f7a45;
 const LASER_ENEMY = 0xa33a32;
 const WET_PUDDLE = 0x3d9ad4;
+const WATER_RIBBON = 0x3a9ad0;
+const WATER_RIBBON_CORE = 0xc8eeff;
 const FACTION_INK = Object.freeze({
   [FACTION.PLAYER]: 0x2f6f8f,
   [FACTION.ENEMY]: 0x8f3d32,
@@ -39,6 +47,8 @@ export function createRenderer(app, atlas) {
   layers[LAYER.TERRAIN].addChild(ground);
   const marks = new Graphics();
   layers[LAYER.TRAILS].addChild(marks);
+  const water = new Graphics();
+  layers[LAYER.STROKES].addChild(water);
 
   return {
     app,
@@ -46,6 +56,7 @@ export function createRenderer(app, atlas) {
     layers,
     ground,
     marks,
+    water,
     sprites: new Map(),
     draw(world, camera) {
       syncCamera(this.app, world, camera);
@@ -155,9 +166,13 @@ function drawEntities(renderer, seen, world, camera) {
 
 function drawStrokes(renderer, seen, world, camera) {
   const layer = renderer.layers[LAYER.STROKES];
+  const time = performance.now() / 1000;
+  drawWaterStreams(renderer, seen, world, camera, time);
+
   const strokes = world.strokes ?? [];
   for (let i = 0; i < strokes.length; i += 1) {
     const stroke = strokes[i];
+    if (isWaterStroke(stroke)) continue;
     const pieces = strokePieces(stroke);
     const tint = isBeamStroke(stroke) ? laserTint(world, stroke) : 0xffffff;
     for (let j = 0; j < pieces.length; j += 1) {
@@ -180,10 +195,69 @@ function drawStrokePiece(renderer, seen, layer, key, piece, camera, alpha, tint 
   const fringe = Boolean(piece.fringe);
   place(renderer, seen, layer, key, piece.glyphId, piece.x, piece.y, camera, {
     rotation: strokeRotation(piece),
-    scale: fringe ? 0.82 : 1,
-    alpha: fringe ? alpha * FRINGE_ALPHA : alpha,
+    scale: (piece.scale ?? 1) * (fringe ? 0.82 : 1),
+    alpha: (piece.alpha ?? 1) * (fringe ? alpha * FRINGE_ALPHA : alpha),
     tint,
   });
+}
+
+function drawWaterStreams(renderer, seen, world, camera, time) {
+  const layer = renderer.layers[LAYER.STROKES];
+  const graphics = renderer.water;
+  graphics.clear();
+  const streams = waterStreams(world);
+  for (let i = 0; i < streams.length; i += 1) {
+    const stream = streams[i];
+    drawWaterRibbon(graphics, stream, camera, time);
+    const pieces = layoutWater(
+      { x: stream.x, y: stream.y },
+      stream.angle,
+      stream.length,
+      time,
+    );
+    for (let j = 0; j < pieces.length; j += 1) {
+      const piece = pieces[j];
+      const tint = piece.glyphId === GLYPH.WATER_WAVE ? WATER_STREAM_TINT : 0xffffff;
+      place(
+        renderer,
+        seen,
+        layer,
+        `w:${stream.id}:${j}`,
+        piece.glyphId,
+        piece.x,
+        piece.y,
+        camera,
+        {
+          rotation: strokeRotation(piece),
+          scale: piece.scale ?? 1,
+          alpha: piece.alpha ?? 1,
+          tint,
+        },
+      );
+    }
+  }
+}
+
+function drawWaterRibbon(graphics, stream, camera, time) {
+  const points = waterRibbon(
+    { x: stream.x, y: stream.y },
+    stream.angle,
+    stream.length,
+    time,
+  );
+  if (points.length < 2) return;
+  const path = points.map((point) => screenOf(camera, point.x, point.y));
+  graphics.moveTo(path[0].x, path[0].y);
+  for (let i = 1; i < path.length; i += 1) {
+    graphics.lineTo(path[i].x, path[i].y);
+  }
+  const unit = PIXELS_PER_UNIT * (camera.zoom ?? 1);
+  graphics.stroke({ width: 0.42 * unit, color: WATER_RIBBON, alpha: 0.5, cap: 'round', join: 'round' });
+  graphics.moveTo(path[0].x, path[0].y);
+  for (let i = 1; i < path.length; i += 1) {
+    graphics.lineTo(path[i].x, path[i].y);
+  }
+  graphics.stroke({ width: 0.16 * unit, color: WATER_RIBBON_CORE, alpha: 0.7, cap: 'round', join: 'round' });
 }
 
 function strokePieces(stroke) {
@@ -201,7 +275,7 @@ function strokePieces(stroke) {
     return slashArcPieces(stroke);
   }
   if (stroke.kind === VERB.BOMB) return blastPieces(stroke);
-  if (stroke.kind === VERB.WATER || stroke.kind === VERB.FIRE) {
+  if (stroke.kind === VERB.FIRE) {
     return sprayPieces(stroke);
   }
   if (stroke.glyphId && stroke.x != null && stroke.y != null) return [stroke];
@@ -242,6 +316,10 @@ function blastPieces(stroke) {
 
 function isBeamStroke(stroke) {
   return stroke.kind === VERB.BEAM || stroke.verb === VERB.BEAM;
+}
+
+function isWaterStroke(stroke) {
+  return stroke.kind === VERB.WATER || stroke.verb === VERB.WATER;
 }
 
 function laserTint(world, stroke) {
@@ -376,6 +454,7 @@ function drawRank(entity) {
 function strokeRotation(piece) {
   if (Number.isFinite(piece.rotation)) return piece.rotation;
   if (BEAM_GLYPHS.has(piece.glyphId)) return 0;
+  if (piece.glyphId === GLYPH.WATER_WAVE) return piece.facing ?? piece.angle ?? 0;
   return aimedRotation(piece.glyphId, piece.facing ?? piece.angle ?? 0);
 }
 
