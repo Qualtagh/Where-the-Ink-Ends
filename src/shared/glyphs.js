@@ -49,6 +49,8 @@ export const GLYPH = Object.freeze({
   WHEAT: 'wheat',
   MUSHROOM: 'mushroom',
   CACTUS: 'cactus',
+  BUSH: 'bush',
+  SHRUB: 'shrub',
   TREE: 'tree',
   EVERGREEN: 'evergreen',
   PALM: 'palm',
@@ -136,6 +138,8 @@ export const glyphs = Object.freeze([
   glyph(GLYPH.WHEAT, '🌾', ROLE.TERRAIN, VERB.NONE, 0.44, true, false, { foliage: true }),
   glyph(GLYPH.MUSHROOM, '🍄', ROLE.TERRAIN, VERB.NONE, 0.4, true, false, { foliage: true }),
   glyph(GLYPH.CACTUS, '🌵', ROLE.TERRAIN, VERB.NONE, 0.48, true, false, { foliage: true }),
+  glyph(GLYPH.BUSH, '🪴', ROLE.TERRAIN, VERB.NONE, 0.56, true, false, { foliage: true, bush: true }),
+  glyph(GLYPH.SHRUB, '🎋', ROLE.TERRAIN, VERB.NONE, 0.54, true, false, { foliage: true, bush: true }),
   glyph(GLYPH.TREE, '🌳', ROLE.TERRAIN, VERB.NONE, 0.7, true, false, { foliage: true, tree: true }),
   glyph(GLYPH.EVERGREEN, '🌲', ROLE.TERRAIN, VERB.NONE, 0.68, true, false, { foliage: true, tree: true }),
   glyph(GLYPH.PALM, '🌴', ROLE.TERRAIN, VERB.NONE, 0.66, true, false, { foliage: true, tree: true }),
@@ -167,6 +171,7 @@ function glyph(id, character, role, verb, size, flammable, solid, extras = {}) {
     holdSide: extras.holdSide ?? 0.2,
     foliage: extras.foliage ?? false,
     tree: extras.tree ?? false,
+    bush: extras.bush ?? false,
     lean: extras.lean ?? (extras.tree ? TREE_LEAN : extras.foliage ? PLANT_LEAN : 0),
   });
 }

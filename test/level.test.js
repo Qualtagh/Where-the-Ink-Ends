@@ -123,6 +123,23 @@ test('the field includes at least one tree', () => {
   assert.ok(trees.length >= 1);
 });
 
+test('the field includes bushes', () => {
+  const bushes = createLevel().terrain.filter((mark) => glyphById(mark.glyphId)?.bush);
+  assert.ok(bushes.length >= 1);
+});
+
+test('a bush does not block the ground', () => {
+  const level = createLevel();
+  const solids = level.terrain.filter((mark) => glyphById(mark.glyphId)?.solid);
+  const bush = level.terrain.find((mark) => {
+    if (!glyphById(mark.glyphId)?.bush) return false;
+    return solids.every((tree) => Math.hypot(tree.x - mark.x, tree.y - mark.y) > 4);
+  });
+  assert.ok(bush);
+  const world = { entities: [], terrain: level.terrain };
+  assert.equal(blocked(world, bush.x, bush.y, 0.3), false);
+});
+
 test('the field uses several plant types', () => {
   const plants = createLevel().terrain.filter((mark) => {
     const glyph = glyphById(mark.glyphId);
