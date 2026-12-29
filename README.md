@@ -30,3 +30,12 @@ Windows and Google Chrome.
 - **Shared rules:** logic the page and tools both need lives in `src/shared`, without Node imports.
 
 PixiJS is approved for later install. It is used as a renderer only. Compressed KTX2/Basis textures stay unused, so the client does not fetch decoder files from a third-party CDN.
+
+## How to run
+
+```
+npm install
+npm start
+```
+
+Open the printed URL in Chrome.

@@ -1,0 +1,38 @@
+import { createLevel } from './level.js';
+
+export function createWorld() {
+  const level = createLevel();
+  return {
+    width: level.width,
+    height: level.height,
+    terrain: level.terrain,
+    entities: level.entities,
+    selectedId: level.heroId,
+    heroId: level.heroId,
+    kills: 0,
+    quest: level.quest,
+    aim: 0,
+    projectiles: [],
+    strokes: [],
+  };
+}
+
+export function copyWorld(world) {
+  return {
+    width: world.width,
+    height: world.height,
+    terrain: world.terrain.map((row) => row.slice()),
+    entities: world.entities.map((entity) => ({ ...entity })),
+    selectedId: world.selectedId,
+    heroId: world.heroId,
+    kills: world.kills,
+    quest: world.quest,
+    aim: world.aim,
+    projectiles: world.projectiles.map((shot) => ({ ...shot })),
+    strokes: world.strokes.map((stroke) => ({ ...stroke })),
+  };
+}
+
+export function entityById(world, id) {
+  return world.entities.find((entity) => entity.id === id);
+}
