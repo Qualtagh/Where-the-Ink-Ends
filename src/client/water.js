@@ -40,7 +40,7 @@ export function waterStreams(world) {
       x: actor.x,
       y: actor.y,
       angle: streamAngle(world, actor),
-      length: WATER_REACH,
+      length: heldStreamLength(world, actor),
     });
   }
 
@@ -176,6 +176,12 @@ function sprayingWater(actor) {
 function streamAngle(world, actor) {
   if (actor.id === world.heroId) return world.aim ?? actor.facing ?? 0;
   return actor.facing ?? 0;
+}
+
+function heldStreamLength(world, actor) {
+  if (actor.id !== world.heroId) return WATER_REACH;
+  if (!Number.isFinite(world.aimX) || !Number.isFinite(world.aimY)) return WATER_REACH;
+  return Math.min(WATER_REACH, Math.hypot(world.aimX - actor.x, world.aimY - actor.y));
 }
 
 function nearStream(stream, actor) {
