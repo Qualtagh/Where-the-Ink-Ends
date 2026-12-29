@@ -13,9 +13,10 @@ import {
 import { GLYPH, glyphById, glyphs } from './glyphs.js';
 import { scatterGround } from './ground.js';
 
-const TERRAIN_MARK_COUNT = 64;
-const PLANT_COUNT = 18;
-const TREE_COUNT = 9;
+const FIELD_AREA = WORLD_WIDTH * WORLD_HEIGHT;
+const TERRAIN_MARK_COUNT = Math.round(FIELD_AREA / 9);
+const PLANT_COUNT = Math.round(FIELD_AREA / 32);
+const TREE_COUNT = Math.round(FIELD_AREA / 64);
 const TREE_GAP = 2.6;
 const FOLIAGE_SIZE_MIN = 0.7;
 const FOLIAGE_SIZE_SPAN = 0.62;
@@ -24,10 +25,11 @@ const TREE_SIZE_MIN = 0.8;
 const TREE_SIZE_SPAN = 0.4;
 const TREE_TURN = Math.PI * 0.5;
 const BRICK_PACK = 0.84;
-const BUILDING_FRONT_X = 23.4;
-const BUILDING_DOOR_Y = 9;
+const BUILDING_RIGHT_INSET = 8.6;
 const BUILDING_DEPTH_STEPS = 4;
 const BUILDING_HALF_HEIGHT_STEPS = 3;
+const KEY_AHEAD_OF_DOOR = 2.8;
+const KEY_ABOVE_DOOR = 2.7;
 
 export function brickDrawnSize() {
   return glyphById(GLYPH.BRICK).size;
@@ -41,19 +43,19 @@ export function createLevel() {
   const heroId = 'hero';
   const building = packedBuilding();
   const entities = [
-    actor(heroId, GLYPH.HERO, 3.2, 9.1, FACTION.PLAYER, HERO_HP, GLYPH.SLASH, STRATEGY.STEADY, 0),
-    actor('allyScout', GLYPH.ALLY_SCOUT, 2.1, 7.8, FACTION.PLAYER, ALLY_HP, null, STRATEGY.FOLLOW, 0),
-    actor('allyGuard', GLYPH.ALLY_GUARD, 2.2, 10.4, FACTION.PLAYER, ALLY_HP, null, STRATEGY.PATROL, 1),
-    actor('enemyGrunt', GLYPH.ENEMY_GRUNT, 16.4, 5.6, FACTION.ENEMY, ENEMY_HP, GLYPH.SPEAR),
-    actor('enemyBrute', GLYPH.ENEMY_BRUTE, 18.8, 11.3, FACTION.ENEMY, ENEMY_HP, GLYPH.BOMB),
-    actor('enemySpitter', GLYPH.ENEMY_SPITTER, 14.7, 13.2, FACTION.ENEMY, ENEMY_HP, GLYPH.BEAM),
-    item('slashPickup', GLYPH.SLASH, 6.3, 8.6),
-    item('bombPickup', GLYPH.BOMB, 8.1, 6.4),
-    item('spearPickup', GLYPH.SPEAR, 8.4, 11.7),
-    item('beamPickup', GLYPH.BEAM, 10.6, 9.2),
-    item('waterPickup', GLYPH.WATER, 12.2, 7.5),
-    item('firePatch', GLYPH.FIRE, 11.4, 12.6),
-    item('key', GLYPH.KEY, 20.6, 6.3),
+    actor(heroId, GLYPH.HERO, fieldX(0.1), fieldY(0.506), FACTION.PLAYER, HERO_HP, GLYPH.SLASH, STRATEGY.STEADY, 0),
+    actor('allyScout', GLYPH.ALLY_SCOUT, fieldX(0.066), fieldY(0.433), FACTION.PLAYER, ALLY_HP, null, STRATEGY.FOLLOW, 0),
+    actor('allyGuard', GLYPH.ALLY_GUARD, fieldX(0.069), fieldY(0.578), FACTION.PLAYER, ALLY_HP, null, STRATEGY.PATROL, 1),
+    actor('enemyGrunt', GLYPH.ENEMY_GRUNT, fieldX(0.512), fieldY(0.311), FACTION.ENEMY, ENEMY_HP, GLYPH.SPEAR),
+    actor('enemyBrute', GLYPH.ENEMY_BRUTE, fieldX(0.588), fieldY(0.628), FACTION.ENEMY, ENEMY_HP, GLYPH.BOMB),
+    actor('enemySpitter', GLYPH.ENEMY_SPITTER, fieldX(0.459), fieldY(0.733), FACTION.ENEMY, ENEMY_HP, GLYPH.BEAM),
+    item('slashPickup', GLYPH.SLASH, fieldX(0.197), fieldY(0.478)),
+    item('bombPickup', GLYPH.BOMB, fieldX(0.253), fieldY(0.356)),
+    item('spearPickup', GLYPH.SPEAR, fieldX(0.263), fieldY(0.65)),
+    item('beamPickup', GLYPH.BEAM, fieldX(0.331), fieldY(0.511)),
+    item('waterPickup', GLYPH.WATER, fieldX(0.381), fieldY(0.417)),
+    item('firePatch', GLYPH.FIRE, fieldX(0.356), fieldY(0.7)),
+    item('key', GLYPH.KEY, building.door.x - KEY_AHEAD_OF_DOOR, building.door.y - KEY_ABOVE_DOOR),
     ...building.bricks,
     building.door,
     building.lock,
@@ -75,8 +77,8 @@ function packedBuilding() {
   const step = brickStep();
   const doorSize = glyphById(GLYPH.DOOR).size;
   const jamb = doorSize * 0.5 + brickDrawnSize() * 0.5;
-  const frontX = BUILDING_FRONT_X;
-  const doorY = BUILDING_DOOR_Y;
+  const frontX = WORLD_WIDTH - BUILDING_RIGHT_INSET;
+  const doorY = WORLD_HEIGHT * 0.5;
   const backX = frontX + BUILDING_DEPTH_STEPS * step;
   const topY = doorY - BUILDING_HALF_HEIGHT_STEPS * step;
   const botY = doorY + BUILDING_HALF_HEIGHT_STEPS * step;
@@ -131,8 +133,8 @@ function scatterTerrain(buildingBounds) {
   }
   scatterCatalog(marks, buildingBounds, PLANT_COUNT, 'plant', 601, plantGlyph);
   scatterTrees(marks, buildingBounds);
-  addPatch(marks, GLYPH.FLAMMABLE, 11.1, 12.8, 5, 'burn');
-  addPatch(marks, GLYPH.WET, 12.4, 7.2, 4, 'wet');
+  addPatch(marks, GLYPH.FLAMMABLE, fieldX(0.347), fieldY(0.711), 5, 'burn');
+  addPatch(marks, GLYPH.WET, fieldX(0.388), fieldY(0.4), 4, 'wet');
   return marks;
 }
 
@@ -173,6 +175,14 @@ function addPatch(marks, glyphId, cx, cy, count, prefix) {
       y: cy + (hash(i + 41) - 0.5) * 1.1,
     });
   }
+}
+
+function fieldX(fraction) {
+  return WORLD_WIDTH * fraction;
+}
+
+function fieldY(fraction) {
+  return WORLD_HEIGHT * fraction;
 }
 
 function insideBounds(x, y, bounds) {

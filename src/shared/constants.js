@@ -1,5 +1,5 @@
-export const WORLD_WIDTH = 32;
-export const WORLD_HEIGHT = 18;
+export const WORLD_WIDTH = 128;
+export const WORLD_HEIGHT = 72;
 export const TERRAIN_REACH = 0.55;
 export const TICK_HZ = 60;
 export const HERO_SPEED = 11;

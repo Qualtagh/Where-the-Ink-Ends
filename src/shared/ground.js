@@ -1,6 +1,6 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from './constants.js';
 
-const GROUND_SEED_COUNT = 26;
+const GROUND_SEED_AREA = 36;
 const EDGE_JITTER_STEPS = 5;
 const EDGE_JITTER_SPAN = 0.55;
 const WARP_SPAN = 0.38;
@@ -17,7 +17,8 @@ const GROUND_INK = Object.freeze([
 
 export function scatterGround() {
   const patches = [];
-  for (let i = 0; i < GROUND_SEED_COUNT; i += 1) {
+  const count = groundSeedCount();
+  for (let i = 0; i < count; i += 1) {
     patches.push({
       id: `ground${i}`,
       x: hash(i * 3 + 401) * WORLD_WIDTH,
@@ -26,6 +27,10 @@ export function scatterGround() {
     });
   }
   return patches;
+}
+
+function groundSeedCount() {
+  return Math.max(8, Math.round((WORLD_WIDTH * WORLD_HEIGHT) / GROUND_SEED_AREA));
 }
 
 export function groundRegions(seeds, width, height) {
