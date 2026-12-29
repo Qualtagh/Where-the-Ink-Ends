@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { GLYPH, glyphById } from '../src/shared/glyphs.js';
+import { brickDrawnSize, createLevel } from '../src/shared/level.js';
+
+test('packed wall bricks sit closer than one drawn brick', () => {
+  const bricks = createLevel().entities.filter((entity) => entity.glyphId === GLYPH.BRICK);
+  const drawn = brickDrawnSize();
+  assert.ok(bricks.length >= 2);
+  for (const brick of bricks) {
+    const nearest = nearestOther(brick, bricks);
+    assert.ok(nearest < drawn);
+  }
+});
+
+test('door sits in the building opening on the wall line', () => {
+  const level = createLevel();
+  const door = level.entities.find((entity) => entity.id === 'door');
+  const bricks = level.entities.filter((entity) => entity.glyphId === GLYPH.BRICK);
+  const wall = bricks.filter((brick) => Math.abs(brick.x - door.x) < 1e-6);
+  assert.ok(wall.length >= 2);
+  assert.equal(wall.some((brick) => Math.hypot(brick.x - door.x, brick.y - door.y) < 0.2), false);
+  assert.ok(wall.some((brick) => brick.y < door.y));
+  assert.ok(wall.some((brick) => brick.y > door.y));
+  const nearest = Math.min(...wall.map((brick) => Math.abs(brick.y - door.y)));
+  assert.ok(nearest > glyphById(GLYPH.DOOR).size * 0.5);
+});
+
+test('lock sits on the door', () => {
+  const level = createLevel();
+  const door = level.entities.find((entity) => entity.id === 'door');
+  const lock = level.entities.find((entity) => entity.id === 'lock');
+  assert.ok(Math.hypot(lock.x - door.x, lock.y - door.y) < 0.05);
+});
+
+test('key stays on the near side and extract sits beyond the door', () => {
+  const level = createLevel();
+  const hero = level.entities.find((entity) => entity.id === 'hero');
+  const key = level.entities.find((entity) => entity.id === 'key');
+  const door = level.entities.find((entity) => entity.id === 'door');
+  const extract = level.entities.find((entity) => entity.id === 'extract');
+  assert.ok(distance(hero, key) < distance(hero, door));
+  assert.ok(distance(hero, extract) > distance(hero, door));
+});
+
+function nearestOther(brick, bricks) {
+  let nearest = Infinity;
+  for (const other of bricks) {
+    if (other === brick) continue;
+    nearest = Math.min(nearest, Math.hypot(other.x - brick.x, other.y - brick.y));
+  }
+  return nearest;
+}
+
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}

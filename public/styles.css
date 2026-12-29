@@ -29,10 +29,108 @@ body {
   background: #f3ead7;
   color: #3b2f22;
   font-family: "Noto Sans", sans-serif;
+  overflow: hidden;
+  cursor: none;
 }
 
 #view {
   display: block;
   width: 100%;
   height: 100%;
+  cursor: none;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud-hearts {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hud-heart-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.hud-face,
+.hud-pip,
+.hud-quest,
+.hud-outcome,
+.hud-caption,
+#cursor {
+  font-family: "Noto Color Emoji", "Noto Sans", sans-serif;
+}
+
+.hud-face {
+  width: 1.4em;
+  font-size: 18px;
+}
+
+.hud-pip {
+  font-size: 14px;
+}
+
+.hud-quest {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 22px;
+}
+
+.hud-caption {
+  position: absolute;
+  padding: 2px 6px;
+  background: #f3ead7cc;
+  border-radius: 4px;
+  font-size: 18px;
+  pointer-events: none;
+}
+
+.hud-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #f3ead7aa;
+  pointer-events: auto;
+}
+
+.hud-overlay[hidden] {
+  display: none;
+}
+
+.hud-outcome {
+  font-size: 48px;
+}
+
+.hud-restart {
+  pointer-events: auto;
+  border: 0;
+  background: transparent;
+  color: #3b2f22;
+  font-size: 28px;
+  cursor: none;
+  padding: 4px 8px;
+}
+
+#cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  font-size: 22px;
+  pointer-events: none;
+  transform-origin: 20% 50%;
 }
