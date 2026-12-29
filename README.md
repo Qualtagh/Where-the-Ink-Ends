@@ -38,4 +38,4 @@ npm install
 npm start
 ```
 
-Open the printed URL in Chrome.
+Open the printed URL in Chrome. WASD moves, the mouse aims and fires, and a click selects an ally or issues an order.
