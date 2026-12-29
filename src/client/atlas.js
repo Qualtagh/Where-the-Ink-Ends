@@ -1,5 +1,5 @@
 import { Texture } from '/node_modules/pixi.js/dist/pixi.mjs';
-import { FONT, ROLE } from '../shared/constants.js';
+import { FONT, ROLE, VERB } from '../shared/constants.js';
 
 export const ATLAS_BAKE_PX = 128;
 
@@ -62,6 +62,7 @@ function fontFor(glyph) {
 
 function inkFor(glyph) {
   if (glyph.role === ROLE.TERRAIN) return '#9a8464';
+  if (glyph.role === ROLE.EFFECT && glyph.verb === VERB.BEAM) return '#ffffff';
   return '#5c4a32';
 }
 

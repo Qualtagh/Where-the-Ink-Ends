@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite } from '/node_modules/pixi.js/dist/pixi.mjs';
 import { BEAM_LENGTH, FACTION, LAYER, ROLE, STATUS, VERB } from '../shared/constants.js';
-import { layoutBeam } from '../shared/beam.js';
+import { beamRotation, layoutBeam } from '../shared/beam.js';
 import { GLYPH, glyphById } from '../shared/glyphs.js';
 import { aimedRotation, heldPose } from '../shared/hold.js';
 import { entityById } from '../shared/world.js';
@@ -13,8 +13,13 @@ const HOLD_SCALE = 0.72;
 const STATUS_SCALE = 0.42;
 const TERRAIN_ALPHA = 0.82;
 const FRINGE_ALPHA = 0.34;
-const PREVIEW_ALPHA = 0.42;
-const SELECT_RIM = 0x2f6f8f;
+const LASER_PLAYER = 0x3dff6a;
+const LASER_ENEMY = 0xff3b30;
+const WET_PUDDLE = 0x3d9ad4;
+const GROUND_WARM = Object.freeze({ r: 232, g: 214, b: 186 });
+const GROUND_COOL = Object.freeze({ r: 214, g: 224, b: 196 });
+const GROUND_DRY = Object.freeze({ r: 236, g: 220, b: 198 });
+const GROUND_ALPHA = 0.34;
 const FACTION_INK = Object.freeze({
   [FACTION.PLAYER]: 0x2f6f8f,
   [FACTION.ENEMY]: 0x8f3d32,
@@ -32,6 +37,8 @@ export function createRenderer(app, atlas) {
     app.stage.addChild(layers[name]);
   }
 
+  const ground = new Graphics();
+  layers[LAYER.TERRAIN].addChild(ground);
   const marks = new Graphics();
   layers[LAYER.TRAILS].addChild(marks);
 
@@ -39,11 +46,13 @@ export function createRenderer(app, atlas) {
     app,
     atlas,
     layers,
+    ground,
     marks,
     sprites: new Map(),
     draw(world, camera) {
       syncCamera(this.app, world, camera);
       const seen = new Set();
+      drawGround(this, world, camera);
       drawTerrain(this, seen, world, camera);
       drawMarks(this, world, camera);
       drawEntities(this, seen, world, camera);
@@ -80,16 +89,51 @@ function syncCamera(app, world, camera) {
   camera.viewHeight = app.screen.height;
   camera.worldWidth = world.width;
   camera.worldHeight = world.height;
-  const hero = entityById(world, world.heroId);
+  const target = followTarget(world);
+  if (typeof camera.setFollowTarget === 'function') camera.setFollowTarget(target);
   if (typeof camera.follow === 'function') {
-    if (hero) camera.follow(hero.x, hero.y);
+    if (target) camera.follow(target);
     else if (typeof camera.clamp === 'function') camera.clamp();
     return;
   }
-  if (hero) {
-    camera.x = hero.x;
-    camera.y = hero.y;
+  if (target) {
+    camera.x = target.x;
+    camera.y = target.y;
   }
+}
+
+function followTarget(world) {
+  const selected = entityById(world, world.selectedId);
+  if (livingPlayer(selected)) return selected;
+  return entityById(world, world.heroId) ?? null;
+}
+
+function livingPlayer(entity) {
+  return Boolean(entity && entity.hp > 0 && entity.faction === FACTION.PLAYER);
+}
+
+function drawGround(renderer, world, camera) {
+  const graphics = renderer.ground;
+  graphics.clear();
+  const unit = PIXELS_PER_UNIT * (camera.zoom ?? 1);
+  for (const patch of world.ground ?? []) {
+    const center = screenOf(camera, patch.x, patch.y);
+    graphics.ellipse(center.x, center.y, patch.rx * unit, patch.ry * unit);
+    graphics.fill({ color: groundColor(patch.tone), alpha: GROUND_ALPHA });
+  }
+}
+
+function groundColor(tone) {
+  const t = Number.isFinite(tone) ? tone : 0.5;
+  if (t < 0.5) return mixInk(GROUND_WARM, GROUND_DRY, t * 2);
+  return mixInk(GROUND_DRY, GROUND_COOL, (t - 0.5) * 2);
+}
+
+function mixInk(left, right, t) {
+  const r = Math.round(left.r + (right.r - left.r) * t);
+  const g = Math.round(left.g + (right.g - left.g) * t);
+  const b = Math.round(left.b + (right.b - left.b) * t);
+  return (r << 16) | (g << 8) | b;
 }
 
 function drawTerrain(renderer, seen, world, camera) {
@@ -97,8 +141,13 @@ function drawTerrain(renderer, seen, world, camera) {
   for (const mark of world.terrain ?? []) {
     const glyph = glyphById(mark.glyphId);
     const quiet = glyph?.role === ROLE.TERRAIN;
+    const foliage = Boolean(glyph?.foliage);
     place(renderer, seen, layer, `t:${mark.id}`, mark.glyphId, mark.x, mark.y, camera, {
       alpha: quiet ? TERRAIN_ALPHA : 1,
+      scale: foliage && Number.isFinite(mark.size) && glyph.size
+        ? mark.size / glyph.size
+        : 1,
+      rotation: foliage && Number.isFinite(mark.rotation) ? mark.rotation : 0,
     });
   }
 }
@@ -106,12 +155,11 @@ function drawTerrain(renderer, seen, world, camera) {
 function drawMarks(renderer, world, camera) {
   const graphics = renderer.marks;
   graphics.clear();
-  const selected = entityById(world, world.selectedId);
-  if (selected) drawSelectionRim(graphics, selected, camera);
 
   for (const entity of world.entities ?? []) {
     const glyph = glyphById(entity.glyphId);
     if (glyph?.role !== ROLE.ACTOR) continue;
+    if (entity.status === STATUS.WET) drawWetPuddle(graphics, entity, camera);
     drawFactionMark(graphics, entity, camera);
   }
 }
@@ -138,9 +186,11 @@ function drawStrokes(renderer, seen, world, camera) {
   const layer = renderer.layers[LAYER.STROKES];
   const strokes = world.strokes ?? [];
   for (let i = 0; i < strokes.length; i += 1) {
-    const pieces = strokePieces(strokes[i]);
+    const stroke = strokes[i];
+    const pieces = strokePieces(stroke);
+    const tint = isBeamStroke(stroke) ? laserTint(world, stroke) : 0xffffff;
     for (let j = 0; j < pieces.length; j += 1) {
-      drawStrokePiece(renderer, seen, layer, `s:${strokes[i].id ?? i}:${j}`, pieces[j], camera, 1);
+      drawStrokePiece(renderer, seen, layer, `s:${stroke.id ?? i}:${j}`, pieces[j], camera, 1, tint);
     }
   }
 
@@ -153,20 +203,15 @@ function drawStrokes(renderer, seen, world, camera) {
       rotation: aimedRotation(glyphId, shot.facing ?? shot.angle ?? 0),
     });
   }
-
-  if (strokes.some(isBeamStroke)) return;
-  const preview = beamPreview(world);
-  for (let i = 0; i < preview.length; i += 1) {
-    drawStrokePiece(renderer, seen, layer, `b:${i}`, preview[i], camera, PREVIEW_ALPHA);
-  }
 }
 
-function drawStrokePiece(renderer, seen, layer, key, piece, camera, alpha) {
+function drawStrokePiece(renderer, seen, layer, key, piece, camera, alpha, tint = 0xffffff) {
   const fringe = Boolean(piece.fringe);
   place(renderer, seen, layer, key, piece.glyphId, piece.x, piece.y, camera, {
     rotation: strokeRotation(piece),
     scale: fringe ? 0.82 : 1,
     alpha: fringe ? alpha * FRINGE_ALPHA : alpha,
+    tint,
   });
 }
 
@@ -240,17 +285,27 @@ function blastPieces(stroke) {
   return pieces;
 }
 
-function beamPreview(world) {
-  const hero = entityById(world, world.heroId);
-  if (!hero?.heldGlyphId) return [];
-  const held = glyphById(hero.heldGlyphId);
-  if (held?.verb !== VERB.BEAM) return [];
-  if (world.aim == null) return [];
-  return layoutBeam({ x: hero.x, y: hero.y }, world.aim, BEAM_LENGTH);
-}
-
 function isBeamStroke(stroke) {
   return stroke.kind === VERB.BEAM || stroke.verb === VERB.BEAM;
+}
+
+function laserTint(world, stroke) {
+  const faction = stroke.faction ?? shooterFaction(world, stroke);
+  return faction === FACTION.ENEMY ? LASER_ENEMY : LASER_PLAYER;
+}
+
+function shooterFaction(world, stroke) {
+  let nearest = null;
+  let nearestDistance = 0.85;
+  for (const entity of world.entities ?? []) {
+    if (glyphById(entity.glyphId)?.role !== ROLE.ACTOR) continue;
+    const distance = Math.hypot(entity.x - stroke.x, entity.y - stroke.y);
+    if (distance < nearestDistance) {
+      nearest = entity;
+      nearestDistance = distance;
+    }
+  }
+  return nearest?.faction ?? FACTION.PLAYER;
 }
 
 function drawHeldGlyph(renderer, seen, layer, entity, camera) {
@@ -285,15 +340,17 @@ function drawStatusOverlay(renderer, seen, layer, entity, camera) {
   );
 }
 
-function drawSelectionRim(graphics, entity, camera) {
-  const center = screenOf(camera, entity.x, entity.y);
-  const radius = 0.92 * (glyphById(entity.glyphId)?.size ?? 1) * PIXELS_PER_UNIT * camera.zoom;
-  const dashes = 12;
-  for (let i = 0; i < dashes; i += 1) {
-    const start = (i / dashes) * Math.PI * 2;
-    graphics.arc(center.x, center.y, radius, start, start + 0.28);
-    graphics.stroke({ width: 2.4, color: SELECT_RIM, alpha: 0.95, cap: 'round' });
-  }
+function drawWetPuddle(graphics, entity, camera) {
+  const size = glyphById(entity.glyphId)?.size ?? 1;
+  const feet = screenOf(camera, entity.x, entity.y + size * 0.38);
+  const body = screenOf(camera, entity.x, entity.y);
+  const unit = PIXELS_PER_UNIT * (camera.zoom ?? 1);
+  graphics.ellipse(feet.x, feet.y, size * 0.72 * unit, size * 0.32 * unit);
+  graphics.fill({ color: WET_PUDDLE, alpha: 0.62 });
+  graphics.ellipse(feet.x, feet.y, size * 0.42 * unit, size * 0.18 * unit);
+  graphics.fill({ color: 0xb9e4ff, alpha: 0.5 });
+  graphics.ellipse(body.x, body.y, size * 0.78 * unit, size * 0.78 * unit);
+  graphics.stroke({ width: 2.6, color: 0x2b8ec4, alpha: 0.88 });
 }
 
 function drawFactionMark(graphics, entity, camera) {
@@ -362,7 +419,8 @@ function drawRank(entity) {
 }
 
 function strokeRotation(piece) {
-  if (BEAM_GLYPHS.has(piece.glyphId)) return 0;
+  if (Number.isFinite(piece.rotation)) return piece.rotation;
+  if (BEAM_GLYPHS.has(piece.glyphId)) return beamRotation(piece.facing ?? piece.angle ?? 0);
   return aimedRotation(piece.glyphId, piece.facing ?? piece.angle ?? 0);
 }
 
@@ -372,13 +430,11 @@ function strokeAngle(stroke) {
 
 function statusGlyph(status) {
   if (status === STATUS.BURN) return GLYPH.FIRE;
-  if (status === STATUS.WET) return GLYPH.WATER;
   return null;
 }
 
 function statusTint(status) {
   if (status === STATUS.BURN) return 0xffd0b0;
-  if (status === STATUS.WET) return 0xc5e4ff;
   return 0xffffff;
 }
 
