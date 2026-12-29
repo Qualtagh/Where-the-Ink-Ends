@@ -1,0 +1,32 @@
+body.beam-test {
+  overflow: hidden;
+  cursor: default;
+}
+
+body.beam-test #view {
+  cursor: default;
+}
+
+#labels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.beam-label {
+  position: absolute;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #3b2f22;
+  white-space: nowrap;
+}
+
+.beam-label-angle {
+  font-weight: 600;
+}
+
+.beam-label-strokes {
+  font-family: "Noto Sans Symbols 2", "Noto Sans", sans-serif;
+  font-size: 13px;
+}

@@ -39,3 +39,5 @@ npm start
 ```
 
 Open the printed URL in Chrome. WASD moves, the mouse aims and fires, and a click selects an ally or issues an order.
+
+To inspect beam glyph directions, open `/beam-test.html` on the same server. The page draws `layoutBeam` at 16 angles around a full turn.
