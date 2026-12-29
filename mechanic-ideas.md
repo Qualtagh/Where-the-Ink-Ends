@@ -110,6 +110,7 @@ Later-stage ideas, not for the first playable.
 - Let the player edit the world while playing, assigning movement and behaviors to emoji the way a builder does.
 - Raise or lower an invisible baseline as a water table, so floods swallow descenders first and glyphs above the line become ledges.
 - Tighten or loosen kerning as footing, so squad members can squeeze through gaps that a wide emoji cannot.
+- Lay a maze of wall and corner glyphs whose tracking leaves the only walkable paths, and let deleting or kerning a letter open a shortcut.
 
 ## Quests and puzzles
 
