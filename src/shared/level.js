@@ -59,8 +59,8 @@ export function createLevel() {
   const building = packedBuilding();
   const entities = [
     actor(heroId, GLYPH.HERO, fieldX(0.1), fieldY(0.506), FACTION.PLAYER, HERO_HP, GLYPH.SLASH, STRATEGY.STEADY, 0),
-    actor('allyScout', GLYPH.ALLY_SCOUT, fieldX(0.066), fieldY(0.433), FACTION.PLAYER, ALLY_HP, null, STRATEGY.FOLLOW, 0),
-    actor('allyGuard', GLYPH.ALLY_GUARD, fieldX(0.069), fieldY(0.578), FACTION.PLAYER, ALLY_HP, null, STRATEGY.PATROL, 1),
+    actor('allyScout', GLYPH.ALLY_SCOUT, fieldX(0.066), fieldY(0.433), FACTION.PLAYER, ALLY_HP, GLYPH.SLASH, STRATEGY.FOLLOW, 0),
+    actor('allyGuard', GLYPH.ALLY_GUARD, fieldX(0.069), fieldY(0.578), FACTION.PLAYER, ALLY_HP, GLYPH.SLASH, STRATEGY.PATROL, 1),
     actor('enemyGrunt', GLYPH.ENEMY_GRUNT, fieldX(0.512), fieldY(0.311), FACTION.ENEMY, ENEMY_HP, GLYPH.SPEAR),
     actor('enemyBrute', GLYPH.ENEMY_BRUTE, fieldX(0.588), fieldY(0.628), FACTION.ENEMY, ENEMY_HP, GLYPH.BOMB),
     actor('enemySpitter', GLYPH.ENEMY_SPITTER, fieldX(0.459), fieldY(0.733), FACTION.ENEMY, ENEMY_HP, GLYPH.BEAM),

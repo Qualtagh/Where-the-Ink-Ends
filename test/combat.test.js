@@ -344,6 +344,26 @@ test('a wet foe does not catch fire', () => {
   assert.equal(entity(world, 'foe').status, STATUS.WET);
 });
 
+test('walking over a spear equips it', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 5, 5, FACTION.PLAYER, 5, GLYPH.SLASH),
+    item('spearPickup', GLYPH.SPEAR, 5.2, 5),
+  ]);
+  applyCombat(world, 1 / 60, []);
+  assert.equal(entity(world, 'hero').heldGlyphId, GLYPH.SPEAR);
+});
+
+test('an unarmed ally slashes instead of throwing a knife', () => {
+  const world = arena([
+    actor('hero', GLYPH.HERO, 4, 8, FACTION.PLAYER, 5, GLYPH.SLASH),
+    actor('ally', GLYPH.ALLY_SCOUT, 5, 5, FACTION.PLAYER, 4, null),
+    actor('foe', GLYPH.ENEMY_GRUNT, 6, 5, FACTION.ENEMY, 3, null),
+  ]);
+  applyCombat(world, 1 / 60, []);
+  assert.equal(world.projectiles.length, 0);
+  assert.equal(entity(world, 'foe').hp, 2);
+});
+
 test('an enemy paths around a solid tree toward the hero', () => {
   const tree = { id: 'tree', glyphId: GLYPH.TREE_LARGE, x: 10, y: 9, size: 2.05 };
   const world = arena([

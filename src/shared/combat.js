@@ -36,10 +36,6 @@ export const BEAM_TTL = 0.14;
 export const PULSE_SPEED = 24;
 export const PULSE_COOLDOWN = (PULSE_DASH + PULSE_GAP) / PULSE_SPEED;
 export const PULSE_LIFE = BEAM_LENGTH / PULSE_SPEED;
-export const SHOT_SPEED = 11;
-export const SHOT_LIFE = 0.7;
-export const SHOT_DAMAGE = 1;
-export const SHOT_RADIUS = 0.2;
 export const WATER_REACH = 3.6;
 export const WATER_STREAM_TTL = 0.22;
 export const WATER_COOLDOWN = 0.1;
@@ -200,7 +196,7 @@ function actEnemies(world, dt) {
 function fireActor(world, actor, angle) {
   if ((actor.cooldown ?? 0) > 0) return;
   const verb = heldVerb(actor);
-  if (verb === VERB.SLASH) slash(world, actor, angle);
+  if (verb === VERB.SLASH || verb === VERB.NONE) slash(world, actor, angle);
   else if (verb === VERB.BOMB) throwBomb(world, actor, angle);
   else if (verb === VERB.SPEAR) throwSpear(world, actor, angle);
   else if (verb === VERB.BEAM) {
@@ -209,7 +205,6 @@ function fireActor(world, actor, angle) {
   }
   else if (verb === VERB.WATER) sprayWater(world, actor, angle);
   else if (verb === VERB.FIRE) ignite(world, actor, angle);
-  else defaultShot(world, actor, angle);
   actor.cooldown = weaponCooldown(actor);
 }
 
@@ -259,10 +254,6 @@ function throwBomb(world, actor, angle) {
 
 function throwSpear(world, actor, angle) {
   world.projectiles.push(shot(actor, angle, VERB.SPEAR, GLYPH.SPEAR, SPEAR_SPEED, SPEAR_LIFE, weaponDamage(actor, SPEAR_DAMAGE)));
-}
-
-function defaultShot(world, actor, angle) {
-  world.projectiles.push(shot(actor, angle, 'shot', GLYPH.SLASH, SHOT_SPEED, SHOT_LIFE, weaponDamage(actor, SHOT_DAMAGE)));
 }
 
 function shot(actor, angle, kind, glyphId, speed, life, damage) {
@@ -401,7 +392,7 @@ function advanceProjectiles(world, dt) {
     projectile.y += projectile.vy * dt;
     if (projectile.ttl <= 0) continue;
     if (outOfWorld(world, projectile.x, projectile.y)) continue;
-    const radius = projectile.kind === VERB.SPEAR ? SPEAR_RADIUS : SHOT_RADIUS;
+    const radius = SPEAR_RADIUS;
     const travel = Math.hypot(projectile.x - fromX, projectile.y - fromY);
     const heading = travel > 1e-9
       ? Math.atan2(projectile.y - fromY, projectile.x - fromX)
@@ -639,7 +630,7 @@ function weaponDamage(actor, base) {
 function fightReach(actor) {
   const verb = heldVerb(actor);
   if (verb === VERB.BEAM) return BEAM_LENGTH;
-  if (verb === VERB.SPEAR || verb === VERB.NONE) return 6;
+  if (verb === VERB.SPEAR) return 6;
   if (verb === VERB.BOMB) return BOMB_THROW_DISTANCE;
   if (verb === VERB.WATER) return WATER_REACH;
   return SLASH_LENGTH + SLASH_REACH;
