@@ -9,7 +9,7 @@ export async function bakeAtlas(catalog) {
   await Promise.all([
     document.fonts.load(`${bakePx}px "${FONT.SANS}"`),
     document.fonts.load(`${bakePx}px "${FONT.SYMBOLS}"`),
-    document.fonts.load(`${bakePx}px "${FONT.EMOJI}"`, '🙂'),
+    document.fonts.load(`${bakePx}px "${FONT.EMOJI}"`, '🙂🧱🚪🔒🔥💧'),
   ]);
 
   const textures = {};
@@ -42,8 +42,10 @@ function rasterize(glyph, bakePx, dpr) {
   ctx.fillStyle = inkFor(glyph);
   ctx.fillText(glyph.character, canvas.width / 2, canvas.height / 2);
 
-  const texture = Texture.from({ resource: canvas, resolution: 1 }, true);
+  const texture = Texture.from({ resource: canvas, resolution: dpr }, true);
   texture.source.resolution = dpr;
+  texture.source.scaleMode = 'linear';
+  texture.source.autoGenerateMipmaps = false;
   return texture;
 }
 
