@@ -23,7 +23,7 @@ const FOLIAGE_SIZE_SPAN = 0.62;
 const FOLIAGE_TURN = Math.PI * 1.1;
 const TREE_SIZE_MIN = 0.8;
 const TREE_SIZE_SPAN = 0.4;
-const TREE_TURN = Math.PI * 0.5;
+const TREE_TURN = Math.PI / 8;
 const BRICK_PACK = 0.84;
 const BUILDING_RIGHT_INSET = 8.6;
 const BUILDING_DEPTH_STEPS = 4;
@@ -215,7 +215,7 @@ function plantGlyph(i) {
 }
 
 function treeGlyph(i) {
-  return pickGlyph(i, (entry) => entry.tree);
+  return pickGlyph(i, (entry) => entry.tree && !entry.solid);
 }
 
 function pickGlyph(i, match) {

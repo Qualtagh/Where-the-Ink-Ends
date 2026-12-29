@@ -67,6 +67,28 @@ test('foliage marks are not all the same rotation', () => {
   assert.equal(foliage.every((mark) => mark.rotation === foliage[0].rotation), false);
 });
 
+test('trees stay nearly upright', () => {
+  const trees = createLevel().terrain.filter((mark) => glyphById(mark.glyphId)?.tree);
+  assert.ok(trees.length >= 1);
+  for (const tree of trees) {
+    assert.ok(Math.abs(tree.rotation) <= Math.PI / 8);
+  }
+});
+
+test('some plants tilt more than any tree', () => {
+  const marks = createLevel().terrain;
+  const trees = marks.filter((mark) => glyphById(mark.glyphId)?.tree);
+  const plants = marks.filter((mark) => {
+    const glyph = glyphById(mark.glyphId);
+    return glyph?.foliage && !glyph.tree;
+  });
+  assert.ok(trees.length >= 1);
+  assert.ok(plants.length >= 1);
+  const maxTreeTilt = Math.max(...trees.map((mark) => Math.abs(mark.rotation)));
+  const maxPlantTilt = Math.max(...plants.map((mark) => Math.abs(mark.rotation)));
+  assert.ok(maxPlantTilt > maxTreeTilt);
+});
+
 test('foliage marks are not all the same size', () => {
   const foliage = createLevel().terrain.filter((mark) => glyphById(mark.glyphId)?.foliage);
   assert.ok(foliage.length >= 2);
