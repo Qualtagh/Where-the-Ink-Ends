@@ -46,7 +46,6 @@ Open the printed URL in Chrome or Firefox.
 | F | have the others wait where they stand, or call them back |
 | R | attack foes within reach by oneself, on or off |
 | C | sneak or walk |
-| Space | slow motion on or off |
 | Corner button | a menu: full screen, day or night, begin a new world |
 
 On a touch screen:

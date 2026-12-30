@@ -43,7 +43,6 @@ export function createControls(canvas, stage, world, storage) {
     storage.setItem(AUTO_ATTACK_KEY, JSON.stringify(autoAttack));
   };
   const press = {
-    Space: () => send({ type: COMMAND.TOGGLE_SLOW }),
     KeyC: () => send({ type: COMMAND.TOGGLE_SNEAK }),
     KeyF: toggleWaiting,
     KeyR: toggleAutoAttack,
