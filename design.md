@@ -53,7 +53,9 @@ Simple and light, never silly. Individual jokes are welcome; the overall look is
 - All glyphs are graded into one shared palette, with one outline weight and a consistent scale per kind of object.
 - The ground is dense, dark, muted text. Bright colour is kept for what matters: danger, magic, fire, loot.
 - Scenery uses single-colour Noto Emoji, tinted. Colour emoji are for things the player acts on.
-- Characters are assembled from emoji parts and symbols rather than plain smiley faces.
+- Characters are assembled from emoji parts: head, clothes, boots, hat, weapon. What a person wears and holds is what is drawn.
+- Living things keep muted colour. Scenery is engraved: light lines over a dark fill. The blight drains colour, so blighted creatures are black with bone-white lines, and blighted ground is scattered letters on darkness.
+- Magic is writing: a spell is a sentence thrown across the field. The dead fall apart into letters.
 
 ## Technical direction
 
