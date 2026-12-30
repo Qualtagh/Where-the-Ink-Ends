@@ -28,6 +28,7 @@ Everything the player can see should be usable or destructible in a way that fit
 | Lantern | take, carry, cut, burn; its light gives one away at night and keeps panthers off | hang elsewhere |
 | Candle | light, put out; some open a secret door | sets fire to what it falls on |
 | Campfire | keeps blighted creatures away; cook | light arrows and torches; feed with wood |
+| Beacon | made, built, mended; holds back the blank; raiders attack it by night | news from travellers; land lost for a time looks changed |
 | Turret | shoots by itself; make, build, take up, break | upgrade |
 | Bridge, water | water slows walking | burn or build bridges; fish; fill a bucket; put out fires |
 | Sentry | sneak past it; fell it with one blow from behind; it calls the others and raises a shield; a noise draws it away | |

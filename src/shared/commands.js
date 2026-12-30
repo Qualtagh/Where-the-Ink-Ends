@@ -23,6 +23,6 @@ export const ORDER = Object.freeze({ FOLLOW: 'follow', GO: 'go', STAY: 'stay', S
 export const EVENT = Object.freeze({
   ARROW: 'arrow', ARROW_STUCK: 'arrowStuck', FIREBALL: 'fireball', THROWN: 'thrown', SHATTERED: 'shattered', BURST: 'burst', SWING: 'swing',
   WEAK_SPOT: 'weakSpot', FELL: 'fell', NEST_WOKE: 'nestWoke', NEST_FELL: 'nestFell',
-  PROP_HIT: 'propHit', PROP_BROKE: 'propBroke', PROP_CHANGED: 'propChanged', PROP_ADDED: 'propAdded', PROP_ERASED: 'propErased', ERASED: 'erased',
+  PROP_HIT: 'propHit', PROP_BROKE: 'propBroke', PROP_CHANGED: 'propChanged', PROP_ADDED: 'propAdded', PROP_ERASED: 'propErased', ERASED: 'erased', TIDE_TURNED: 'tideTurned',
   PICKED: 'picked', HEALED: 'healed', SPOKE: 'spoke', PICTURES_SHOWN: 'picturesShown', ALARM: 'alarm', BLOCKED: 'blocked', SLAM_BEGUN: 'slamBegun', SLAMMED: 'slammed', DAZED: 'dazed', LURED: 'lured', OFFERS_OPENED: 'offersOpened', CHAMBER_FOUND: 'chamberFound', JOINED: 'joined', WISER: 'wiser',
 });

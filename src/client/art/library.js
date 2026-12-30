@@ -81,6 +81,7 @@ const RECIPES = Object.freeze({
   candle: colour('🕯️', { grade: GRADE.VIVID, outline: 3 }),
   snuffedCandle: colour('🕯️', { grade: GRADE.VIVID, outline: 3, keeps: isWax, onlyBody: true }),
   lantern: vivid('🏮'),
+  ...toned('beacon', '⚱️'),
   ...toned('door', '🚪'),
   ...toned('window', '🪟'),
   ...toned('stew', '🍲'),

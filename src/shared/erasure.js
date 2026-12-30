@@ -22,17 +22,13 @@ export function advanceFront(world, dt) {
   const cells = blankBehind(world.map.grid, next, world.front);
   world.front = next;
   if (cells.length === 0) return;
-  eraseProps(world, ({ x, y }) => isBlank(world.map.grid, x, y));
-  world.drops = world.drops.filter(({ x, y }) => !isBlank(world.map.grid, x, y));
+  eraseProps(world, ({ x, y }) => isBehind(next, x, y));
+  world.drops = world.drops.filter(({ x, y }) => !isBehind(next, x, y));
   world.events.push({ type: EVENT.ERASED, cells });
 }
 
 export function blankBehind(grid, front, from = grid.height) {
   return blankOut(grid, front, from, (x, y) => isBehind(front, x, y));
-}
-
-export function isBlank(grid, x, y) {
-  return grid.blank[cellAt(grid, x, y)] === 1;
 }
 
 const RAGGED_ROWS = 2;
@@ -42,7 +38,7 @@ function blankOut(grid, top, bottom, isErased) {
   const first = cellAt(grid, 0, top - RAGGED_ROWS);
   const last = Math.min(grid.solid.length, cellAt(grid, 0, bottom + RAGGED_ROWS) + grid.columns);
   for (let cell = first; cell < last; cell += 1) {
-    if (grid.blank[cell] === 1) continue;
+    if (grid.blank[cell] !== 0) continue;
     const { x, y } = cellCentre(grid, cell);
     if (!isErased(x, y)) continue;
     grid.blank[cell] = 1;

@@ -8,8 +8,9 @@ import { cellAt, cellCentre } from './grid.js';
 import { isLitBy, lightsAround } from './light.js';
 import { isHaven, isRoamer } from './night.js';
 import { openSpotNear } from './map.js';
-import { face, stand, walk, walkAroundCorners, walkToward } from './motion.js';
+import { face, stand, travel, walk, walkAroundCorners, walkToward } from './motion.js';
 import { hash } from './noise.js';
+import { pushTideBack } from './tide.js';
 import { batter, solidPropAt } from './props.js';
 import { gainInsight, INSIGHT } from './skills.js';
 import { keepWatch, returnToPost, standDown } from './watch.js';
@@ -28,6 +29,7 @@ const FLANK_FROM = 9;
 const FLANK_UNTIL = 3.5;
 const LURK = Object.freeze({ distance: 7.5, gone: 26 });
 const FLUTTER = Object.freeze({ width: 1.8, rate: 5 });
+const RAIDER_SIGHT = 4;
 const HERB_CHANCE = 0.035;
 export const SLAM = Object.freeze({ from: 2.1, ahead: 1.1, reach: 1.9, windUp: 0.95, damage: 17, pause: 1.5 });
 const CHARGE = Object.freeze({ from: 3, until: 7.5, brace: 0.5, seconds: 0.75, pace: 3.4, pause: 4, reach: 1.1 });
@@ -39,7 +41,7 @@ export function createNests(map) {
 }
 
 export function stirNest(world, nest, dt) {
-  if (nest.closed) return;
+  if (nest.closed || nest.blanked) return;
   nest.hurt -= dt;
   const spent = nest.left === 0 && !world.foes.some((foe) => foe.nest === nest);
   if (!isStanding(nest) || spent) {
@@ -93,6 +95,7 @@ export function commandFoe(world, foe, dt) {
   const flow = chooseFlow(world, foe);
   const reachable = flow.costs[cellAt(world.map.grid, foe.x, foe.y)] !== UNREACHED;
   foe.interest = reachable && distance < foe.sight ? foe.patience : foe.interest - dt;
+  if (foe.raids && raidBeacon(world, foe, distance, dt)) return;
   if (!prey || foe.interest <= 0 || (isRoamer(foe) && !world.night)) {
     if (foe.post) standDown(foe);
     else if (isRoamer(foe)) roam(world, foe, dt);
@@ -132,9 +135,30 @@ export function commandFoe(world, foe, dt) {
   face(foe, prey);
 }
 
+// Raiders make for the beacon and turn only on whoever stands close to them.
+function raidBeacon(world, foe, distance, dt) {
+  const beacon = world.props.get(foe.raids);
+  if (!beacon || beacon.blanked) {
+    delete foe.raids;
+    return false;
+  }
+  if (distance < RAIDER_SIGHT) return false;
+  if (Math.hypot(beacon.x - foe.x, beacon.y - foe.y) > FOE_REACH + foe.size) {
+    travel(world, foe, beacon, dt);
+    foe.aim = Math.atan2(foe.vy, foe.vx);
+    return true;
+  }
+  face(foe, beacon);
+  stand(world, foe, dt);
+  if (foe.cooldown <= 0) ram(world, foe, beacon);
+  if (!isStanding(beacon)) world.isBeaconLost = true;
+  return true;
+}
+
 function closeNest(world, nest) {
   nest.closed = true;
   gainInsight(world, INSIGHT.nest);
+  pushTideBack(world);
   nest.health = 0;
   world.events.push({ type: EVENT.NEST_FELL, nest });
   scatter(world, nest.x, nest.y, nest.reward);

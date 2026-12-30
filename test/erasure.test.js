@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ORDER } from '../src/shared/commands.js';
-import { FRONT, isBlank } from '../src/shared/erasure.js';
-import { isSolid } from '../src/shared/grid.js';
+import { FRONT } from '../src/shared/erasure.js';
+import { isBlank, isSolid } from '../src/shared/grid.js';
 import { createMap } from '../src/shared/map.js';
 import { roadX } from '../src/shared/road.js';
 import { readSave, writeSave } from '../src/shared/save.js';

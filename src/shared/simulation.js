@@ -21,6 +21,7 @@ import { settle } from './places.js';
 import { burn, setUpProps } from './props.js';
 import { createMember, leaveStranger, meetStrangers } from './strangers.js';
 import { endSecondAction } from './second-action.js';
+import { advanceTide, openTide } from './tide.js';
 import { apply, assign } from './supplies.js';
 import { isUsable } from './uses.js';
 import { hide, postSentry, witnessFall } from './watch.js';
@@ -43,7 +44,7 @@ export function createWorld(map = createMap()) {
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, second: false, autoAttack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
     hearths: map.fires.map(({ x, y }, i) => ({ kind: 'campfire', x, y, id: FIRST_HEARTH_ID + i, health: 1 })),
-    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], sold: [], quests: {}, insight: 0, learned: [], opened: [],
+    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], sold: [], quests: {}, tideOwed: 0, raids: 0, untilRaid: 0, isBeaconLost: false, insight: 0, learned: [], opened: [],
   };
   setUpProps(world, map.props);
   world.party = map.party.map(createMember);
@@ -52,6 +53,7 @@ export function createWorld(map = createMap()) {
   for (const stray of map.strays) postSentry(world, stray);
   for (const place of map.places) settle(world, place);
   [world.hero] = world.party;
+  if (map.isErased) openTide(world);
   return world;
 }
 
@@ -163,7 +165,8 @@ function advance(world, dt) {
   const standing = party.filter(isStanding);
   refreshFlows(world, standing, dt);
   fillCrowd(world.partyCrowd, standing);
-  fillCrowd(world.foeCrowd, [...world.foes, ...world.nests.filter((nest) => !nest.closed)]);
+  const foes = world.foes.filter(({ blanked }) => !blanked);
+  fillCrowd(world.foeCrowd, [...foes, ...world.nests.filter((nest) => !nest.closed && !nest.blanked)]);
 
   for (const actor of [...party, ...world.foes]) cool(actor, dt);
   passOnControl(world, standing, dt);
@@ -176,17 +179,20 @@ function advance(world, dt) {
   judge(world);
   passNight(world, dt);
   for (const nest of world.nests) stirNest(world, nest, dt);
-  for (const foe of world.foes) if (isStanding(foe)) commandFoe(world, foe, dt);
-  for (const turret of world.turrets) commandTurret(world, turret, dt);
+  for (const foe of foes) if (isStanding(foe)) commandFoe(world, foe, dt);
+  for (const turret of world.turrets) if (!turret.blanked) commandTurret(world, turret, dt);
 
   spreadApart(world.foeCrowd, world.foes, (foe) => foe.size * FOE_ROOM);
   spreadApart(world.partyCrowd, standing, (member) => member.size);
-  for (const actor of [...standing, ...world.foes]) pushOutOfSolids(map.grid, actor, BODY_RADIUS);
+  for (const actor of [...standing, ...world.foes.filter(({ blanked }) => !blanked)]) pushOutOfSolids(map.grid, actor, BODY_RADIUS);
   advanceShots(world, dt);
   burn(world, dt, (...harmed) => scorch(world, ...harmed));
   gatherDrops(world, standing, dt);
   meetStrangers(world, dt);
-  if (map.isErased) advanceFront(world, dt);
+  if (map.isErased) {
+    advanceFront(world, dt);
+    advanceTide(world, dt);
+  }
   for (const member of party) rest(world, member, dt);
   for (const foe of world.foes.filter((each) => !isStanding(each))) {
     dropLoot(world, foe);

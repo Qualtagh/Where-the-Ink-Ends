@@ -26,6 +26,8 @@ export const FOLK = Object.freeze({
       'Careful with fire. Trees burn.',
       'After dark something hunts beyond the stream. It keeps away from light.',
       'The dead see poorly at night. Unless you carry a lantern.',
+      'The land in the east turns white, a little more each day. Holes in the ground feed it.',
+      'The white keeps away from a beacon. But something comes at night to put it out.',
       'A pickaxe goes right through brick.',
     ],
     gift: { herb: 4, milk: 1, strawHat: 1 },
@@ -44,8 +46,8 @@ export function isPerson({ kind }) {
 }
 
 export function isUsable(thing) {
-  if (isPerson(thing)) return !thing.unseen && thing.awake !== true;
-  return PROP_KINDS[thing.kind]?.use !== undefined && !thing.opened && !thing.burning && !thing.unseen;
+  if (isPerson(thing)) return !thing.unseen && !thing.blanked && thing.awake !== true;
+  return PROP_KINDS[thing.kind]?.use !== undefined && !thing.opened && !thing.burning && !thing.unseen && !thing.blanked;
 }
 
 export function useThing(world, thing) {
@@ -122,7 +124,10 @@ function showPictures(world, source, words) {
 }
 
 function consult(world, elder) {
-  if (world.grudge) world.events.push({ type: EVENT.SPOKE, source: elder, line: makeAmends(world) });
+  if (world.isBeaconLost) {
+    world.isBeaconLost = false;
+    world.events.push({ type: EVENT.SPOKE, source: elder, line: 'A light in the east went out last night.' });
+  } else if (world.grudge) world.events.push({ type: EVENT.SPOKE, source: elder, line: makeAmends(world) });
   else talk(world, elder);
 }
 

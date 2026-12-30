@@ -7,16 +7,17 @@ import { createMap } from './map.js';
 import { settleLater } from './places.js';
 import { restoreProps } from './props.js';
 import { train } from './skills.js';
+import { openTide } from './tide.js';
 import { createWorld, thingById } from './simulation.js';
 
 const VERSION = 1;
 
 const WORLD_FACTS = Object.freeze([
-  'time', 'night', 'skyLeft', 'untilOuting', 'slowLeft', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'nextSentryId', 'sneaking', 'front', 'grudge', 'sold', 'quests', 'insight', 'learned', 'opened', 'places', 'bag', 'quick', 'drops', 'shots',
+  'time', 'night', 'skyLeft', 'untilOuting', 'slowLeft', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'nextSentryId', 'sneaking', 'front', 'grudge', 'sold', 'quests', 'insight', 'learned', 'opened', 'tide', 'tideOwed', 'raids', 'untilRaid', 'isBeaconLost', 'places', 'bag', 'quick', 'drops', 'shots',
 ]);
 const BODY_FACTS = Object.freeze(['id', 'kind', 'x', 'y', 'vx', 'vy', 'aim', 'health', 'cooldown', 'swing', 'hurt']);
 const MEMBER_FACTS = Object.freeze([...BODY_FACTS, 'weapon', 'gear', 'sinceHurt', 'revival', 'trust', 'unseen']);
-const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'slam', 'dazed', 'steadied', 'courageAge', 'brave', 'awake', 'notice', 'provoked', 'patience', 'post', 'gear', 'armour', 'damage', 'told']);
+const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'slam', 'dazed', 'steadied', 'courageAge', 'brave', 'awake', 'notice', 'provoked', 'patience', 'post', 'raids', 'gear', 'armour', 'damage', 'told']);
 const NEST_FACTS = Object.freeze(['id', 'health', 'left', 'untilNext', 'awake', 'provoked', 'vigil', 'hurt', 'closed']);
 const FOLK_FACTS = Object.freeze(['id', 'told', 'fullAt']);
 
@@ -39,7 +40,8 @@ export function writeSave(world) {
 export function readSave(text, map = createMap()) {
   const saved = JSON.parse(text);
   if (saved.version !== VERSION) throw new Error(`Unknown save version: ${saved.version}`);
-  const world = createWorld({ ...map, props: [], places: [] });
+  const world = createWorld({ ...map, isErased: false, props: [], places: [] });
+  world.map = map;
   Object.assign(world, pick(saved, WORLD_FACTS), { offered: new Set(saved.offered) });
   // Worlds from before the road was written begin with it already erased.
   world.front = saved.front ?? FRONT.end;
@@ -59,6 +61,8 @@ export function readSave(text, map = createMap()) {
     if (world.places.includes(place.name)) restoreChambers(world, place, saved.foundChambers);
     else settleLater(world, place);
   }
+  world.tide = saved.tide;
+  if (map.isErased) openTide(world);
   return world;
 }
 

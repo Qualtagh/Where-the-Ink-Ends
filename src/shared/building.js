@@ -1,6 +1,5 @@
 import { isStanding } from './combat.js';
-import { isBlank } from './erasure.js';
-import { cellAt, cellsWithin } from './grid.js';
+import { cellAt, cellsWithin, isBlank } from './grid.js';
 import { ITEMS, take } from './items.js';
 import { tileAt } from './plan.js';
 import { BRANCH, knows, openBranch } from './skills.js';

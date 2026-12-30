@@ -6,6 +6,7 @@ import { isInside } from '../src/shared/plan.js';
 import { CAVE } from '../src/shared/cave.js';
 import { OUTPOST } from '../src/shared/outpost.js';
 import { STOREHOUSE } from '../src/shared/storehouse.js';
+import { TIDE } from '../src/shared/tide.js';
 import { createWorld, SLOW_SECONDS, step } from '../src/shared/simulation.js';
 import { addFoe, aloneWith, distance, FRAME, openMap, run, steer, wholeParty } from './field.js';
 
@@ -152,6 +153,7 @@ function worldAtCamp() {
 test('the party can walk from the camp to every nest', () => {
   const world = worldAtCamp();
   for (const nest of world.nests) Object.assign(nest, { closed: true, health: 0 });
+  world.tide = TIDE.east;
   step(world, FRAME);
   for (const nest of world.nests) {
     const [, guard] = world.party;

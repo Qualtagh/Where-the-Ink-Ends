@@ -21,8 +21,8 @@ export function isHaven(world, { x, y }) {
   return world.map.fires.some((fire) => Math.hypot(fire.x - x, fire.y - y) < HAVEN);
 }
 
-export function isRoamer({ nest, post }) {
-  return !nest && !post;
+export function isRoamer({ nest, post, raids }) {
+  return !nest && !post && !raids;
 }
 
 export function passNight(world, dt) {
