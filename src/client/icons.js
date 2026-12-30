@@ -6,7 +6,7 @@ const CELL_PICTURE_PX = 88;
 
 export const MARK = Object.freeze({
   GROUND: '✛', ATTACK: '⚔', BOMB: '💣', FULL_SCREEN: '🗖', USE: '👆', FETCH: '✋', GO: '🚩', STAY: '⚓', CALL_BACK: '📯', EVERYONE: '👥',
-  SLOW: '⏳', SNEAK: '👣', BAG: '🎒', DAY: '☀', NIGHT: '🌙', DEFENCE_STAT: '🛡', SPEED_STAT: '👟',
+  SLOW: '⏳', SNEAK: '🤫', BAG: '🎒', DAY: '☀', NIGHT: '🌙', DEFENCE_STAT: '🛡', SPEED_STAT: '👟',
 });
 
 export function imageOf(name) {
