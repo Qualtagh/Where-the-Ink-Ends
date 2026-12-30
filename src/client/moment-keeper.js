@@ -1,0 +1,31 @@
+import { isStanding } from '../shared/combat.js';
+import { inDanger } from '../shared/pointing.js';
+import { writeSave } from '../shared/save.js';
+
+const EVERY_SECONDS = 180;
+const CLOSEST_SECONDS = 45;
+const CALM_SECONDS = 5;
+
+// Marks points to return to: now and then while all is calm, and just before the player lays hands on others' goods.
+export function createMomentKeeper(world, moments, takePicture) {
+  let sinceLast = CLOSEST_SECONDS;
+  let wasCoveting = false;
+  const record = (options) => {
+    moments.record(writeSave(world), takePicture(), options);
+    if (!options?.kept) sinceLast = 0;
+  };
+  return {
+    record,
+    update(seconds) {
+      sinceLast += seconds;
+      const isCoveting = world.coveted !== null;
+      const isTempted = isCoveting && !wasCoveting && sinceLast >= CLOSEST_SECONDS;
+      wasCoveting = isCoveting;
+      if (isTempted || (sinceLast >= EVERY_SECONDS && isCalm(world))) record();
+    },
+  };
+}
+
+function isCalm(world) {
+  return isStanding(world.hero) && world.party.every(({ sinceHurt }) => sinceHurt > CALM_SECONDS) && !inDanger(world);
+}

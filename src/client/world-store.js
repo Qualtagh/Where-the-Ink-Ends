@@ -3,6 +3,7 @@ import { createWorld } from '../shared/simulation.js';
 
 const WORLD_KEY = 'where-the-ink-ends.world';
 const LEFT_KEY = 'where-the-ink-ends.left-world';
+const RETURN_KEY = 'where-the-ink-ends.returned-world';
 const UNREADABLE_KEY = 'where-the-ink-ends.unreadable-world';
 const SAVE_EVERY_MS = 10_000;
 
@@ -11,7 +12,17 @@ export function leaveWorld(storage) {
   storage.setItem(LEFT_KEY, 'true');
 }
 
+// Set beside the world for the same reason, and put in its place on opening.
+export function returnToWorld(storage, text) {
+  storage.setItem(RETURN_KEY, text);
+}
+
 export function openWorld(storage) {
+  const returned = storage.getItem(RETURN_KEY);
+  if (returned !== null) {
+    storage.removeItem(RETURN_KEY);
+    storage.setItem(WORLD_KEY, returned);
+  }
   if (storage.getItem(LEFT_KEY) !== null) {
     storage.removeItem(LEFT_KEY);
     storage.removeItem(WORLD_KEY);

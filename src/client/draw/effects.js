@@ -53,7 +53,7 @@ function buildLineBubble(line) {
   return bubble;
 }
 
-function buildPictureBubble(words) {
+export function buildPictureBubble(words) {
   const bubble = buildBubble(words.length * WORD_WIDTH + 0.4, PICTURES_HEIGHT);
   words.forEach((word, i) => {
     const sprite = glyphSprite(hasDayLook(word) ? dayName(word) : word, 0.7, { anchorY: 0.5 });

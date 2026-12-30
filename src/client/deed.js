@@ -1,6 +1,7 @@
 import { COMMAND } from '../shared/commands.js';
 import { canHarm } from '../shared/party.js';
 import { foeAt, obstacleAt, usableAt } from '../shared/pointing.js';
+import { covetedAt } from '../shared/theft.js';
 import { thingById } from '../shared/simulation.js';
 
 export function startDeed(world, spotUnderFinger, send) {
@@ -17,11 +18,21 @@ export function startDeed(world, spotUnderFinger, send) {
   };
 }
 
+// What a click takes besides usable things: goods already reached for, by their mark, and goods that can only be broken.
+export function goodsDeedAt(world, { x, y }) {
+  const onMark = covetedAt(world, x, y);
+  if (onMark) return onMark;
+  const obstacle = obstacleAt(world, x, y);
+  return obstacle?.owned && canHarm(world.hero, obstacle) ? { type: COMMAND.FIGHT, targetId: obstacle.id } : null;
+}
+
 function deedAt(world, { x, y }) {
   const foe = foeAt(world, x, y);
   if (foe) return { type: COMMAND.FIGHT, targetId: foe.id };
   const thing = usableAt(world, x, y);
   if (thing) return { type: COMMAND.USE, targetId: thing.id };
+  const onMark = covetedAt(world, x, y);
+  if (onMark) return onMark;
   const obstacle = obstacleAt(world, x, y);
   if (obstacle && canHarm(world.hero, obstacle)) return { type: COMMAND.FIGHT, targetId: obstacle.id };
   return { type: COMMAND.WALK, x, y };

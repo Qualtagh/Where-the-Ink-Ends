@@ -2,20 +2,19 @@ import { isPeaceful } from './combat.js';
 import { EVENT } from './commands.js';
 import { take } from './items.js';
 import { FOES } from './kinds.js';
-import { isWatching, raiseAlarm } from './watch.js';
+import { witnessOf } from './theft.js';
+import { raiseAlarm } from './watch.js';
 
 // What the people of the storehouse hold against the party. A wrong can be paid for, a death cannot.
 export const GRUDGE = Object.freeze({ WRONG: 'wrong', DEATH: 'death' });
 
 export const AMENDS = Object.freeze({ wood: 10, stone: 6 });
 
-const EARSHOT = 2.2;
-
 export function judge(world) {
   const { misdeeds } = world;
   world.misdeeds = [];
   for (const { spot, victim } of misdeeds) {
-    const witness = victim ?? world.foes.find((foe) => isPeaceful(world, foe) && isWatching(world, foe, spot, EARSHOT));
+    const witness = victim ?? witnessOf(world, spot);
     if (!witness) continue;
     if (isPeaceful(world, witness)) {
       world.grudge = GRUDGE.WRONG;

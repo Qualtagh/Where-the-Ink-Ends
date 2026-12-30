@@ -70,6 +70,12 @@ export function createStage(app) {
         y: this.y + (point.y - app.screen.height / 2) / this.unit,
       };
     },
+    toScreen(spot) {
+      return {
+        x: app.screen.width / 2 + (spot.x - this.x) * this.unit,
+        y: app.screen.height / 2 + (spot.y - this.y) * this.unit,
+      };
+    },
     drawLight(night, dt) {
       shiftDaylight(night, dt);
       const { width, height } = app.screen;

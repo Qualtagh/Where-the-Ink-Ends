@@ -273,10 +273,15 @@ function stagger(world, actor, foe) {
   foe.vy += Math.sin(angle) * HEAVY.push;
 }
 
+// Another's goods are broken only when they are chosen as the target.
+function isSpared(world, { owned }) {
+  return owned === true && !world.grudge;
+}
+
 function hew(world, actor, angle, { harm, arc }, target, force = 1) {
   const reach = actor.reach + ELBOW_ROOM;
   const prop = isProp(target) ? target : propNear(world, actor.x, actor.y, reach + 0.6, (thing) => (
-    Math.hypot(thing.x - actor.x, thing.y - actor.y) < reach + girthOf(thing) - 0.3 && turnBetween(angle, actor, thing) < arc
+    !isSpared(world, thing) && Math.hypot(thing.x - actor.x, thing.y - actor.y) < reach + girthOf(thing) - 0.3 && turnBetween(angle, actor, thing) < arc
   ));
   if (prop && isStanding(prop)) harmProp(world, prop, harm, powerOf(actor) * force);
 }
