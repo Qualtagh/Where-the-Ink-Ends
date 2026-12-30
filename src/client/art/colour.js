@@ -11,6 +11,7 @@ export const PALETTE = Object.freeze([
 
 export const GRADE = Object.freeze({
   MUTED: Object.freeze({ pull: 0.72, chroma: 0.62, lightMin: 0.14, lightMax: 0.8 }),
+  PALE: Object.freeze({ pull: 0.45, chroma: 0.72, lightMin: 0.3, lightMax: 0.93 }),
   VIVID: Object.freeze({ pull: 0.12, chroma: 0.98, lightMin: 0.2, lightMax: 0.94 }),
 });
 

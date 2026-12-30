@@ -1,4 +1,4 @@
-import { FONT } from '../../shared/constants.js';
+import { FONT } from './fonts.js';
 import { GRADE, gradePixels, hexToRgb, INK } from './colour.js';
 import { enclosedArea, inkBounds } from './silhouette.js';
 
@@ -11,10 +11,10 @@ export async function loadFonts() {
   await Promise.all(Object.values(FONT).map((family) => document.fonts.load(`${DRAW_PX}px "${family}"`, 'A🔥')));
 }
 
-export function bakeColour(character, { grade = GRADE.MUTED, outline = 5 } = {}) {
+export function bakeColour(character, { grade = GRADE.MUTED, outline = 5, rim = INK } = {}) {
   const canvas = drawGlyph(character, FONT.EMOJI, '#000');
   repaint(canvas, (data) => gradePixels(data, grade));
-  return withOutline(trim(canvas), outline);
+  return withOutline(trim(canvas), outline, rim);
 }
 
 export function bakeEngraved(emoji, { line, fill, rim = INK, outline = 4, weight = 400 }) {

@@ -1,0 +1,143 @@
+import { cellCentre, createGrid, fillCells, isSolid } from './grid.js';
+import { hash, noise } from './noise.js';
+
+export const TERRAIN = Object.freeze({
+  GRASS: 'grass', FOREST: 'forest', DIRT: 'dirt', WATER: 'water', PLANK: 'plank', BLIGHT: 'blight',
+});
+
+export const FIELD = Object.freeze({ width: 128, height: 60 });
+export const HOUSE = Object.freeze({ left: 13, top: 19, right: 23, bottom: 26, doorX: 18 });
+export const CAMPFIRE = Object.freeze({ x: 27.5, y: 31 });
+
+const BLIGHT_START = 84;
+const PLANT_SPACING = 1.7;
+const RUIN = Object.freeze([
+  [58, 20], [59, 20], [60, 20], [62, 20], [63, 20], [58, 21], [58, 22], [63, 21], [63, 24], [58, 25], [59, 25], [62, 25], [63, 25],
+]);
+const TURRETS = Object.freeze([{ x: 34, y: 26.5 }, { x: 34, y: 34.5 }]);
+const NESTS = Object.freeze([
+  { x: 91, y: 22, brood: 40, pace: 0.35 },
+  { x: 97, y: 43, brood: 90, pace: 0.2 },
+  { x: 113, y: 29, brood: 500, pace: 0.03 },
+]);
+const FURNITURE = Object.freeze([
+  ['bed', 15.5, 22.4], ['books', 17.4, 21.4], ['table', 20.4, 23.2], ['candle', 20.4, 22.55],
+  ['chair', 21.8, 23.8], ['barrel', 22.2, 21.5], ['crate', 15, 25.2], ['vase', 19.1, 21.4],
+  ['crate', 24.8, 26.4], ['barrel', 25.7, 26.7], ['stump', 25.6, 31.8], ['stump', 29.3, 32.3],
+  ['tent', 22.6, 33.5], ['sign', 32.2, 28.3], ['lantern', 19.6, 27.6], ['lantern', 36.2, 29],
+  ['lantern', 36.2, 32.6], ['rock', 45.5, 22], ['rock', 46.8, 37], ['lantern', 61, 29], ['crate', 60.6, 22.2],
+  ['vase', 61.9, 21.6], ['grave', 77.4, 27], ['grave', 78.8, 28.2], ['grave', 80.1, 26.6], ['sign', 74.5, 28.6], ['rock', 88, 34],
+]);
+const CLEARINGS = Object.freeze([
+  { x: 18, y: 23, radius: 8.5 }, { x: 27, y: 31, radius: 8.5 }, { x: 36, y: 30.5, radius: 7 }, { x: 60.5, y: 23, radius: 5 },
+  ...NESTS.map(({ x, y }) => ({ x, y, radius: 5 })),
+]);
+const TRUNK = Object.freeze({
+  pine: 0.3, oak: 0.3, deadTree: 0.3, rock: 0.45, grave: 0.35, stump: 0.25, tent: 0.95, bed: 0.8, table: 0.4,
+  crate: 0.35, barrel: 0.35, sign: 0.2, turret: 0.4,
+});
+
+export function createMap() {
+  const grid = createGrid(FIELD.width, FIELD.height);
+  const walls = wallTiles();
+  const props = placeProps();
+  for (const { x, y } of walls) fillCells(grid, grid.solid, x, y, x + 1, y + 1);
+  for (const { kind, x, y } of [...props, ...TURRETS.map((spot) => ({ kind: 'turret', ...spot }))]) {
+    const reach = TRUNK[kind];
+    if (reach) fillCells(grid, grid.solid, x - reach, y - 0.4, x + reach, y + 0.1);
+  }
+  for (let cell = 0; cell < grid.slow.length; cell += 1) {
+    const { x, y } = cellCentre(grid, cell);
+    if (terrainAt(x, y) === TERRAIN.WATER) grid.slow[cell] = 1;
+  }
+  return { ...FIELD, grid, walls, props, turrets: TURRETS, nests: NESTS, camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 } };
+}
+
+export function openSpotNear(grid, x, y) {
+  for (let ring = 0; ring < 12; ring += 1) {
+    for (let turn = 0; turn < 8; turn += 1) {
+      const spot = { x: x + Math.cos((turn * Math.PI) / 4) * ring * 0.5, y: y + Math.sin((turn * Math.PI) / 4) * ring * 0.5 };
+      if (!isSolid(grid, spot.x, spot.y)) return spot;
+    }
+  }
+  return { x, y };
+}
+
+export function terrainAt(x, y) {
+  if (insideHouse(x, y)) return TERRAIN.PLANK;
+  const stream = Math.abs(x - streamX(y));
+  if (stream < 2.6 && Math.abs(y - pathY(x)) < 1.25) return TERRAIN.PLANK;
+  if (stream < 1.7 + noise(x * 0.8, y * 0.8) * 0.7) return TERRAIN.WATER;
+  if (blightAt(x, y) > 0) return TERRAIN.BLIGHT;
+  if (onPath(x, y)) return TERRAIN.DIRT;
+  return forestAt(x, y) > 0.5 ? TERRAIN.FOREST : TERRAIN.GRASS;
+}
+
+export function blightAt(x, y) {
+  return Math.min(1, (x - BLIGHT_START + (noise(x * 0.35, y * 0.35) - 0.5) * 9) / 7);
+}
+
+export function streamX(y) {
+  return 40.5 + Math.sin((y - 10) * 0.22) * 1.6;
+}
+
+function wallTiles() {
+  const { left, top, right, bottom, doorX } = HOUSE;
+  const tiles = RUIN.map(([x, y]) => ({ x, y, ruined: true }));
+  for (let y = top; y <= bottom; y += 1) {
+    for (let x = left; x <= right; x += 1) {
+      const edge = x === left || x === right || y === top || y === bottom;
+      if (edge && !(x === doorX && y === bottom)) tiles.push({ x, y, ruined: false });
+    }
+  }
+  return tiles;
+}
+
+function placeProps() {
+  const props = FURNITURE.map(([kind, x, y]) => ({ kind, x, y, size: 1 }));
+  for (let row = 0; row < FIELD.height / PLANT_SPACING; row += 1) {
+    for (let column = 0; column < FIELD.width / PLANT_SPACING; column += 1) {
+      const x = (column + hash(column, row)) * PLANT_SPACING;
+      const y = (row + hash(row, column + 50)) * PLANT_SPACING;
+      const plant = plantFor(x, y, hash(column + 9, row + 7));
+      if (plant) props.push({ kind: plant, x, y, size: 0.8 + hash(column, row + 90) * 0.45 });
+    }
+  }
+  return props;
+}
+
+function plantFor(x, y, roll) {
+  const ground = terrainAt(x, y);
+  const inClearing = CLEARINGS.some((spot) => Math.hypot(x - spot.x, y - spot.y) < spot.radius);
+  if (ground === TERRAIN.BLIGHT) return !inClearing && roll < 0.1 ? 'deadTree' : null;
+  if (ground !== TERRAIN.FOREST && ground !== TERRAIN.GRASS) return null;
+  if (inClearing) return !insideHouse(x, y - 1) && !insideHouse(x, y + 0.5) && roll < 0.07 ? 'herb' : null;
+  if (ground === TERRAIN.FOREST) {
+    if (roll < 0.42) return 'pine';
+    if (roll < 0.62) return 'oak';
+    if (roll < 0.7) return 'mushroom';
+    return roll < 0.8 ? 'fern' : null;
+  }
+  if (roll < 0.05) return 'oak';
+  return roll < 0.13 ? 'herb' : null;
+}
+
+function insideHouse(x, y) {
+  return x >= HOUSE.left && x < HOUSE.right + 1 && y >= HOUSE.top && y < HOUSE.bottom + 1;
+}
+
+function forestAt(x, y) {
+  const edge = Math.max(0, 1 - Math.min(x, y, FIELD.height - y) / 9);
+  return edge * 0.55 + noise(x * 0.13 + 5, y * 0.13) * 0.7;
+}
+
+function pathY(x) {
+  return 30.6 + Math.sin(x * 0.18) * 0.9;
+}
+
+function onPath(x, y) {
+  const wobble = (noise(x * 1.3, y * 1.3) - 0.5) * 0.9;
+  if (Math.hypot(x - CAMPFIRE.x, (y - CAMPFIRE.y) * 1.3) < 3.4 + wobble) return true;
+  if (x > HOUSE.doorX && Math.abs(y - pathY(x)) < 1 + wobble) return true;
+  return Math.abs(x - HOUSE.doorX - 0.5) < 0.9 + wobble && y > HOUSE.bottom && y < 31.5;
+}

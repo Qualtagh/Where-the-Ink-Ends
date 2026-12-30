@@ -1,0 +1,146 @@
+import { Container } from 'pixi.js';
+import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
+
+const LOOKS = Object.freeze({
+  hero: { head: 'bearded', clothes: 'coat', weapon: 'bow', height: 1.75, glow: 'leader' },
+  guard: { head: 'youth', clothes: 'vest', hat: 'helmet', weapon: 'sword', height: 1.95 },
+  scribe: { head: 'woman', clothes: 'robe', weapon: 'wand', height: 1.75 },
+  dog: { beast: 'dog', height: 1.15 },
+  cat: { beast: 'cat', height: 0.95 },
+  rat: { beast: 'blightRat', height: 0.75, glow: 'blighted' },
+  spider: { beast: 'blightSpider', height: 0.95, glow: 'blighted' },
+  scorpion: { beast: 'blightScorpion', height: 1.2, glow: 'blighted' },
+  bull: { beast: 'blightBull', height: 1.5, glow: 'blighted' },
+  hollow: { head: 'blightSkull', clothes: 'blightCoat', boots: 'blightBoot', weapon: 'blightSword', height: 1.8, glow: 'blighted' },
+});
+const WEAPON_POINTS = Object.freeze({
+  bow: -Math.PI / 4, wand: -Math.PI / 4, sword: (Math.PI * 3) / 4, blightSword: (Math.PI * 3) / 4,
+});
+const SWUNG = new Set(['sword', 'blightSword']);
+const GLOW = Object.freeze({
+  blighted: { radius: 2, tint: 0xd8d0bc, strength: 0.75 },
+  leader: { radius: 6.5, tint: 0xffcf96, strength: 0.6 },
+});
+const HURT_TINT = 0xe05a44;
+const BAR_WIDTH = 0.9;
+const BAR_HEIGHT = 0.1;
+const BAR_TINT = Object.freeze({ life: 0x93a860, blight: 0xe6dcc6, revival: 0xe0b070 });
+
+export function heightOf(kind) {
+  return LOOKS[kind].height;
+}
+
+export function portraitOf(kind) {
+  return LOOKS[kind].head ?? LOOKS[kind].beast;
+}
+
+export function createFigure(stage, actor) {
+  const looks = LOOKS[actor.kind];
+  const root = new Container();
+  const body = new Container();
+  root.addChild(body);
+  const boots = looks.beast ? addBeast(stage, body, looks) : addPerson(stage, body, looks);
+  const weapon = looks.weapon ? scenerySprite(stage, looks.weapon, 0.95) : null;
+  if (weapon) {
+    centre(weapon);
+    root.addChild(weapon);
+  }
+  const bar = createBar();
+  root.addChild(bar.view);
+  stage.objects.addChild(root);
+  const shadow = castShadow(stage, actor.x, actor.y, looks.height * 0.62);
+  const glow = GLOW[looks.glow];
+  const light = glow ? addLight(stage, actor.x, actor.y, glow.radius, glow.tint, glow.strength) : null;
+  const seed = actor.id * 1.7;
+
+  return {
+    update(time) {
+      const standing = actor.health > 0;
+      const moving = standing && Math.hypot(actor.vx, actor.vy) > 0.4;
+      const stride = moving ? Math.sin(time * 13 + seed) : 0;
+      const lunge = looks.weapon === 'bow' ? 0 : Math.max(0, actor.swing) * 1.6;
+      root.position.set(actor.x + Math.cos(actor.aim) * lunge, actor.y + Math.sin(actor.aim) * lunge);
+      root.zIndex = actor.y;
+      shadow.position.set(actor.x, actor.y);
+      light?.position.set(actor.x, actor.y - looks.height * 0.5);
+      const mirrored = Math.cos(actor.aim) > 0 ? -1 : 1;
+      body.scale.set(mirrored, 1 + (moving || !standing ? 0 : Math.sin(time * 2.4 + seed) * 0.015));
+      body.y = -Math.abs(stride) * 0.09;
+      body.rotation = standing ? stride * 0.05 : Math.PI / 2;
+      body.alpha = standing ? 1 : 0.7;
+      body.tint = actor.hurt > 0 ? HURT_TINT : 0xffffff;
+      boots.forEach((boot, i) => { boot.y = -Math.max(0, i === 0 ? stride : -stride) * 0.16; });
+      if (weapon) {
+        weapon.visible = standing;
+        poseWeapon(weapon, looks.weapon, actor);
+      }
+      bar.show(-looks.height - 0.12, standing ? actor.health / actor.maxHealth : actor.revival, barTint(looks, standing));
+    },
+    remove() {
+      root.destroy({ children: true });
+      shadow.destroy();
+      light?.destroy();
+    },
+  };
+}
+
+export function createBar() {
+  const view = new Container();
+  const back = glyphSprite('block', BAR_HEIGHT, { anchorX: 0, tint: 0x15110e, alpha: 0.7 });
+  const fill = glyphSprite('block', BAR_HEIGHT, { anchorX: 0 });
+  back.setSize(BAR_WIDTH + 0.08, BAR_HEIGHT + 0.08);
+  back.position.set(-BAR_WIDTH / 2 - 0.04, 0.04);
+  fill.x = -BAR_WIDTH / 2;
+  view.addChild(back, fill);
+  return {
+    view,
+    show(y, share, tint) {
+      view.visible = share > 0 && share < 1;
+      if (!view.visible) return;
+      view.y = y;
+      fill.tint = tint;
+      fill.setSize(BAR_WIDTH * share, BAR_HEIGHT);
+    },
+  };
+}
+
+export function centre(view) {
+  for (const sprite of view.children.length > 0 ? view.children : [view]) sprite.anchor.set(0.5);
+}
+
+function barTint(looks, standing) {
+  if (!standing) return BAR_TINT.revival;
+  return looks.glow === 'blighted' ? BAR_TINT.blight : BAR_TINT.life;
+}
+
+function poseWeapon(weapon, name, actor) {
+  const raised = actor.swing > 0 ? 1.3 - actor.swing * 14 : -0.7;
+  const swing = SWUNG.has(name) ? raised * (Math.cos(actor.aim) < 0 ? -1 : 1) : 0;
+  const angle = actor.aim + swing;
+  weapon.rotation = angle - WEAPON_POINTS[name];
+  weapon.position.set(Math.cos(angle) * 0.66, -0.5 + Math.sin(angle) * 0.4);
+}
+
+function addPerson(stage, body, { head, clothes, hat, boots: footwear = 'boot' }) {
+  const boots = [-0.17, 0.17].map((x) => {
+    const boot = scenerySprite(stage, footwear, 0.42);
+    boot.x = x;
+    return boot;
+  });
+  const torso = scenerySprite(stage, clothes, 0.88);
+  torso.y = -0.22;
+  const face = scenerySprite(stage, head, 0.78);
+  face.y = -0.92;
+  body.addChild(...boots, torso, face);
+  if (hat) {
+    const cover = scenerySprite(stage, hat, 0.62);
+    cover.y = -1.31;
+    body.addChild(cover);
+  }
+  return boots;
+}
+
+function addBeast(stage, body, { beast, height }) {
+  body.addChild(scenerySprite(stage, beast, height));
+  return [];
+}

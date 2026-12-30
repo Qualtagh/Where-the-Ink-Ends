@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SERVER_PORT } from './src/shared/constants.js';
-import { SITE_LAYOUT, resolveInside, resolveSiteFile } from './tools/site.js';
+import { SITE_LAYOUT, resolveSiteFile } from './tools/site.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const HOST = '127.0.0.1';
@@ -78,23 +78,5 @@ function resolveRequest(url) {
   }
   if (pathname.includes('\0')) return null;
 
-  if (pathname.startsWith('/node_modules/pixi.js/')) {
-    return resolveInside(
-      path.join(ROOT, 'node_modules', 'pixi.js'),
-      pathname.slice('/node_modules/pixi.js/'.length),
-    );
-  }
-  if (pathname.startsWith('/node_modules/pathfinding/src/')) {
-    return resolveInside(
-      path.join(ROOT, 'node_modules', 'pathfinding', 'src'),
-      pathname.slice('/node_modules/pathfinding/src/'.length),
-    );
-  }
-  if (pathname === '/node_modules/heap/index.js') {
-    return resolveInside(path.join(ROOT, 'node_modules', 'heap'), 'index.js');
-  }
-  if (pathname === '/node_modules/heap/lib/heap.js') {
-    return resolveInside(path.join(ROOT, 'node_modules', 'heap', 'lib'), 'heap.js');
-  }
   return resolveSiteFile(ROOT, SITE_LAYOUT, pathname === '/' ? 'index.html' : pathname.slice(1));
 }

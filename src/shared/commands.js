@@ -1,8 +1,14 @@
 export const COMMAND = Object.freeze({
-  MOVE_HERO: 'moveHero',
-  AIM: 'aim',
-  FIRE: 'fire',
-  DEFEND: 'defend',
+  STEER: 'steer',
   SELECT: 'select',
-  ORDER: 'order',
+  GO: 'go',
+  STRIKE: 'strike',
+  FOLLOW: 'follow',
+  TOGGLE_SLOW: 'toggleSlow',
+});
+
+export const ORDER = Object.freeze({ FOLLOW: 'follow', HOLD: 'hold', STRIKE: 'strike' });
+
+export const EVENT = Object.freeze({
+  ARROW: 'arrow', FIREBALL: 'fireball', BURST: 'burst', SWING: 'swing', FELL: 'fell', NEST_WOKE: 'nestWoke', NEST_FELL: 'nestFell',
 });
