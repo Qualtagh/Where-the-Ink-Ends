@@ -241,3 +241,17 @@ test('sleeping in a bed turns day into night and back', () => {
   run(world, 0.5, [sleep]);
   assert.equal(world.night, false);
 });
+
+test('a person says something new each time and gives a gift only once', () => {
+  const world = createWorld(openMap({ folk: [{ kind: 'elder', x: 6, y: 10 }] }));
+  const [elder] = world.folk;
+  const talk = () => run(world, 2, [{ type: COMMAND.USE, targetId: elder.id }]).filter(({ type }) => type === EVENT.SPOKE).map(({ line }) => line);
+  const first = talk();
+  const herbs = world.bag.herb;
+  const second = talk();
+  assert.equal(first.length, 1);
+  assert.equal(second.length, 1);
+  assert.notEqual(first[0], second[0]);
+  assert.ok(herbs > 0);
+  assert.equal(world.bag.herb, herbs);
+});

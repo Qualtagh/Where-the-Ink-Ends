@@ -59,7 +59,8 @@ The world is a written manuscript, so things are what they are written as. A bli
 - A secret door is told apart from the cliff by slightly different marks. It opens when the right candles burn. The picture of the right candles hangs in the outpost, so one place helps with the other. A pickaxe is a slower way in.
 - Everything is made of a material, which decides what cuts, burns, breaks or explodes it.
 - Winning a fight brings something that changes the next one.
-- People speak in small pictures, not sentences.
+- People speak in words: one or two short, plain sentences at a time. Early on they talk about what the player can see or do nearby, without in-world names or concepts. Longer texts and textual quests are for players who go looking for them.
+- Animals, signs, books and graves show small pictures.
 - Skills are a classic tree, visible in full from the start. Levels give points, which the player spends whenever they like; nothing pops up. Some branches open through discoveries in the world.
 - A new player can start playing at once: no long introduction, no required tutorial, no long conversations.
 

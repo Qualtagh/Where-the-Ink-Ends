@@ -7,7 +7,15 @@ const DOOR_KEEPS_CLEAR = 0.8;
 
 export const FOLK = Object.freeze({
   elder: {
-    words: [['nest', 'to', 'crossbow'], ['blightRat', 'to', 'cat'], ['blightSkull', 'to', 'sword'], ['nest', 'nest', 'to', 'trident'], ['fire', 'to', 'pine'], ['pickaxe', 'to', 'brick'], ['herb', 'to', 'heart']],
+    lines: [
+      'Eat herbs when you\'re hurt. They help.',
+      'Rats pour out of a hole in the east. It hides a fine bow.',
+      'Nobody hunts rats like a cat.',
+      'Arrows slip between the bones of a skeleton. Take a sword.',
+      'The second hole is worse. But it hides a trident.',
+      'Careful with fire. Trees burn.',
+      'A pickaxe goes right through brick.',
+    ],
     gift: { herb: 4, milk: 1, strawHat: 1 },
   },
   cow: { gives: 'milk' },
@@ -35,7 +43,7 @@ const useProp = {
     world.events.push({ type: EVENT.PROP_CHANGED, prop });
   },
   [USE.READ](world, prop) {
-    say(world, prop, prop.words);
+    showPictures(world, prop, prop.words);
   },
   [USE.REST](world) {
     restoreParty(world);
@@ -73,20 +81,20 @@ function restoreParty(world) {
   for (const member of world.party) mend(world, member, member.maxHealth);
 }
 
-function say(world, source, words) {
-  world.events.push({ type: EVENT.SPOKE, source, words });
+function showPictures(world, source, words) {
+  world.events.push({ type: EVENT.PICTURES_SHOWN, source, words });
 }
 
 function talk(world, person) {
-  const { words, gift } = FOLK[person.kind];
-  say(world, person, words[person.told % words.length]);
+  const { lines, gift } = FOLK[person.kind];
+  world.events.push({ type: EVENT.SPOKE, source: person, line: lines[person.told % lines.length] });
   if (person.told === 0) scatter(world, person.x, person.y + 0.7, gift);
   person.told += 1;
 }
 
 function milk(world, cow) {
   if (world.time < cow.fullAt) {
-    say(world, cow, ['herb', 'wait']);
+    showPictures(world, cow, ['herb', 'wait']);
     return;
   }
   cow.fullAt = world.time + FULL_UDDER_SECONDS;
