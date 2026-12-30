@@ -30,7 +30,7 @@ Everything the player can see should be usable or destructible in a way that fit
 | Campfire | keeps blighted creatures away | cook; light arrows and torches; feed with wood |
 | Turret | shoots by itself | build, move, repair, upgrade |
 | Bridge, water | water slows walking | burn or build bridges; fish; fill a bucket; put out fires |
-| Sentry | sneak past it; fell it with one blow from behind; it calls the others | distract it with a noise |
+| Sentry | sneak past it; fell it with one blow from behind; it calls the others and raises a shield | distract it with a noise |
 | Nest | shoot it or beat its brood; leaves a reward | throw something in; seal it early |
 | Old woman | talks, gives herbs once | trade; errands |
 | Cow | gives milk every 45 seconds | feed, lead, ride |

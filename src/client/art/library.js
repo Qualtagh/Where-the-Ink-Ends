@@ -122,6 +122,7 @@ const RECIPES = Object.freeze({
   blightScorpion: engraved('🦂', BLIGHTED),
   blightSkull: engraved('💀', BLIGHTED),
   blightCoat: engraved('🧥', BLIGHTED),
+  blightShield: engraved('🛡️', { line: BLIGHTED.fill, fill: BLIGHTED.line }),
   blightBoot: engraved('👢', BLIGHTED),
   blightSword: engraved('🗡️', { ...BLIGHTED, onlyBody: true }),
   block: () => bakeText('■', { family: FONT.SYMBOLS }),

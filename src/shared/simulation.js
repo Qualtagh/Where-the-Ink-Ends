@@ -15,7 +15,7 @@ import { settle } from './places.js';
 import { burn, setUpProps } from './props.js';
 import { apply, assign } from './supplies.js';
 import { isUsable } from './uses.js';
-import { hide } from './watch.js';
+import { hide, witnessFall } from './watch.js';
 
 export const SLOW_PACE = 0.2;
 export const SLOW_SECONDS = 6;
@@ -168,7 +168,10 @@ function advance(world, dt) {
   burn(world, dt, (...harmed) => scorch(world, ...harmed));
   gatherDrops(world, standing, dt);
   for (const member of party) rest(world, member, dt);
-  for (const foe of world.foes) if (!isStanding(foe)) dropHerb(world, foe);
+  for (const foe of world.foes.filter((each) => !isStanding(each))) {
+    dropHerb(world, foe);
+    if (foe.post) witnessFall(world, foe);
+  }
   world.foes = world.foes.filter((foe) => isStanding(foe) && !foe.gone);
 
   const wereBeaten = world.sinceDefeat > 0;
