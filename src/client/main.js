@@ -1,5 +1,5 @@
 import { Application } from 'pixi.js';
-import { SLOW_PACE, step } from '../shared/simulation.js';
+import { step } from '../shared/simulation.js';
 import { loadFonts } from './art/bake.js';
 import { INK } from './art/colour.js';
 import { createControls } from './controls.js';
@@ -59,7 +59,7 @@ app.ticker.add((ticker) => {
     return;
   }
   step(world, seconds, controls.read());
-  view.update(seconds * (world.slowLeft > 0 ? SLOW_PACE : 1), controls.pointed(), controls.revealing(), controls.planned());
+  view.update(seconds, controls.pointed(), controls.revealing(), controls.planned());
   stage.follow(world.hero, seconds);
   stage.drawLight(world.night, seconds);
   panel.update();

@@ -15,7 +15,7 @@ import { QUICK_SLOTS } from './items.js';
 import { BODY_RADIUS } from './kinds.js';
 import { passNight, SKY, turnSky } from './night.js';
 import { createMap, openSpotNear } from './map.js';
-import { commandCompanion, commandHero, postAt, rest, tendFallen } from './party.js';
+import { commandCompanion, commandHero, findCamp, postAt, rest, tendFallen } from './party.js';
 import { knows, learn, learnFromFall } from './skills.js';
 import { settle } from './places.js';
 import { burn, setUpProps } from './props.js';
@@ -24,11 +24,9 @@ import { endSecondAction } from './second-action.js';
 import { advanceTide, openTide } from './tide.js';
 import { apply, assign } from './supplies.js';
 import { isBeside, isMeant, thinkBetter } from './theft.js';
-import { isUsable } from './uses.js';
+import { greet, isUsable } from './uses.js';
 import { hide, postSentry, witnessFall } from './watch.js';
 
-export const SLOW_PACE = 0.2;
-export const SLOW_SECONDS = 6;
 const FIRST_HEARTH_ID = 5e6;
 const LONGEST_STEP = 1 / 30;
 const FLOW_SECONDS = 0.25;
@@ -45,7 +43,7 @@ export function createWorld(map = createMap()) {
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, second: false, autoAttack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
     hearths: map.fires.map(({ x, y }, i) => ({ kind: 'campfire', x, y, id: FIRST_HEARTH_ID + i, health: 1 })),
-    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], coveted: null, sold: [], quests: {}, tideOwed: 0, raids: 0, untilRaid: 0, isBeaconLost: false, insight: 0, learned: [], opened: [],
+    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], coveted: null, sold: [], quests: {}, tideOwed: 0, raids: 0, untilRaid: 0, isBeaconLost: false, campFound: false, insight: 0, learned: [], opened: [],
   };
   setUpProps(world, map.props);
   world.party = map.party.map(createMember);
@@ -61,8 +59,7 @@ export function createWorld(map = createMap()) {
 export function step(world, seconds, commands = []) {
   world.events = [];
   for (const command of commands) obey(world, command);
-  world.slowLeft = Math.max(0, world.slowLeft - seconds);
-  let left = seconds * (world.slowLeft > 0 ? SLOW_PACE : 1);
+  let left = seconds;
   while (left > 0) {
     const dt = Math.min(LONGEST_STEP, left);
     advance(world, dt);
@@ -120,9 +117,6 @@ function obey(world, command) {
       break;
     case COMMAND.LEARN:
       learn(world, command.skill);
-      break;
-    case COMMAND.TOGGLE_SLOW:
-      world.slowLeft = world.slowLeft > 0 ? 0 : SLOW_SECONDS;
       break;
     case COMMAND.TOGGLE_SNEAK:
       world.sneaking = !world.sneaking;
@@ -200,7 +194,9 @@ function advance(world, dt) {
   advanceShots(world, dt);
   burn(world, dt, (...harmed) => scorch(world, ...harmed));
   gatherDrops(world, standing, dt);
-  meetStrangers(world, dt);
+  meetStrangers(world);
+  greet(world);
+  findCamp(world);
   if (map.isErased) {
     advanceFront(world, dt);
     advanceTide(world, dt);

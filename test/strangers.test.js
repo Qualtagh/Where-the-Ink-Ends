@@ -13,22 +13,23 @@ const meeting = (kind, x, map = {}) => createWorld(openMap({ party: [HERO], stra
 const kindsIn = (world) => world.party.map(({ kind }) => kind);
 const useStranger = (world) => run(world, 2, [{ type: COMMAND.USE, targetId: world.strangers[0].id }]);
 
-test('a dog joins whoever stands quietly beside it, but not one who runs past', () => {
-  const world = meeting('dog', 9);
-  run(world, 2, [steer({ moveX: 1 })]);
-  assert.deepEqual(kindsIn(world), ['hero']);
-  Object.assign(world.hero, { x: 8, y: 10 });
-  run(world, 6, [steer({})]);
-  assert.deepEqual(kindsIn(world), ['hero', 'dog']);
-  assert.equal(world.strangers.length, 0);
-});
-
-test('a dog joins at once for food and eats it', () => {
+test('a dog wants a bone, joins only for that and eats it', () => {
   const world = meeting('dog', 7);
   world.bag.herb = 1;
+  const events = useStranger(world);
+  assert.ok(events.some(({ type, words }) => type === EVENT.PICTURES_SHOWN && words.includes('bone')));
+  assert.deepEqual(kindsIn(world), ['hero']);
+  world.bag.bone = 1;
   useStranger(world);
   assert.deepEqual(kindsIn(world), ['hero', 'dog']);
-  assert.equal(world.bag.herb, undefined);
+  assert.equal(world.bag.bone, undefined);
+});
+
+test('one of the first rats leaves a bone', () => {
+  const world = createWorld(createMap());
+  for (const foe of world.foes) if (foe.kind === 'rat') foe.health = 0;
+  run(world, 0.02);
+  assert.equal(world.drops.filter(({ item }) => item === 'bone').length, 1);
 });
 
 test('a cat shows that it wants milk and joins only for that', () => {
@@ -67,7 +68,8 @@ test('someone in a chamber is met only after it is found', () => {
 test('those not yet met and those who joined are the same after reopening', () => {
   const map = { party: [HERO], strangers: [{ kind: 'dog', x: 7, y: 10 }, { kind: 'cat', x: 20, y: 10 }] };
   const world = createWorld(openMap(map));
-  run(world, 6);
+  world.bag.bone = 1;
+  useStranger(world);
   const reopened = readSave(writeSave(world), openMap(map));
   assert.deepEqual(kindsIn(reopened), ['hero', 'dog']);
   assert.deepEqual(reopened.strangers.map(({ kind, x }) => [kind, x]), [['cat', 20]]);
@@ -87,4 +89,10 @@ test('whoever has empty hands takes up the first weapon found', () => {
   run(world, 3, [{ type: COMMAND.USE, targetId: [...world.props.keys()][0] }]);
   assert.equal(world.hero.weapon, 'axe');
   assert.deepEqual(world.bag, {});
+});
+
+test('the old woman speaks first, once, when someone comes to the camp', () => {
+  const world = createWorld(openMap({ party: [HERO], folk: [{ kind: 'elder', x: 9, y: 10, greets: 6 }] }));
+  const spoken = run(world, 3).filter(({ type }) => type === EVENT.SPOKE);
+  assert.equal(spoken.length, 1);
 });

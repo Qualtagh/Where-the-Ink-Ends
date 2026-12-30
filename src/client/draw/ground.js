@@ -22,12 +22,16 @@ const TEXT = Object.freeze({
     marks: '.:·.,:°.', weight: 0.85,
     night: { ink: [164, 136, 98], tone: [80, 64, 47] }, day: { ink: [176, 146, 110], tone: [226, 206, 174] },
   },
+  [TERRAIN.FARM]: {
+    marks: '~', weight: 1, isEven: true,
+    night: { ink: [128, 102, 70], tone: [56, 44, 32] }, day: { ink: [158, 124, 86], tone: [212, 186, 146] },
+  },
   [TERRAIN.WATER]: {
     marks: '~≈~-~', weight: 0.9,
     night: { ink: [108, 152, 170], tone: [34, 58, 71] }, day: { ink: [120, 152, 158], tone: [176, 199, 199] },
   },
   [TERRAIN.PLANK]: {
-    marks: '=', weight: 1,
+    marks: '=', weight: 1, isEven: true,
     night: { ink: [132, 96, 63], tone: [72, 52, 37] }, day: { ink: [160, 124, 90], tone: [208, 178, 142] },
   },
   [TERRAIN.CAVE]: {
@@ -108,12 +112,11 @@ function paintTones(ctx, cells, unit, time) {
 function paintMarks(ctx, cells, unit, time) {
   prepare(ctx, 0.5 * unit, FONT.SANS);
   for (const cell of cells) {
-    const { marks, weight, [time]: { ink } } = TEXT[cell.terrain];
+    const { marks, weight, isEven, [time]: { ink } } = TEXT[cell.terrain];
     if (cell.chance > weight * (1 - cell.faded * 0.85)) continue;
     const mark = marks[Math.floor(cell.chance * 997) % marks.length];
-    const planks = cell.terrain === TERRAIN.PLANK;
-    const driftX = planks ? 0 : cell.driftX;
-    const driftY = planks ? 0 : cell.driftY;
+    const driftX = isEven ? 0 : cell.driftX;
+    const driftY = isEven ? 0 : cell.driftY;
     ctx.globalAlpha = 0.8 - cell.faded * 0.45;
     ctx.fillStyle = shaded(ink, cell.shade, time);
     ctx.fillText(mark, (cell.x + driftX) * unit, (cell.y + driftY) * unit);

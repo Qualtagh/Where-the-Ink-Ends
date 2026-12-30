@@ -43,7 +43,6 @@ export function createControls(canvas, stage, world, storage) {
     storage.setItem(AUTO_ATTACK_KEY, JSON.stringify(autoAttack));
   };
   const press = {
-    Space: () => send({ type: COMMAND.TOGGLE_SLOW }),
     KeyC: () => send({ type: COMMAND.TOGGLE_SNEAK }),
     KeyF: toggleWaiting,
     KeyR: toggleAutoAttack,
@@ -215,5 +214,6 @@ function neighbourWeapon(world, direction) {
   const { hero, bag } = world;
   const owned = Object.keys(ITEMS).filter((item) => isWeapon(item) && (item === hero.weapon || bag[item] > 0));
   if (owned.length === 0) return hero.weapon;
+  if (!owned.includes(hero.weapon)) return owned.at(direction > 0 ? 0 : -1);
   return owned[(owned.indexOf(hero.weapon) + direction + owned.length) % owned.length];
 }

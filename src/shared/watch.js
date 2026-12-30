@@ -28,11 +28,11 @@ const LURED_SECONDS = 9;
 const AT_NOISE = 1.2;
 const FIRST_ID = 4e6;
 
-export function postSentry(world, { kind, route, facing = 0, watch = WATCH.reach, shout = SHOUT_REACH }) {
+export function postSentry(world, { kind, route, facing = 0, watch = WATCH.reach, shout = SHOUT_REACH, holds }) {
   const [[x, y]] = route;
   const { health } = FOES[kind];
   world.foes.push({
-    ...FOES[kind], kind, x, y, id: FIRST_ID + world.nextSentryId, maxHealth: health, patience: ALERT_SECONDS, interest: 0, awake: false, notice: 0,
+    ...FOES[kind], kind, x, y, id: FIRST_ID + world.nextSentryId, maxHealth: health, patience: ALERT_SECONDS, interest: 0, awake: false, notice: 0, holds,
     provoked: false, post: { route, facing, watch, shout, leg: 0, looked: 0 }, vx: 0, vy: 0, aim: facing, cooldown: 0, swing: 0, hurt: 0,
   });
   world.nextSentryId += 1;

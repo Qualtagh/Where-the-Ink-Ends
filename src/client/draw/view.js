@@ -62,6 +62,7 @@ export function createView(stage, world) {
     [EVENT.JOINED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),
     [EVENT.PICKED]: ({ item, x, y }) => effects.rise(item, x, y),
     [EVENT.HEALED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),
+    [EVENT.LOCK_STIRRED]: ({ door }) => scenery.tremble(door),
     [EVENT.SPOKE]: ({ source, line }) => effects.speak(source, line),
     [EVENT.PICTURES_SHOWN]: ({ source, words }) => effects.showPictures(source, words),
     [EVENT.BLOCKED]: ({ target }) => effects.weakSpot(target.x + Math.cos(target.aim) * 0.6, target.y + Math.sin(target.aim) * 0.4),

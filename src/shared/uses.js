@@ -1,3 +1,4 @@
+import { isStanding } from './combat.js';
 import { EVENT } from './commands.js';
 import { collect, scatter } from './drops.js';
 import { openOffers } from './exchange.js';
@@ -6,7 +7,7 @@ import { turnSky } from './night.js';
 import { PROP_KINDS, removeProp, setSolid, USE } from './props.js';
 import { openBranch } from './skills.js';
 import { talkOfBrother } from './quests.js';
-import { approach, STRANGERS } from './strangers.js';
+import { approach, callThroughWall, STRANGERS } from './strangers.js';
 import { isTaking } from './theft.js';
 
 const FULL_UDDER_SECONDS = 45;
@@ -15,6 +16,7 @@ const DOOR_KEEPS_CLEAR = 0.8;
 export const FOLK = Object.freeze({
   elder: {
     lines: [
+      'My son\'s house stands empty. Sleep there, and take what you need.',
       'Eat herbs when you\'re hurt. They help.',
       'Soldiers of bone took a young man to the ruin in the south.',
       'Give the cat some milk. It will follow you anywhere.',
@@ -104,8 +106,15 @@ const useProp = {
 
 function tryLock(world, lock) {
   const parts = [...world.props.values()].filter((prop) => prop.lock === lock);
-  if (parts.some(({ wanted, lit }) => wanted !== undefined && wanted !== lit)) return;
-  for (const prop of parts) if (prop.wanted === undefined) removeProp(world, prop, null);
+  const doors = parts.filter(({ wanted }) => wanted === undefined);
+  const isSolved = parts.every(({ wanted, lit }) => wanted === undefined || wanted === lit);
+  for (const door of doors) {
+    if (isSolved) removeProp(world, door, null);
+    else {
+      world.events.push({ type: EVENT.LOCK_STIRRED, door });
+      callThroughWall(world, door);
+    }
+  }
 }
 
 export function mend(world, member, amount) {
@@ -120,6 +129,14 @@ function restoreParty(world) {
 
 function showPictures(world, source, words) {
   world.events.push({ type: EVENT.PICTURES_SHOWN, source, words });
+}
+
+// The first word is hers, so that nobody has to wonder whose house it is.
+export function greet(world) {
+  for (const person of world.folk) {
+    if (!person.greets || person.told > 0 || !isStanding(world.hero)) continue;
+    if (Math.hypot(world.hero.x - person.x, world.hero.y - person.y) < person.greets) talk(world, person);
+  }
 }
 
 function consult(world, elder) {

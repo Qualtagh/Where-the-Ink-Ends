@@ -40,6 +40,23 @@ test('the hero can walk the whole road to the crossing, and the blank stops at t
   assert.ok(!isBlank(world.map.grid, roadX(57), 57));
 });
 
+test('whoever falls before finding the camp wakes on the road, and afterwards at the camp', () => {
+  const world = createWorld(createMap());
+  const fallAndWake = (x, y) => {
+    Object.assign(world.hero, { x, y });
+    run(world, 0.1);
+    world.hero.health = 0;
+    run(world, 4);
+    return world.hero;
+  };
+  world.front = FRONT.end;
+  const early = fallAndWake(50, 50);
+  assert.ok(early.y > 52 && early.y < FRONT.end && !isSolid(world.map.grid, early.x, early.y));
+  const { camp } = world.map;
+  const late = fallAndWake(camp.x, camp.y);
+  assert.ok(Math.hypot(late.x - camp.x, late.y - camp.y) < 5);
+});
+
 test('what was erased is still gone after reopening', () => {
   const world = createWorld(createMap());
   const { x, y } = world.hero;

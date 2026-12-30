@@ -325,7 +325,7 @@ button {
 .actions {
   flex-wrap: wrap;
   gap: 1px 8px;
-  width: 250px;
+  width: 206px;
 }
 
 .actions::before,
@@ -893,7 +893,7 @@ button {
   font: 700 30px/36px "Noto Emoji";
 }
 
-@media (max-width: 1216px) {
+@media (max-width: 1172px) {
   .spine {
     display: grid;
     grid-template-columns: auto 22px auto;
