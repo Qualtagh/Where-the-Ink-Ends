@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SERVER_PORT } from './src/shared/constants.js';
+import { SITE_LAYOUT, resolveInside, resolveSiteFile } from './tools/site.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const HOST = '127.0.0.1';
@@ -77,42 +78,23 @@ function resolveRequest(url) {
   }
   if (pathname.includes('\0')) return null;
 
-  if (pathname === '/') {
-    return safeFile(path.join(ROOT, 'public'), 'index.html');
-  }
-  if (pathname.startsWith('/src/')) {
-    return safeFile(path.join(ROOT, 'src'), pathname.slice('/src/'.length));
-  }
-  if (pathname.startsWith('/fonts/')) {
-    return safeFile(path.join(ROOT, 'fonts'), pathname.slice('/fonts/'.length));
-  }
   if (pathname.startsWith('/node_modules/pixi.js/')) {
-    return safeFile(
+    return resolveInside(
       path.join(ROOT, 'node_modules', 'pixi.js'),
       pathname.slice('/node_modules/pixi.js/'.length),
     );
   }
   if (pathname.startsWith('/node_modules/pathfinding/src/')) {
-    return safeFile(
+    return resolveInside(
       path.join(ROOT, 'node_modules', 'pathfinding', 'src'),
       pathname.slice('/node_modules/pathfinding/src/'.length),
     );
   }
   if (pathname === '/node_modules/heap/index.js') {
-    return safeFile(path.join(ROOT, 'node_modules', 'heap'), 'index.js');
+    return resolveInside(path.join(ROOT, 'node_modules', 'heap'), 'index.js');
   }
   if (pathname === '/node_modules/heap/lib/heap.js') {
-    return safeFile(path.join(ROOT, 'node_modules', 'heap', 'lib'), 'heap.js');
+    return resolveInside(path.join(ROOT, 'node_modules', 'heap', 'lib'), 'heap.js');
   }
-  return safeFile(path.join(ROOT, 'public'), pathname.slice(1));
-}
-
-function safeFile(root, relativePath) {
-  const resolvedRoot = path.resolve(root);
-  const resolved = path.resolve(resolvedRoot, relativePath);
-  const prefix = resolvedRoot.endsWith(path.sep) ? resolvedRoot : resolvedRoot + path.sep;
-  if (resolved !== resolvedRoot && !resolved.startsWith(prefix)) {
-    return null;
-  }
-  return resolved;
+  return resolveSiteFile(ROOT, SITE_LAYOUT, pathname === '/' ? 'index.html' : pathname.slice(1));
 }
