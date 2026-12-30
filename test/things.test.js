@@ -106,6 +106,29 @@ test('changing weapons puts the old one into the bag', () => {
   assert.deepEqual(world.bag, { bow: 1 });
 });
 
+test('a weapon put away goes into the bag and leaves bare hands', () => {
+  const world = worldWith({ kind: 'rock' }, 'axe');
+  run(world, 0.1, [{ type: COMMAND.UNEQUIP, slot: 0, place: 'hand' }]);
+  assert.equal(world.hero.weapon, 'fists');
+  assert.deepEqual(world.bag, { bow: 1, axe: 1 });
+});
+
+test('whoever put a weapon away does not take the next one found', () => {
+  const world = createWorld(openMap({ props: [{ kind: 'chest', x: 7, y: 10, holds: { axe: 1 } }] }));
+  aloneWith(world, 'hero');
+  run(world, 3, [{ type: COMMAND.UNEQUIP, slot: 0, place: 'hand' }, { type: COMMAND.USE, targetId: only(world).id }]);
+  assert.equal(world.bag.axe, 1);
+  assert.equal(world.hero.weapon, 'fists');
+});
+
+test('an animal keeps its fangs', () => {
+  const world = createWorld(openMap());
+  const slot = world.party.findIndex(({ kind }) => kind === 'dog');
+  run(world, 0.1, [{ type: COMMAND.UNEQUIP, slot, place: 'hand' }]);
+  assert.equal(world.party[slot].weapon, 'fangs');
+  assert.deepEqual(world.bag, {});
+});
+
 test('an animal cannot take a weapon', () => {
   const world = createWorld(openMap());
   world.bag.axe = 1;

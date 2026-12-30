@@ -8,6 +8,8 @@ export const PLACE = Object.freeze({
   HEAD: 'head', CHARM: 'charm', BODY: 'body', HAND: 'hand', OFFHAND: 'offhand', FEET: 'feet',
 });
 
+export const BARE_HANDS = 'fists';
+
 export const WEAPONS = Object.freeze({
   bow: { attack: ATTACK.ARROW, harm: HARM.PIERCE, reach: 12, pause: 0.3, damage: 2, arrows: 1, pierces: 0 },
   crossbow: { attack: ATTACK.ARROW, harm: HARM.PIERCE, reach: 12, pause: 0.26, damage: 2, arrows: 5, pierces: 1 },
@@ -16,7 +18,7 @@ export const WEAPONS = Object.freeze({
   pickaxe: { attack: ATTACK.SLASH, harm: HARM.CRUSH, reach: 1.5, pause: 0.7, damage: 5, arc: 0.7 },
   trident: { attack: ATTACK.SLASH, harm: HARM.THRUST, reach: 2.7, pause: 0.38, damage: 9, arc: 1.4 },
   wand: { attack: ATTACK.FIREBALL, harm: HARM.FIRE, reach: 9.5, pause: 1.4, damage: 4 },
-  fists: { attack: ATTACK.SCRATCH, harm: HARM.CRUSH, reach: 1.2, pause: 0.45, damage: 1.5 },
+  [BARE_HANDS]: { attack: ATTACK.SCRATCH, harm: HARM.CRUSH, reach: 1.2, pause: 0.45, damage: 1.5 },
   fangs: { attack: ATTACK.BITE, harm: HARM.BITE, reach: 1.4, pause: 0.45, damage: 4 },
   claws: { attack: ATTACK.SCRATCH, harm: HARM.CLAW, reach: 1.4, pause: 0.25, damage: 2.5 },
 });

@@ -1,4 +1,4 @@
-import { isGear, isWeapon, ITEMS, PLACE, put, take, WEAPONS } from './items.js';
+import { BARE_HANDS, isGear, isWeapon, ITEMS, PLACE, put, take, WEAPONS } from './items.js';
 
 export function arm(member, weapon) {
   const { reach, pause, damage } = WEAPONS[weapon];
@@ -37,14 +37,33 @@ export function equip(world, member, item) {
   if (ITEMS[replaced]) put(world.bag, replaced);
   const { weapon, gear } = outfitWith(member, item);
   arm(member, weapon);
+  if (place === PLACE.HAND) member.prefersBareHands = false;
   wearGear(member, gear);
 }
 
+export function outfitWithout({ weapon, gear }, item) {
+  return {
+    weapon: weapon === item ? BARE_HANDS : weapon,
+    gear: Object.fromEntries(Object.entries(gear).filter(([, worn]) => worn !== item)),
+  };
+}
+
 export function unequip(world, member, place) {
+  if (place === PLACE.HAND) {
+    putWeaponAway(world, member);
+    return;
+  }
   const { [place]: removed, ...rest } = member.gear;
   if (!removed) return;
   put(world.bag, removed);
   wearGear(member, rest);
+}
+
+function putWeaponAway(world, member) {
+  if (!ITEMS[member.weapon]) return;
+  put(world.bag, member.weapon);
+  arm(member, BARE_HANDS);
+  member.prefersBareHands = true;
 }
 
 function qualitiesOf({ training = {} }, gear) {
@@ -53,6 +72,6 @@ function qualitiesOf({ training = {} }, gear) {
 }
 
 export function handToUnarmed(world, item) {
-  const unarmed = world.party.find((member) => canWear(member, item) && !isWeapon(member.weapon));
+  const unarmed = world.party.find((member) => canWear(member, item) && !isWeapon(member.weapon) && !member.prefersBareHands);
   if (unarmed) equip(world, unarmed, item);
 }

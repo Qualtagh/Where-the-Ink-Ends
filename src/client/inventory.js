@@ -31,7 +31,7 @@ export function createInventory(world, controls, hotbar, drag, tooltip, toSkills
   };
 
   const doll = createDoll(world, tooltip, (place) => {
-    if (place !== PLACE.HAND && world.hero.gear[place]) controls.send({ type: COMMAND.UNEQUIP, slot: controls.heroSlot(), place });
+    if (itemAt(world.hero, place)) controls.send({ type: COMMAND.UNEQUIP, slot: controls.heroSlot(), place });
   });
   const stats = createStats(tooltip);
   const rows = Math.max(FEWEST_ROWS, Math.ceil(Object.keys(ITEMS).length / COLUMNS));
