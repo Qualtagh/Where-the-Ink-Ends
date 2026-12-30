@@ -144,7 +144,7 @@ test('the party can walk from the camp to every nest', () => {
     const [, guard] = world.party;
     Object.assign(guard, { x: world.hero.x, y: world.hero.y, health: 1e6, maxHealth: 1e6, damage: 0 });
     guard.speed = 20;
-    guard.order = { type: ORDER.STAY, x: nest.x, y: nest.y, heroWasAway: false, heroWasNear: false };
+    guard.order = { type: ORDER.STAY, x: nest.x, y: nest.y, heroWasAway: false };
     run(world, 12);
     assert.ok(distance(guard, nest) < 4, `stopped at ${guard.x.toFixed(1)}, ${guard.y.toFixed(1)}`);
   }
@@ -203,6 +203,7 @@ test('the picture in the ruin and the chest of the storehouse can be reached fro
     }
     const chest = thingsIn(plan, 'chest').find((each) => each.holds[holds]);
     useThing(chest, 8);
+    if (chest.owned) useThing(chest, 2);
     assert.equal(chest.opened, true, `${holds}: stopped at ${world.hero.x.toFixed(1)}, ${world.hero.y.toFixed(1)}`);
   }
 });

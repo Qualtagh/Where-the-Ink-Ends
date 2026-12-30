@@ -2,6 +2,7 @@ import { EVENT, ORDER } from '../../shared/commands.js';
 import { SLAM, slamSpot } from '../../shared/horde.js';
 import { isGear, ITEMS } from '../../shared/items.js';
 import { createBlank } from './blank.js';
+import { createCovetedMark } from './coveted.js';
 import { createEffects } from './effects.js';
 import { centre, createBar, createFigure, heightOf } from './figures.js';
 import { createHighlights } from './highlights.js';
@@ -24,6 +25,7 @@ export function createView(stage, world) {
   const members = new Map();
   const heroMark = createHeroMark(stage);
   const goalMark = createGoalMark(stage);
+  const covetedMark = createCovetedMark(stage);
   const folk = world.folk.map((person) => createFigure(stage, person));
   const foes = new Map();
   const watches = new Map();
@@ -85,6 +87,7 @@ export function createView(stage, world) {
       highlight(dt, time, pointed, revealing);
       heroMark(world.hero);
       goalMark(world.hero, time);
+      covetedMark(world, time);
       for (const figure of foes.values()) figure.update(time);
       sync(members, [...world.party, ...world.strangers.filter((stranger) => !stranger.unseen && isShown(stranger))], (member) => createFigure(stage, member));
       for (const [member, figure] of members) figure.update(time, world.sneaking && world.party.includes(member));

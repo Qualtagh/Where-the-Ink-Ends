@@ -20,7 +20,6 @@ import { recover } from './wounds.js';
 
 const POST_REACH = 7;
 const REJOIN_REACH = 2.4;
-const LEASH = 18;
 const PROGRESS = 0.6;
 const STALLED_SECONDS = 1.5;
 const SECOND_SIGHT = 5;
@@ -231,15 +230,14 @@ function isJourneyOver(member, dt) {
 }
 
 export function postAt({ x, y }) {
-  return { type: ORDER.STAY, x, y, heroWasAway: false, heroWasNear: false };
+  return { type: ORDER.STAY, x, y, heroWasAway: false };
 }
 
 function isReleased(hero, { order }) {
   if (!isStanding(hero)) return false;
   const away = Math.hypot(hero.x - order.x, hero.y - order.y);
   order.heroWasAway ||= away > REJOIN_REACH;
-  order.heroWasNear ||= away <= LEASH;
-  return (order.heroWasNear && away > LEASH) || (order.heroWasAway && away <= REJOIN_REACH);
+  return order.heroWasAway && away <= REJOIN_REACH;
 }
 
 function runErrand(world, actor, thing, dt) {

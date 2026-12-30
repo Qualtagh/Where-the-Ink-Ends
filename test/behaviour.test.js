@@ -110,11 +110,12 @@ test('a companion waiting beside the hero stays while he stands there', () => {
   assert.equal(guard.order.type, ORDER.STAY);
 });
 
-test('a waiting companion follows once the hero is far away', () => {
+test('a waiting companion keeps waiting however far the hero goes', () => {
   const world = createWorld(openMap({ width: 90 }));
   const guard = postedGuard(world, 1);
   run(world, 6, [steer({ moveX: 1 })]);
-  assert.equal(guard.order.type, ORDER.FOLLOW);
+  assert.ok(distance(world.hero, guard) > 25);
+  assert.equal(guard.order.type, ORDER.STAY);
 });
 
 test('the former hero follows the member the player switches to', () => {

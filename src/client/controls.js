@@ -2,7 +2,7 @@ import { canBuild, tileUnder } from '../shared/building.js';
 import { COMMAND, ORDER } from '../shared/commands.js';
 import { isWeapon, ITEMS, PLACE } from '../shared/items.js';
 import { foeAt, inDanger, usableAt, usableNearHero } from '../shared/pointing.js';
-import { startDeed } from './deed.js';
+import { goodsDeedAt, startDeed } from './deed.js';
 import { element, MARK, write } from './icons.js';
 import { followTouches } from './touch.js';
 
@@ -130,8 +130,11 @@ export function createControls(canvas, stage, world, storage) {
     }
     if (event.button !== LEFT || applyItemInHand()) return;
     const spot = stage.toWorld(pointer);
-    const thing = usedByClick(usableAt(world, spot.x, spot.y), spot);
+    const usable = usableAt(world, spot.x, spot.y);
+    const thing = usedByClick(usable, spot);
+    const goods = usable || alwaysAttack || inDanger(world) ? null : goodsDeedAt(world, spot);
     if (thing) send({ type: COMMAND.USE, targetId: thing.id });
+    else if (goods) send(goods);
     else attack = true;
   });
   window.addEventListener('mouseup', (event) => {

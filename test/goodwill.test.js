@@ -8,6 +8,7 @@ import { foeAt, usableAt } from '../src/shared/pointing.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { OFFERS } from '../src/shared/exchange.js';
+import { covetedAt, markSpot } from '../src/shared/theft.js';
 import { distance, openMap, run, steer } from './field.js';
 
 const WEST = Math.PI;
@@ -18,7 +19,11 @@ function village({ facing = WEST, at = [14, 10], hero = [8, 10], folk = [], prop
   return { world, warden: world.foes[0] };
 }
 
-const openChest = (world, seconds = 0.5) => run(world, seconds, [{ type: COMMAND.USE, targetId: [...world.props.keys()][0] }]);
+const touchGoods = (world, seconds, type = COMMAND.USE) => run(world, seconds, [{ type, targetId: [...world.props.keys()][0] }]);
+const openChest = (world, seconds = 0.5) => {
+  touchGoods(world, 0.5);
+  touchGoods(world, seconds);
+};
 
 test('wardens let a stranger walk about and are neither foes nor targets', () => {
   const { world, warden } = village();
@@ -34,6 +39,61 @@ test('theft in plain view turns the wardens against the party', () => {
   openChest(world);
   assert.equal(world.grudge, GRUDGE.WRONG);
   assert.equal(warden.awake, true);
+});
+
+test('a single touch on what belongs to others takes nothing', () => {
+  const { world } = village();
+  touchGoods(world, 3);
+  assert.equal(world.coveted.thing.kind, 'chest');
+  assert.equal(world.bag.ring, undefined);
+  assert.equal(world.grudge, null);
+});
+
+test('two touches in quick succession are still taken for a stray one', () => {
+  const { world } = village();
+  touchGoods(world, 0.1);
+  touchGoods(world, 2);
+  assert.equal(world.bag.ring, undefined);
+});
+
+test('walking on means leaving the goods alone', () => {
+  const { world } = village();
+  touchGoods(world, 1);
+  run(world, 0.5, [{ type: COMMAND.WALK, x: 5, y: 12 }]);
+  touchGoods(world, 1);
+  assert.equal(world.bag.ring, undefined);
+});
+
+test('what belongs to nobody is taken at once', () => {
+  const { world } = village({ props: [{ kind: 'chest', x: 9, y: 10, holds: { ring: 1 } }] });
+  touchGoods(world, 1.5);
+  assert.equal(world.bag.ring, 1);
+});
+
+test('others\' crate is broken only at the second command', () => {
+  const { world } = village({ facing: EAST, props: [{ kind: 'crate', x: 9, y: 10, owned: true }] });
+  world.bag.axe = 1;
+  run(world, 0.1, [{ type: COMMAND.EQUIP, slot: 0, item: 'axe' }]);
+  touchGoods(world, 2, COMMAND.FIGHT);
+  const [crate] = world.props.values();
+  assert.equal(crate.health, crate.maxHealth);
+  touchGoods(world, 1, COMMAND.FIGHT);
+  assert.ok(crate.health < crate.maxHealth);
+});
+
+test('a careless swing spares what belongs to others', () => {
+  const { world } = village({ props: [{ kind: 'crate', x: 9, y: 10, owned: true }] });
+  world.bag.axe = 1;
+  run(world, 1.5, [{ type: COMMAND.EQUIP, slot: 0, item: 'axe' }, steer({ attack: true, aimX: 9 })]);
+  assert.equal(world.grudge, null);
+});
+
+test('a touch on the mark above the goods means the goods', () => {
+  const { world } = village();
+  assert.equal(covetedAt(world, 9, 8.3), null);
+  touchGoods(world, 1);
+  const { x, y } = markSpot(world.coveted.thing);
+  assert.deepEqual(covetedAt(world, x, y - 0.5), { type: COMMAND.USE, targetId: world.coveted.thing.id });
 });
 
 test('theft behind a warden\'s back goes unnoticed', () => {

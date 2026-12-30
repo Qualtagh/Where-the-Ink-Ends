@@ -8,6 +8,7 @@ import { openBranch } from './skills.js';
 import { talkOfBrother } from './quests.js';
 import { sleep } from './sleep.js';
 import { approach, callThroughWall, STRANGERS } from './strangers.js';
+import { isTaking } from './theft.js';
 
 const FULL_UDDER_SECONDS = 45;
 const DOOR_KEEPS_CLEAR = 0.8;
@@ -53,14 +54,12 @@ export function isUsable(thing) {
 }
 
 export function useThing(world, thing) {
-  if (thing.owned && TAKING.has(PROP_KINDS[thing.kind].use)) world.misdeeds.push({ spot: thing });
+  if (isTaking(thing)) world.misdeeds.push({ spot: thing });
   if (FOLK[thing.kind]) (meet[thing.kind] ?? talk)(world, thing);
   else if (STRANGERS[thing.kind]) {
     if (world.strangers.includes(thing)) approach(world, thing);
   } else useProp[PROP_KINDS[thing.kind].use](world, thing);
 }
-
-const TAKING = new Set([USE.OPEN, USE.GATHER, USE.TAKE]);
 
 const meet = { cow: milk, trader: openOffers, campfire: openOffers, sister: talkOfBrother, elder: consult };
 

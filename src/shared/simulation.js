@@ -23,6 +23,7 @@ import { createMember, leaveStranger, meetStrangers } from './strangers.js';
 import { endSecondAction } from './second-action.js';
 import { advanceTide, openTide } from './tide.js';
 import { apply, assign } from './supplies.js';
+import { isBeside, isMeant, thinkBetter } from './theft.js';
 import { greet, isUsable } from './uses.js';
 import { hide, postSentry, witnessFall } from './watch.js';
 
@@ -42,7 +43,7 @@ export function createWorld(map = createMap()) {
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, second: false, autoAttack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
     hearths: map.fires.map(({ x, y }, i) => ({ kind: 'campfire', x, y, id: FIRST_HEARTH_ID + i, health: 1 })),
-    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], sold: [], quests: {}, tideOwed: 0, raids: 0, untilRaid: 0, isBeaconLost: false, campFound: false, insight: 0, learned: [], opened: [],
+    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], coveted: null, sold: [], quests: {}, tideOwed: 0, raids: 0, untilRaid: 0, isBeaconLost: false, campFound: false, insight: 0, learned: [], opened: [],
   };
   setUpProps(world, map.props);
   world.party = map.party.map(createMember);
@@ -74,13 +75,18 @@ function obey(world, command) {
       Object.assign(world.steering, command.steering);
       break;
     case COMMAND.USE:
-      if (target && isUsable(target)) world.hero.order = { type: ORDER.FETCH, target };
+      if (!target || !isUsable(target)) break;
+      if (isMeant(world, target, COMMAND.USE)) world.hero.order = { type: ORDER.FETCH, target };
+      else stepTo(world, target);
       break;
     case COMMAND.WALK:
+      world.coveted = null;
       world.hero.order = journey(world, world.hero, command);
       break;
     case COMMAND.FIGHT:
-      if (target) world.hero.order = { type: ORDER.STRIKE, target };
+      if (!target) break;
+      if (isMeant(world, target, COMMAND.FIGHT)) world.hero.order = { type: ORDER.STRIKE, target };
+      else stepTo(world, target);
       break;
     case COMMAND.PLAY:
       play(world, world.party[command.slot]);
@@ -132,9 +138,10 @@ function play(world, member) {
   world.hero.order = member.order.type === ORDER.STAY ? postAt(world.hero) : { type: ORDER.FOLLOW };
   endSecondAction(world, world.hero, null);
   world.hero = member;
+  world.coveted = null;
   member.order = { type: ORDER.FOLLOW };
   // Whoever waits near the new hero goes on waiting, as nobody has come to fetch them.
-  for (const { order } of world.party) if (order.type === ORDER.STAY) Object.assign(order, { heroWasAway: false, heroWasNear: false });
+  for (const { order } of world.party) if (order.type === ORDER.STAY) order.heroWasAway = false;
   world.heroDown = 0;
   world.flowAge = Infinity;
 }
@@ -151,6 +158,10 @@ function gap(a, b) {
 
 function journey(world, member, { x, y }) {
   return { type: ORDER.GO, ...openSpotNear(world.map.grid, x, y), stalled: 0, fromX: member.x, fromY: member.y };
+}
+
+function stepTo(world, thing) {
+  world.hero.order = isBeside(world.hero, thing) ? { type: ORDER.FOLLOW } : journey(world, world.hero, thing);
 }
 
 function advance(world, dt) {
@@ -171,6 +182,7 @@ function advance(world, dt) {
     if (ally !== world.hero && isStanding(ally)) commandCompanion(world, ally, slot, dt);
   });
   judge(world);
+  thinkBetter(world);
   passNight(world, dt);
   for (const nest of world.nests) stirNest(world, nest, dt);
   for (const foe of foes) if (isStanding(foe)) commandFoe(world, foe, dt);
