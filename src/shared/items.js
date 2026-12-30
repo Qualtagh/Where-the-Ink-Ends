@@ -50,6 +50,7 @@ export const ITEMS = Object.freeze({
   mushroom: { label: 'Mushroom', heals: 5 },
   bomb: { label: 'Bomb: thrown at the cursor', thrown: ATTACK.BOMB },
   vase: { label: 'Vase: thrown, its noise draws those who keep watch', thrown: ATTACK.VASE },
+  bone: { label: 'Bone' },
   scarf: { label: 'Scarf: sentries are slower to notice you', place: PLACE.CHARM, hush: 1 },
   portrait: { label: 'A small picture of a brother and a sister' },
   stew: { label: 'Stew: heals everyone who stands', heals: 16, shared: true },

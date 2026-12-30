@@ -18,6 +18,7 @@ const FALL = 13;
 const UNDERFOOT = -0.5;
 const STUCK_SECONDS = 3;
 const TOPPLE_SECONDS = 1.1;
+const LOOSE_SECONDS = 3.5;
 const SPEECH_SECONDS = 5;
 const BUBBLE_LIFT = 1.8;
 const BUBBLE_INK = 0x5c4633;
@@ -218,6 +219,19 @@ export function createEffects(stage) {
       sprite.position.set(x + Math.cos(angle) * reach, y - 0.5 + Math.sin(angle) * reach);
       sprite.rotation = angle;
       add(sprite, 0.16, (share) => { sprite.alpha = share; });
+    },
+    driftOff(x, y, angle) {
+      const letter = glyphSprite(LETTERS[Math.floor(Math.random() * LETTERS.length)], 0.26, { anchorY: 0.5, tint: 0x9c9078, alpha: 0 });
+      letter.position.set(x, y);
+      letter.zIndex = UNDERFOOT;
+      stage.objects.addChild(letter);
+      const turn = Math.random() - 0.5;
+      keep(letter, LOOSE_SECONDS, (share, dt) => {
+        letter.alpha = Math.sin(share * Math.PI) * 0.9;
+        letter.rotation += turn * dt;
+        letter.x += Math.cos(angle) * dt * 0.6;
+        letter.y += (Math.sin(angle) * 0.6 - 0.15) * dt;
+      });
     },
     dissolve(x, y, height) {
       const count = live.length > CROWDED ? 4 : Math.round(6 + height * 6);

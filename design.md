@@ -21,6 +21,8 @@ It offers several ways to play, and the player picks one by going somewhere or s
 The world is a written manuscript, so things are what they are written as. A blight is erasing it from the farthest edges inward.
 
 - The hero wakes alone on a road that is being erased from behind. The blank stays a few steps away and harms nobody, but it closes the way back. This is the only linear part: the road ends at a crossing, and from there everything is open.
+- The house at the camp belongs to the old woman's son. She speaks first when someone comes and lets them live there. Her farm and the cow are behind it.
+- The edge of the blank is never still: it seeps in and out, and letters come loose from the ground.
 - The heartland is safe enough for a peaceful life. Danger grows with distance, so where the player goes sets the difficulty.
 - The war at the frontier goes on without the player, as in Space Rangers. Regions change hands, and either side can win.
 - The front is a place: the blank edge in the east. It creeps in while nests feed it, about a step a minute with all three open, and gives way when one is closed. With every nest closed the land comes back by itself.
@@ -37,8 +39,8 @@ The world is a written manuscript, so things are what they are written as. A bli
 ## Playing
 
 - One lasting, saved world. No separate runs.
-- A fallen party member can be revived by another. When everyone falls, the party wakes at its last resting place, keeps its belongings, and time has passed at the frontier.
-- The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. Each is won in its own way: the dog by company or food, the cat by milk, the prisoner of the outpost by opening the door, the scribe by opening the secret door. None is needed to go on, and they can be found in any order. People use weapons. Animals fight as animals do: they bite and scratch.
+- A fallen party member can be revived by another. When everyone falls, the party wakes at the camp, or on the road if it has not found the camp yet, keeps its belongings, and time has passed at the frontier.
+- The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. Each is won in its own way: the dog by a bone from a fallen foe, the cat by milk, the prisoner of the outpost by opening the door, the scribe by opening the secret door. None is needed to go on, and they can be found in any order. People use weapons. Animals fight as animals do: they bite and scratch.
 - With a mouse, the left button does what fits the thing under it: it uses a chest, a herb or a person, and attacks otherwise. Near enemies it always attacks, so a fight is never interrupted by a door. WASD walks.
 - With a finger, a touch walks to a place, uses a thing, or fights a foe until it falls. A thing the weapon can break is broken.
 - The hero can attack foes within reach by oneself. This is on at first with a finger and off with a mouse. It spares sentries and nests that suspect nothing.

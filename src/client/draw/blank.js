@@ -1,4 +1,4 @@
-import { cellCentre, CELL } from '../../shared/grid.js';
+import { cellCentre, CELL, isBlank } from '../../shared/grid.js';
 import { hash } from '../../shared/noise.js';
 import { TERRAIN, terrainAt } from '../../shared/map.js';
 import { SHORE } from '../../shared/road.js';
@@ -11,6 +11,12 @@ const FADE_SECONDS = 0.7;
 const OVERLAP = 2.3;
 const FRINGE = 1.5;
 const BEYOND = 8;
+const SWAY = Object.freeze({ width: 0.3, rate: 1 });
+const SWELL = Object.freeze({ seconds: 3.2, size: 1.7, perSecond: 22 });
+const LOOKS = 60;
+const VIEW = Object.freeze({ width: 46, height: 26 });
+const EDGE_REACH = 0.8;
+const LIFTS_LETTER = 0.45;
 const tideRows = Array.from({ length: SHORE / CELL }, (_, row) => (row + 0.5) * CELL);
 const LETTERS_FROM = 0.86;
 
@@ -39,12 +45,37 @@ export function createBlank(stage, { map: { grid } }, effects) {
     for (const part of [strip, fringe]) stage.blank.addChild(part);
     return { y, strip, fringe };
   });
-  let shownTide = null;
+  let time = 0;
+  let swells = [];
+  let due = 0;
+  // The page seeps in and out all along its edge, and now and then a letter comes loose.
+  const seep = (dt) => {
+    due = Math.min(SWELL.perSecond, due + dt * SWELL.perSecond);
+    for (let look = 0; look < LOOKS && due >= 1; look += 1) {
+      const x = stage.x + (Math.random() - 0.5) * VIEW.width;
+      const y = stage.y + (Math.random() - 0.5) * VIEW.height;
+      const angle = Math.random() * Math.PI * 2;
+      if (!isWithin(grid, x, y) || isBlank(grid, x, y)) continue;
+      const beyond = { x: x + Math.cos(angle) * EDGE_REACH, y: y + Math.sin(angle) * EDGE_REACH };
+      if (!isWithin(grid, beyond.x, beyond.y) || !isBlank(grid, beyond.x, beyond.y)) continue;
+      due -= 1;
+      const disc = cover({ x: beyond.x, y: beyond.y }, 1);
+      swells.push({ disc, age: 0 });
+      if (Math.random() < LIFTS_LETTER) effects.driftOff(x, y, angle);
+    }
+    for (const swell of swells) {
+      swell.age += dt;
+      const size = Math.max(0.01, Math.sin(Math.min(1, swell.age / SWELL.seconds) * Math.PI) * SWELL.size);
+      swell.disc.setSize(size, size);
+      if (swell.age >= SWELL.seconds) swell.disc.destroy();
+    }
+    swells = swells.filter(({ age }) => age < SWELL.seconds);
+  };
   const drawTide = (tide) => {
-    if (tide === undefined || tide === shownTide) return;
-    shownTide = tide;
+    if (tide === undefined) return;
     for (const { y, strip, fringe } of edge) {
-      const x = edgeAt(tide, y);
+      if (Math.abs(y - stage.y) > VIEW.height) continue;
+      const x = edgeAt(tide, y) + (Math.sin(time * SWAY.rate + y * 1.3) + Math.sin(time * SWAY.rate * 2.3 - y * 0.7) * 0.5) * SWAY.width;
       const width = Math.max(0.01, grid.width + BEYOND - x);
       strip.setSize(width, CELL * OVERLAP);
       strip.position.set(x, y);
@@ -59,9 +90,15 @@ export function createBlank(stage, { map: { grid } }, effects) {
       }
     },
     update(dt, tide) {
+      time += dt;
       drawTide(tide);
+      seep(dt);
       for (const patch of fading) patch.alpha = Math.min(1, patch.alpha + dt / FADE_SECONDS);
       fading = fading.filter(({ alpha }) => alpha < 1);
     },
   };
+}
+
+function isWithin({ width, height }, x, y) {
+  return x >= 0 && y >= 0 && x < width && y < height;
 }

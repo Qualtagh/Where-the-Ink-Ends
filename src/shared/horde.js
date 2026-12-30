@@ -308,7 +308,7 @@ function roam(world, foe, dt) {
 }
 
 export function dropLoot(world, foe) {
-  if (FOES[foe.kind].loot) scatter(world, foe.x, foe.y, FOES[foe.kind].loot);
+  scatter(world, foe.x, foe.y, { ...FOES[foe.kind].loot, ...foe.holds });
   if (hash(foe.id, 77) < HERB_CHANCE) scatter(world, foe.x, foe.y, { herb: 1 });
 }
 
