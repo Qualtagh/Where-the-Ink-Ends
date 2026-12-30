@@ -7,7 +7,7 @@ import { HARM, MATERIAL, wear } from './materials.js';
 import { hash } from './noise.js';
 
 export const USE = Object.freeze({
-  GATHER: 'gather', OPEN: 'open', READ: 'read', REST: 'rest', SLEEP: 'sleep', LIGHT: 'light', DOOR: 'door', TAKE: 'take',
+  GATHER: 'gather', OPEN: 'open', READ: 'read', REST: 'rest', SLEEP: 'sleep', LIGHT: 'light', DOOR: 'door', TAKE: 'take', OFFERS: 'offers',
 });
 
 export const PROP_KINDS = Object.freeze({
@@ -28,16 +28,16 @@ export const PROP_KINDS = Object.freeze({
   tent: { height: 2.3, material: MATERIAL.CLOTH, health: 12, reach: 0.95, yields: { cloth: 2 }, use: USE.REST },
   bed: { height: 1.35, material: MATERIAL.CLOTH, health: 10, reach: 0.8, yields: { cloth: 1, wood: 1 }, use: USE.SLEEP },
   books: { height: 0.75, material: MATERIAL.PAPER, health: 2, hit: 0.35, use: USE.READ },
-  table: { height: 0.95, material: MATERIAL.WOOD, health: 6, reach: 0.4, yields: { wood: 1 } },
+  table: { height: 0.95, material: MATERIAL.WOOD, health: 6, reach: 0.4, yields: { wood: 1 }, use: USE.OFFERS },
   chair: { height: 1.05, material: MATERIAL.WOOD, health: 4, hit: 0.35, yields: { wood: 1 } },
   crate: { height: 0.95, material: MATERIAL.WOOD, health: 5, reach: 0.35, yields: { wood: 1, herb: 1 } },
   barrel: { height: 1.05, material: MATERIAL.OIL, health: 6, reach: 0.35 },
-  vase: { height: 0.8, material: MATERIAL.PORCELAIN, health: 1, hit: 0.35, yields: { potion: 1 }, use: USE.TAKE },
+  vase: { height: 0.8, material: MATERIAL.PORCELAIN, health: 1, hit: 0.35, yields: { potion: 1 }, taken: { vase: 1, potion: 1 }, use: USE.TAKE },
   chest: { height: 0.85, material: MATERIAL.WOOD, health: 10, reach: 0.35, use: USE.OPEN },
   lantern: { height: 0.8, material: MATERIAL.PAPER, health: 1, hit: 0.3, use: USE.LIGHT },
   candle: { height: 0.75, material: MATERIAL.IRON, health: 1, use: USE.LIGHT },
   door: { height: 1.35, tile: true, material: MATERIAL.WOOD, health: 10, yields: { wood: 1 }, use: USE.DOOR },
-  turret: { height: 1.8, material: MATERIAL.IRON, health: 1, reach: 0.4 },
+  turret: { height: 1.8, material: MATERIAL.WOOD, health: 24, reach: 0.4, yields: { wood: 4 }, taken: { turret: 1 }, use: USE.TAKE },
 });
 
 const FIRST_ID = 2e6;
@@ -54,6 +54,7 @@ const BLAST = Object.freeze({ reach: 3.2, damage: 18, breaks: 14, loudness: 16 }
 export function setUpProps(world, placed) {
   world.props = new Map();
   world.burning = new Set();
+  world.turrets = [];
   world.propCrowd = createCrowd(world.map.width);
   addProps(world, placed);
 }
@@ -81,10 +82,15 @@ export function eraseProps(world, isErased) {
   indexProps(world);
 }
 
+export function mendProp(world, prop) {
+  prop.health = prop.maxHealth;
+  world.events.push({ type: EVENT.PROP_HIT, prop, worn: false });
+}
+
 export function restoreProps(world, saved) {
   for (const { solid, ...facts } of saved) {
     const prop = { ...facts, maxHealth: PROP_KINDS[facts.kind].health, solid: false };
-    world.props.set(prop.id, prop);
+    register(world, prop);
     setSolid(world, prop, solid);
     if (prop.burning) startBurning(world, prop);
   }
@@ -184,8 +190,14 @@ export function burn(world, dt, scorch) {
   }
 }
 
+function register(world, prop) {
+  world.props.set(prop.id, prop);
+  if (prop.kind === 'turret') world.turrets.push(Object.assign(prop, { aim: prop.aim ?? 0, cooldown: prop.cooldown ?? 0 }));
+}
+
 function forget(world, prop) {
   world.props.delete(prop.id);
+  world.turrets = world.turrets.filter((turret) => turret !== prop);
   if (world.burning.delete(prop)) heatAround(world, prop, -1);
   setSolid(world, prop, false);
 }
@@ -225,7 +237,7 @@ function enter(world, spot) {
     size: 1, lit: true, opened: false, ...spot, id: FIRST_ID + world.nextPropId, health, maxHealth: health, burning: false, solid: false,
   };
   world.nextPropId += 1;
-  world.props.set(prop.id, prop);
+  register(world, prop);
   setSolid(world, prop, blocks(prop));
   return prop;
 }

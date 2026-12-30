@@ -1,3 +1,4 @@
+import { canBuild, tileUnder } from '../shared/building.js';
 import { COMMAND, ORDER } from '../shared/commands.js';
 import { isWeapon, ITEMS, PLACE } from '../shared/items.js';
 import { foeAt, inDanger, usableAt, usableNearHero } from '../shared/pointing.js';
@@ -10,6 +11,7 @@ const MOVES = Object.freeze({
   KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
 });
 const LEFT = 0;
+const RIGHT = 2;
 const BODY_LIFT = 0.5;
 const AUTO_ATTACK_KEY = 'where-the-ink-ends.auto-attack';
 const WEAPON_CYCLE_MS = 90;
@@ -24,7 +26,7 @@ export function createControls(canvas, stage, world, storage) {
   let autoAttack = JSON.parse(storage.getItem(AUTO_ATTACK_KEY)) ?? isTouchFirst();
   let attack = false;
   let alwaysAttack = false;
-  let missileInHand = null;
+  let itemInHand = null;
   let revealing = false;
   let lastCycle = -Infinity;
   let pointed = null;
@@ -57,10 +59,14 @@ export function createControls(canvas, stage, world, storage) {
   const usedByClick = (thing, { x, y }) => (
     thing && !alwaysAttack && !inDanger(world) && !foeAt(world, x, y) ? thing : null
   );
-  const throwMissileInHand = () => {
-    if (!missileInHand) return false;
-    send({ type: COMMAND.APPLY, item: missileInHand });
-    missileInHand = null;
+  const applyItemInHand = () => {
+    if (!itemInHand) return false;
+    if (ITEMS[itemInHand].built) {
+      send({ type: COMMAND.BUILD, item: itemInHand, ...stage.toWorld(pointer) });
+      return true;
+    }
+    send({ type: COMMAND.APPLY, item: itemInHand });
+    itemInHand = null;
     return true;
   };
   const readModifiers = (event) => {
@@ -79,7 +85,7 @@ export function createControls(canvas, stage, world, storage) {
     touch(event) {
       aiming = false;
       movePointer(event);
-      if (throwMissileInHand()) return null;
+      if (applyItemInHand()) return null;
       return startDeed(world, () => stage.toWorld(pointer), send);
     },
     move: movePointer,
@@ -90,7 +96,7 @@ export function createControls(canvas, stage, world, storage) {
     readModifiers(event);
     if (event.ctrlKey || event.metaKey) return;
     if (event.key === 'Alt') event.preventDefault();
-    if (event.code === 'Escape') missileInHand = null;
+    if (event.code === 'Escape') itemInHand = null;
     if (MOVES[event.code]) held.add(event.code);
     else if (press[event.code]) {
       if (!event.repeat) press[event.code](event);
@@ -117,7 +123,8 @@ export function createControls(canvas, stage, world, storage) {
     aiming = true;
     readModifiers(event);
     movePointer(event);
-    if (event.button !== LEFT || throwMissileInHand()) return;
+    if (event.button === RIGHT) itemInHand = null;
+    if (event.button !== LEFT || applyItemInHand()) return;
     const spot = stage.toWorld(pointer);
     const thing = usedByClick(usableAt(world, spot.x, spot.y), spot);
     if (thing) send({ type: COMMAND.USE, targetId: thing.id });
@@ -142,10 +149,15 @@ export function createControls(canvas, stage, world, storage) {
     toggleAutoAttack,
     attacksByItself: () => autoAttack,
     heroSlot,
-    toggleMissile(item) {
-      missileInHand = missileInHand === item ? null : item;
+    toggleInHand(item) {
+      itemInHand = itemInHand === item ? null : item;
     },
-    missileInHand: () => missileInHand,
+    itemInHand: () => itemInHand,
+    planned() {
+      if (!itemInHand || !ITEMS[itemInHand].built || !pointer.overField) return null;
+      const spot = stage.toWorld(pointer);
+      return { item: itemInHand, ...tileUnder(spot), allowed: canBuild(world, itemInHand, spot) };
+    },
     bind(code, action) {
       press[code] = action;
     },
@@ -160,8 +172,8 @@ export function createControls(canvas, stage, world, storage) {
       }
       const aim = stage.toWorld(pointer);
       pointed = pointer.overField ? usableAt(world, aim.x, aim.y) : null;
-      if (missileInHand && !world.bag[missileInHand]) missileInHand = null;
-      const pressing = !pointer.overField || usedByClick(pointed, aim) !== null;
+      if (itemInHand && !world.bag[itemInHand]) itemInHand = null;
+      const pressing = !pointer.overField || itemInHand !== null || usedByClick(pointed, aim) !== null;
       write(cursor, pressing ? MARK.USE : MARK.ATTACK);
       cursor.classList.toggle('pressing', pressing);
       touches.hold();

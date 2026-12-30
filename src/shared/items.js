@@ -49,6 +49,10 @@ export const ITEMS = Object.freeze({
   vase: { label: 'Vase: thrown, its noise draws those who keep watch', thrown: ATTACK.VASE },
   scarf: { label: 'Scarf: sentries are slower to notice you', place: PLACE.CHARM, hush: 1 },
   portrait: { label: 'A small picture of a brother and a sister' },
+  stew: { label: 'Stew: heals everyone who stands', heals: 16, shared: true },
+  wall: { label: 'Wall: built where you point, and mends a broken one', built: true },
+  door: { label: 'Door: built where you point', built: true },
+  turret: { label: 'Turret: shoots by itself; can be taken up and moved', built: true },
   wood: { label: 'Wood' },
   stone: { label: 'Stone' },
   cloth: { label: 'Cloth' },
@@ -69,7 +73,7 @@ export function isFood(item) {
 }
 
 export function isConsumable(item) {
-  return isFood(item) || ITEMS[item].thrown !== undefined;
+  return isFood(item) || ITEMS[item].thrown !== undefined || ITEMS[item].built === true;
 }
 
 export function put(bag, item, count = 1) {

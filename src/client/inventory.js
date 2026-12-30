@@ -21,6 +21,7 @@ export function createInventory(world, controls, hotbar, drag, tooltip) {
   };
   const useItem = (item) => {
     if (isGear(item)) wear(item);
+    else if (ITEMS[item].built) controls.toggleInHand(item);
     else if (isFood(item)) controls.send({ type: COMMAND.APPLY, item, slot: controls.heroSlot() });
   };
   const dropItem = (item, target) => {

@@ -61,6 +61,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 - The storehouse south of the camp is held by people, and nothing there attacks a visitor. Their things can be traded for, stolen, or taken by force. A theft counts only if someone sees or hears it.
 - A wrong that is seen turns the people against the party and closes their trade. It can be paid for through the old woman. A death there can never be paid for.
 - The soldiers of the ruin were people once. The sister in the storehouse asks for a picture from the ruin and pays only if nobody there has died. If someone already has, she knows.
+- Things are made at any table and meals at the campfire, from what the party gathers. A wall, a door or a turret is then built where the player points, a few steps from the hero; the same wall mends a damaged one. A turret can be taken up and moved, and foes can break it.
 - Fighting a garrison in the open is allowed but has a price. An alarmed hollow sentry raises a shield, which stops most of a blow, and hits harder. A party in its first gear will likely lose; one with rewards from the nests can win and pays in wounds.
 - Sentries that lose the party go back to their posts, so a failed attempt can be repeated.
 - A chamber of a cave is covered by rock until someone from the party steps into it. Its things and dwellers appear only then.

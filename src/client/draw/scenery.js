@@ -42,6 +42,12 @@ export function buildScenery(stage, { props, chambers }, effects) {
   const placeTile = (prop) => {
     views.set(prop, { sprites: buildTile(stage, prop, tiles.has(keyOf(prop.column, prop.row + 1))) });
   };
+  const redrawAbove = ({ column, row }) => {
+    const above = tiles.get(keyOf(column, row - 1));
+    if (!above) return;
+    for (const sprite of views.get(above).sprites) sprite.destroy();
+    placeTile(above);
+  };
   const place = (prop) => {
     if (DRAWN_ELSEWHERE.has(prop.kind) || prop.unseen) return;
     if (TILES[prop.kind]) placeTile(prop);
@@ -70,13 +76,18 @@ export function buildScenery(stage, { props, chambers }, effects) {
   const ripples = buildRipples(stage);
 
   return {
-    add: place,
+    add(prop) {
+      if (TILES[prop.kind]) tiles.set(keyOf(prop.column, prop.row), prop);
+      place(prop);
+      if (TILES[prop.kind]) redrawAbove(prop);
+    },
     reveal(chamber, found) {
       for (const prop of found) place(prop);
       fading.set(roofs.get(chamber), ROOF_FADE_SECONDS);
       roofs.delete(chamber);
     },
     poseOf(prop) {
+      if (!views.has(prop)) return { x: prop.x, y: prop.y, stretch: 1 };
       const { sprite, fullWidth } = views.get(prop);
       return { x: sprite.x, y: sprite.y, stretch: sprite.scale.x / Math.abs(fullWidth) };
     },
@@ -104,11 +115,7 @@ export function buildScenery(stage, { props, chambers }, effects) {
       if (TILES[prop.kind]) {
         for (const sprite of view.sprites) sprite.destroy();
         tiles.delete(keyOf(prop.column, prop.row));
-        const above = tiles.get(keyOf(prop.column, prop.row - 1));
-        if (above) {
-          for (const sprite of views.get(above).sprites) sprite.destroy();
-          placeTile(above);
-        }
+        redrawAbove(prop);
         effects.dissolve(prop.x, prop.y + 0.5, 1);
       } else if (TOPPLES.has(prop.kind) && harm !== HARM.FIRE) effects.topple(view.sprite);
       else {

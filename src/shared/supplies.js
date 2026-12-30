@@ -11,7 +11,7 @@ export function assign(world, index, item) {
 }
 
 export function apply(world, { item, slot }) {
-  if (!world.bag[item] || !isConsumable(item)) return;
+  if (!world.bag[item] || !isConsumable(item) || ITEMS[item].built) return;
   if (isFood(item)) feed(world, item, slot === undefined ? patientFor(world, item) : world.party[slot]);
   else if (isStanding(world.hero)) {
     take(world.bag, item);
@@ -20,6 +20,11 @@ export function apply(world, { item, slot }) {
 }
 
 function feed(world, item, patient) {
+  if (ITEMS[item].shared) {
+    const hungry = world.party.filter((member) => needs(member, item));
+    if (hungry.length > 0 && take(world.bag, item)) for (const member of hungry) mend(world, member, ITEMS[item].heals);
+    return;
+  }
   if (!patient || !needs(patient, item) || !take(world.bag, item)) return;
   mend(world, patient, ITEMS[item].heals);
 }

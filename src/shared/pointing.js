@@ -15,7 +15,7 @@ const FOOT_REACH = 0.8;
 const DANGER_REACH = 9;
 
 function peopleOf(world) {
-  return [...world.folk, ...world.strangers, ...world.foes.filter((foe) => isPeaceful(world, foe))].filter(isUsable);
+  return [...world.folk, ...world.hearths, ...world.strangers, ...world.foes.filter((foe) => isPeaceful(world, foe))].filter(isUsable);
 }
 
 export function foeAt(world, x, y) {

@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
 import { FONT } from './fonts.js';
-import { bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeGlow, bakeRim, bakeText, context, createCanvas } from './bake.js';
+import { bakeStack, bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeGlow, bakeRim, bakeText, context, createCanvas } from './bake.js';
 import { GRADE } from './colour.js';
 
 const LEAF = Object.freeze({
@@ -54,6 +54,8 @@ const CART = Object.freeze([
 ]);
 const bakeCart = (colours) => bakeOnWheels(bakeBlocks(CART, colours), bakeText('☸', { family: FONT.SYMBOLS, colour: colours.wheel, outline: 4 }), [0.16, 0.56]);
 
+const bakeTurret = (post, bow) => bakeStack(post, bow, 0.5);
+
 const RECIPES = Object.freeze({
   ...scenery('pine', '🌲', PINE),
   ...scenery('oak', '🌳', LEAF),
@@ -81,6 +83,10 @@ const RECIPES = Object.freeze({
   lantern: vivid('🏮'),
   ...toned('door', '🚪'),
   ...toned('window', '🪟'),
+  ...toned('stew', '🍲'),
+  wall: colour('🧱', { outline: 3 }),
+  turret: () => bakeTurret(bakeColour('🪵'), bakeColour('🏹')),
+  [dayName('turret')]: () => bakeTurret(bakeColour('🪵', PALE_LOOK), bakeColour('🏹', PALE_LOOK)),
   brick: colour('🧱', { outline: 0 }),
   fire: vivid('🔥'),
   ...toned('wood', '🪵'),

@@ -3,17 +3,17 @@ import { SLOW_SECONDS } from '../shared/simulation.js';
 import { createDrag } from './drag.js';
 import { portraitOf } from './draw/figures.js';
 import { dressPage } from './frame.js';
+import { createExchange } from './exchange.js';
 import { createHotbar } from './hotbar.js';
 import { element, iconButton, MARK, picture, setHidden, setShare, write } from './icons.js';
 import { createInventory } from './inventory.js';
-import { createTrade } from './trade.js';
 
 export function createPanel(world, controls, tooltip, menu) {
   dressPage();
   const drag = createDrag();
   const hotbar = createHotbar(world, controls, tooltip);
   const inventory = createInventory(world, controls, hotbar, drag, tooltip);
-  const trade = createTrade(world, controls, tooltip);
+  const exchange = createExchange(world, controls, tooltip);
   const cards = [];
   const row = element('div', 'compartment cards');
   const welcomeNewcomers = () => {
@@ -52,14 +52,14 @@ export function createPanel(world, controls, tooltip, menu) {
   const sky = iconButton('glyph', 'Switch between day and night', () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
   tooltip.explain(sky, () => ({ text: world.night ? 'Bring the day' : 'Bring the night' }));
   menu.add(sky);
-  const hud = element('div', 'hud', trade.view, inventory.view, panel);
+  const hud = element('div', 'hud', exchange.view, inventory.view, panel);
   document.body.append(hud);
   hud.addEventListener('mousedown', (event) => event.preventDefault());
 
   controls.bind('KeyI', inventory.toggle);
   controls.bind('Escape', () => {
     inventory.close();
-    trade.close();
+    exchange.close();
     menu.close();
   });
   world.quick.forEach((_, index) => controls.bind(hotbar.keyOf(index), () => {
@@ -80,7 +80,7 @@ export function createPanel(world, controls, tooltip, menu) {
       setShare(waiting, controls.isAnyoneWaiting() ? 1 : 0);
       setShare(autoAttack, controls.attacksByItself() ? 1 : 0);
       inventory.update();
-      trade.update();
+      exchange.update();
       tooltip.update(drag.isDragging());
     },
   };

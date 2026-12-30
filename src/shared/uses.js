@@ -1,10 +1,10 @@
 import { EVENT } from './commands.js';
 import { collect, scatter } from './drops.js';
+import { openOffers } from './exchange.js';
 import { makeAmends } from './goodwill.js';
 import { PROP_KINDS, removeProp, setSolid, USE } from './props.js';
 import { talkOfBrother } from './quests.js';
 import { approach, STRANGERS } from './strangers.js';
-import { greet } from './trade.js';
 
 const FULL_UDDER_SECONDS = 45;
 const DOOR_KEEPS_CLEAR = 0.8;
@@ -31,6 +31,7 @@ export const FOLK = Object.freeze({
   warden: {
     lines: ['Look around, but keep your hands to yourself.', 'The trader takes wood and stone.', 'If you hear something break, that\'s the cat again. I hope.'],
   },
+  campfire: {},
   cow: { gives: 'milk' },
 });
 
@@ -53,13 +54,15 @@ export function useThing(world, thing) {
 
 const TAKING = new Set([USE.OPEN, USE.GATHER, USE.TAKE]);
 
-const meet = { cow: milk, trader: greet, sister: talkOfBrother, elder: consult };
+const meet = { cow: milk, trader: openOffers, campfire: openOffers, sister: talkOfBrother, elder: consult };
 
 const useProp = {
   [USE.TAKE](world, prop) {
     removeProp(world, prop, null);
-    collect(world, 'vase', 1, prop.x, prop.y);
-    scatter(world, prop.x, prop.y, PROP_KINDS[prop.kind].yields);
+    for (const [item, count] of Object.entries(PROP_KINDS[prop.kind].taken)) collect(world, item, count, prop.x, prop.y);
+  },
+  [USE.OFFERS](world, prop) {
+    openOffers(world, prop);
   },
   [USE.GATHER](world, prop) {
     removeProp(world, prop, null);
