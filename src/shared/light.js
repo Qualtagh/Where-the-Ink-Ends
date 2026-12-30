@@ -17,7 +17,7 @@ export function lightsAround(world, { x, y }, within = 0) {
     if (light > 0) lights.push({ x: member.x, y: member.y, light });
   }
   forEachNear(world.propCrowd, x, y, within + BRIGHTEST, (prop) => {
-    const light = prop.burning ? BURNING_LIGHT : prop.lit && !prop.unseen ? PROP_KINDS[prop.kind].light : undefined;
+    const light = prop.burning ? BURNING_LIGHT : prop.lit && !prop.unseen && !prop.blanked ? PROP_KINDS[prop.kind].light : undefined;
     if (light) lights.push({ x: prop.x, y: prop.y, light });
   });
   return lights;

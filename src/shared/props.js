@@ -38,6 +38,7 @@ export const PROP_KINDS = Object.freeze({
   lantern: { height: 0.8, material: MATERIAL.PAPER, health: 1, hit: 0.3, light: 3.4, taken: { lantern: 1 }, use: USE.TAKE },
   candle: { height: 0.75, material: MATERIAL.IRON, health: 1, light: 4.6, use: USE.LIGHT },
   door: { height: 1.35, tile: true, material: MATERIAL.WOOD, health: 10, yields: { wood: 1 }, use: USE.DOOR },
+  beacon: { height: 1.3, material: MATERIAL.STONE, health: 40, reach: 0.35, light: 6, yields: { stone: 2 } },
   turret: { height: 1.8, material: MATERIAL.WOOD, health: 24, reach: 0.4, yields: { wood: 4 }, taken: { turret: 1 }, use: USE.TAKE },
 });
 
@@ -57,6 +58,7 @@ export function setUpProps(world, placed) {
   world.props = new Map();
   world.burning = new Set();
   world.turrets = [];
+  world.beacons = [];
   world.propCrowd = createCrowd(world.map.width);
   addProps(world, placed);
 }
@@ -194,12 +196,14 @@ export function burn(world, dt, scorch) {
 
 function register(world, prop) {
   world.props.set(prop.id, prop);
+  if (prop.kind === 'beacon') world.beacons.push(prop);
   if (prop.kind === 'turret') world.turrets.push(Object.assign(prop, { aim: prop.aim ?? 0, cooldown: prop.cooldown ?? 0 }));
 }
 
 function forget(world, prop) {
   world.props.delete(prop.id);
   world.turrets = world.turrets.filter((turret) => turret !== prop);
+  world.beacons = world.beacons.filter((beacon) => beacon !== prop);
   if (world.burning.delete(prop)) heatAround(world, prop, -1);
   setSolid(world, prop, false);
 }

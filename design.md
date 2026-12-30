@@ -23,6 +23,10 @@ The world is a written manuscript, so things are what they are written as. A bli
 - The hero wakes alone on a road that is being erased from behind. The blank stays a few steps away and harms nobody, but it closes the way back. This is the only linear part: the road ends at a crossing, and from there everything is open.
 - The heartland is safe enough for a peaceful life. Danger grows with distance, so where the player goes sets the difficulty.
 - The war at the frontier goes on without the player, as in Space Rangers. Regions change hands, and either side can win.
+- The front is a place: the blank edge in the east. It creeps in while nests feed it, about a step a minute with all three open, and gives way when one is closed. With every nest closed the land comes back by itself.
+- The blank is harmless. It waits a few steps from anyone, so it never catches or cuts off the party, and it never crosses into the heartland. What it covers, people included, is kept as it was and comes back with the land.
+- A beacon, made at a table and built like a wall, wins back the land around it and holds the edge while it stands. By night raiders come out of the blank to put it out, a few more each time. Four turrets beside it hold through a first night without the player.
+- The farthest nest lies under the blank at first. Closing the others or building beacons uncovers it.
 - News from the front reaches the player inside the world, through travellers, notices and refugees.
 - The player's fights, supplies and buildings change the odds.
 - The end of the war changes the world but does not end the game. If the blight wins, the heartland holds and can fight back.
@@ -115,5 +119,5 @@ Simple and light, never silly. Individual jokes are welcome; the overall look is
 1. Done: a look prototype, one scene to judge the style.
 2. Done: the new core with the horde target above, and a static build.
 3. Done: a small playable region: a camp, a stealth outpost, a cave with a secret door, and a blighted place that brings a horde when the player enters it.
-4. Skills, crafting, turrets, quests. Done early: saves.
-5. The wider world: the frontier war, news and story.
+4. Done: skills, crafting, turrets, a first quest, saves.
+5. The wider world: news, story and more regions. Done early: a first moving frontier.

@@ -3,7 +3,7 @@ export const CELL = 0.5;
 export function createGrid(width, height) {
   const columns = Math.ceil(width / CELL);
   const rows = Math.ceil(height / CELL);
-  return { width, height, columns, rows, solid: new Uint8Array(columns * rows), tough: new Uint16Array(columns * rows), slow: new Uint8Array(columns * rows), hot: new Uint8Array(columns * rows), blank: new Uint8Array(columns * rows) };
+  return { width, height, columns, rows, solid: new Uint8Array(columns * rows), tough: new Uint16Array(columns * rows), slow: new Uint8Array(columns * rows), hot: new Uint8Array(columns * rows), blank: new Uint8Array(columns * rows), tide: new Uint16Array(rows).fill(columns) };
 }
 
 export function cellAt(grid, x, y) {
@@ -34,6 +34,10 @@ export function fillCircle(grid, layer, x, y, radius, change = 1) {
     const centre = cellCentre(grid, cell);
     if (Math.hypot(centre.x - x, centre.y - y) < radius) layer[cell] += change;
   }
+}
+
+export function isBlank(grid, x, y) {
+  return grid.blank[cellAt(grid, x, y)] !== 0;
 }
 
 export function isHot(grid, x, y) {

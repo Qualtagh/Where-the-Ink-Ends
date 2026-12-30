@@ -1,4 +1,5 @@
 import { CAMPFIRE, HOUSE, streamX } from '../../shared/map.js';
+import { isBlank } from '../../shared/grid.js';
 import { HARM } from '../../shared/materials.js';
 import { hash } from '../../shared/noise.js';
 import { heightOf, PROP_KINDS } from '../../shared/props.js';
@@ -30,7 +31,7 @@ const CLIFF = Object.freeze({
 });
 const TILES = Object.freeze({ wall: BRICKWORK, cliff: CLIFF, secretDoor: { ...CLIFF, crags: ['(', '·', ')'] } });
 
-export function buildScenery(stage, { props, chambers }, effects) {
+export function buildScenery(stage, { props, chambers, map: { grid } }, effects) {
   const flames = new Set();
   const covers = new Set();
   const views = new Map();
@@ -49,7 +50,7 @@ export function buildScenery(stage, { props, chambers }, effects) {
     placeTile(above);
   };
   const place = (prop) => {
-    if (DRAWN_ELSEWHERE.has(prop.kind) || prop.unseen) return;
+    if (DRAWN_ELSEWHERE.has(prop.kind) || prop.unseen || prop.blanked) return;
     if (TILES[prop.kind]) placeTile(prop);
     else {
       const view = buildProp(stage, prop, flames);
@@ -69,9 +70,13 @@ export function buildScenery(stage, { props, chambers }, effects) {
     view.shadow?.destroy();
   };
 
-  for (const prop of props.values()) if (TILES[prop.kind]) tiles.set(keyOf(prop.column, prop.row), prop);
+  for (const prop of props.values()) if (TILES[prop.kind] && !prop.blanked) tiles.set(keyOf(prop.column, prop.row), prop);
   for (const prop of props.values()) place(prop);
   for (const chamber of chambers) if (!chamber.found) roofs.set(chamber, chamber.cells.flatMap((cell) => buildCap(stage, cell, CLIFF)));
+  const veilRoofs = () => {
+    for (const sprite of [...roofs.values()].flat()) sprite.renderable = !isBlank(grid, sprite.x, sprite.y);
+  };
+  veilRoofs();
   buildCampfire(stage, flames);
   const ripples = buildRipples(stage);
 
@@ -80,6 +85,14 @@ export function buildScenery(stage, { props, chambers }, effects) {
       if (TILES[prop.kind]) tiles.set(keyOf(prop.column, prop.row), prop);
       place(prop);
       if (TILES[prop.kind]) redrawAbove(prop);
+    },
+    turn(changed) {
+      for (const prop of changed) {
+        if (!prop.blanked) this.add(prop);
+        else if (TILES[prop.kind]) this.remove(prop, null);
+        else this.erase(prop);
+      }
+      veilRoofs();
     },
     reveal(chamber, found) {
       for (const prop of found) place(prop);
@@ -187,8 +200,8 @@ function buildProp(stage, prop, flames) {
   return view;
 }
 
-function createLampFlame(stage, { x, y }, height) {
-  const flame = glyphSprite('fire', 0.38);
+function createLampFlame(stage, { kind, x, y }, height) {
+  const flame = glyphSprite('fire', kind === 'beacon' ? 1 : 0.38);
   flame.baseScale = flame.scale.y;
   put(stage, flame, x, y - height * 0.8, 1.1 + height);
   return flame;

@@ -18,6 +18,7 @@ export const OFFERS = Object.freeze({
     { asks: { stone: 2 }, item: 'wall', count: 2 },
     { asks: { wood: 3 }, item: 'door', count: 1 },
     { asks: { wood: 8, stone: 4, cloth: 2 }, item: 'turret', count: 1 },
+    { asks: { wood: 6, stone: 6 }, item: 'beacon', count: 1 },
     { asks: { wood: 3, stone: 4 }, item: 'pickaxe', count: 1 },
     { asks: { wood: 5, cloth: 2 }, item: 'bow', count: 1 },
     { asks: { cloth: 4 }, item: 'coat', count: 1 },

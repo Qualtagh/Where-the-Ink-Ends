@@ -54,6 +54,7 @@ export function createView(stage, world) {
     [EVENT.PROP_CHANGED]: ({ prop }) => scenery.change(prop),
     [EVENT.PROP_ADDED]: ({ prop }) => scenery.add(prop),
     [EVENT.PROP_ERASED]: ({ prop }) => scenery.erase(prop),
+    [EVENT.TIDE_TURNED]: ({ props }) => scenery.turn(props),
     [EVENT.ERASED]: ({ cells }) => blank.spread(cells),
     [EVENT.WISER]: ({ member }) => effects.rise('spark', member.x, member.y - 1.4),
     [EVENT.JOINED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),
@@ -73,28 +74,32 @@ export function createView(stage, world) {
     update(dt, pointed, revealing, planned) {
       time += dt;
       for (const event of world.events) show[event.type](event);
-      sync(foes, world.foes, (foe) => createFigure(stage, foe));
-      sync(watches, world.foes.filter(({ post }) => post), (foe) => createWatch(stage, foe));
+      sync(foes, world.foes.filter(isShown), (foe) => createFigure(stage, foe));
+      sync(watches, world.foes.filter((foe) => foe.post && isShown(foe)), (foe) => createWatch(stage, foe));
       for (const watch of watches.values()) watch.update(world);
-      sync(drops, world.drops, (drop) => createDrop(stage, drop));
+      sync(drops, world.drops.filter(isShown), (drop) => createDrop(stage, drop));
       for (const drop of drops.values()) drop.update(time);
       for (const person of folk) person.update(time);
       highlight(dt, time, pointed, revealing);
       heroMark(world.hero);
       goalMark(world.hero, time);
       for (const figure of foes.values()) figure.update(time);
-      sync(members, [...world.party, ...world.strangers.filter(({ unseen }) => !unseen)], (member) => createFigure(stage, member));
+      sync(members, [...world.party, ...world.strangers.filter((stranger) => !stranger.unseen && isShown(stranger))], (member) => createFigure(stage, member));
       for (const [member, figure] of members) figure.update(time, world.sneaking && world.party.includes(member));
-      sync(turrets, world.turrets, (turret) => createTurret(stage, turret));
+      sync(turrets, world.turrets.filter(isShown), (turret) => createTurret(stage, turret));
       for (const turret of turrets.values()) turret.update();
       plan(planned);
       for (const nest of nests) nest(time);
       scenery.animate(time, dt);
       scenery.uncover(world.party, dt);
-      blank.update(dt);
+      blank.update(dt, world.tide);
       effects.update(dt, world.shots);
     },
   };
+}
+
+function isShown({ blanked }) {
+  return !blanked;
 }
 
 function sync(views, items, create) {
@@ -210,6 +215,7 @@ function createNest(stage, nest) {
     const pulse = nest.awake && nest.left > 0 ? 1 + Math.sin(time * 9) * 0.05 : 1;
     hole.scale.set(width * pulse, height * pulse);
     hole.alpha = nest.closed ? 0.25 : 1;
-    bar.show(nest.y - 1.1, nest.health / nest.maxHealth, 0xe6dcc6);
+    hole.renderable = !nest.blanked;
+    bar.show(nest.y - 1.1, nest.blanked ? 0 : nest.health / nest.maxHealth, 0xe6dcc6);
   };
 }

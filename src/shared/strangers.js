@@ -39,7 +39,7 @@ export function leaveStranger(world, placed) {
 
 export function meetStrangers(world, dt) {
   for (const stranger of [...world.strangers]) {
-    if (!stranger.unseen) befriend[STRANGERS[stranger.kind].wonBy](world, stranger, dt);
+    if (!stranger.unseen && !stranger.blanked) befriend[STRANGERS[stranger.kind].wonBy](world, stranger, dt);
   }
 }
 
