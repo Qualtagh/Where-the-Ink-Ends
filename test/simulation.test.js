@@ -7,7 +7,7 @@ import { CAVE } from '../src/shared/cave.js';
 import { OUTPOST } from '../src/shared/outpost.js';
 import { STOREHOUSE } from '../src/shared/storehouse.js';
 import { TIDE } from '../src/shared/tide.js';
-import { createWorld, SLOW_SECONDS, step } from '../src/shared/simulation.js';
+import { createWorld, step } from '../src/shared/simulation.js';
 import { addFoe, aloneWith, distance, FRAME, openMap, run, steer, wholeParty } from './field.js';
 
 test('the hero does not walk through a wall', () => {
@@ -128,21 +128,6 @@ test('a crowd standing on one spot spreads out without being flung away', () => 
   const spots = new Set(world.foes.map(({ x, y }) => `${x.toFixed(1)}:${y.toFixed(1)}`));
   assert.ok(spots.size > 60);
   assert.ok(world.foes.every((foe) => distance(foe, world.party[0]) < 12));
-});
-
-test('slow motion slows the world and the player can end it', () => {
-  const world = createWorld(openMap());
-  const start = world.hero.x;
-  run(world, 1, [{ type: COMMAND.TOGGLE_SLOW }, steer({ moveX: 1 })]);
-  assert.ok(world.hero.x - start < world.hero.speed * 0.3);
-  step(world, FRAME, [{ type: COMMAND.TOGGLE_SLOW }]);
-  assert.equal(world.slowLeft, 0);
-});
-
-test('slow motion ends by itself', () => {
-  const world = createWorld(openMap());
-  run(world, SLOW_SECONDS + 0.1, [{ type: COMMAND.TOGGLE_SLOW }]);
-  assert.equal(world.slowLeft, 0);
 });
 
 function worldAtCamp() {

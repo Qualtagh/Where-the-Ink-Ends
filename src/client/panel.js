@@ -1,5 +1,4 @@
 import { COMMAND, ORDER } from '../shared/commands.js';
-import { SLOW_SECONDS } from '../shared/simulation.js';
 import { hasShield } from '../shared/second-action.js';
 import { isTouchFirst } from './controls.js';
 import { createDrag } from './drag.js';
@@ -46,7 +45,6 @@ export function createPanel(world, controls, tooltip, menu) {
   };
   const waiting = iconButton('action glyph', 'Have the others wait or follow', controls.toggleWaiting, MARK.CALL_BACK);
   tooltip.explain(waiting, () => ({ text: controls.isAnyoneWaiting() ? 'Call everyone back' : 'Have the others wait here', key: 'F' }));
-  const slow = action('Slow time', 'Space', () => controls.send({ type: COMMAND.TOGGLE_SLOW }), MARK.SLOW);
   const sneak = action('Sneak', 'C', () => controls.send({ type: COMMAND.TOGGLE_SNEAK }), MARK.SNEAK);
   const autoAttack = action('Attack foes within reach by oneself', 'R', controls.toggleAutoAttack, MARK.AUTO_ATTACK);
   const second = createSecond(controls);
@@ -55,7 +53,6 @@ export function createPanel(world, controls, tooltip, menu) {
     'div', 'compartment actions',
     waiting,
     sneak,
-    slow,
     autoAttack,
     ...(isTouchFirst() ? [second] : []),
     bag,
@@ -98,7 +95,6 @@ export function createPanel(world, controls, tooltip, menu) {
       hotbar.update();
       write(second, hasShield(world.hero) ? MARK.GUARD : MARK.HEAVY);
       setShare(second, world.hero.guarding ? 1 : world.hero.strain ?? 0);
-      setShare(slow, Math.max(0, world.slowLeft) / SLOW_SECONDS);
       setShare(sneak, world.sneaking ? 1 : 0);
       setShare(waiting, controls.isAnyoneWaiting() ? 1 : 0);
       setShare(autoAttack, controls.attacksByItself() ? 1 : 0);
