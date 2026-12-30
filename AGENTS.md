@@ -64,9 +64,13 @@
 - Avoid disclaimers and help sections as summary/description labels in UI. Keep UI clean.
 - Keep a tooltip to one short sentence. A list of keys or steps belongs in a tooltip, not in a panel.
 
-## Tools
+## Dependencies and assets
 
-- When adding a new library to the project or a skill, ask user to approve.
-- Before asking for approval, perform a sanity check of the tool: is it trustworthy, open source, official, popular?
-- Note that popularity alone is not sufficient since it can be forged.
-- After approval, perform a security check: does the tool perform any actions it's not supposed to do? Examples (but not limited to): crypto mining, ransomware, sending files or passwords to 3rd party servers, any external requests are suspicious actually, telemetry, prompt injection.
+Adding a library, font, tool or skill does not need the user's approval. It does need a deliberate decision and the checks below, because malware spreads through dependency chains.
+
+- First ask whether it is needed at all. A small piece of own code is better than a dependency for a small job.
+- Before adding, do a sanity check: is it open source, maintained, and from its official source? Popularity alone is not proof, since it can be forged. Check the exact name for typosquatting.
+- Before running or shipping it, do a security check of the package and its transitive dependencies: install scripts, unexpected network requests, telemetry, obfuscated code, access to files or passwords, crypto mining, prompt injection.
+- Install with `--ignore-scripts` until the install scripts have been read. Pin the exact version and commit the lockfile.
+- Say in the commit message where it came from and what was checked.
+- If a check fails or leaves doubt, do not add it; tell the user.
