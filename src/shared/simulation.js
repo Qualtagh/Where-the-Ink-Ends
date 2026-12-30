@@ -29,7 +29,7 @@ export function createWorld(map = createMap()) {
   const world = {
     map, foes: [], shots: [], events: [], nests: createNests(map),
     turrets: map.turrets.map((spot) => ({ ...spot, aim: 0, cooldown: 0 })),
-    partyFlow: createFlow(map.grid), heroFlow: createFlow(map.grid), flowAge: Infinity,
+    partyFlow: createFlow(map.grid), breachFlow: createFlow(map.grid, { breaches: true }), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, breachFlowDue: false,
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, attack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
@@ -193,12 +193,18 @@ function advance(world, dt) {
 }
 
 function refreshFlows(world, standing, dt) {
+  const { grid } = world.map;
+  const hunted = world.foes.some(isHostile) || world.nests.some((nest) => nest.awake);
   world.flowAge += dt;
-  if (world.flowAge < FLOW_SECONDS) return;
-  world.flowAge = 0;
-  spreadFlow(world.map.grid, world.heroFlow, [world.hero]);
-  if (world.foes.some(isHostile) || world.nests.some((nest) => nest.awake)) {
-    spreadFlow(world.map.grid, world.partyFlow, standing, CHASE_REACH);
+  if (world.flowAge >= FLOW_SECONDS) {
+    world.flowAge = 0;
+    spreadFlow(grid, world.heroFlow, [world.hero]);
+    if (hunted) spreadFlow(grid, world.partyFlow, standing, CHASE_REACH);
+    // Left to the next step, so that no single frame pays for all three flows.
+    world.breachFlowDue = hunted;
+  } else if (world.breachFlowDue) {
+    world.breachFlowDue = false;
+    spreadFlow(grid, world.breachFlow, standing, CHASE_REACH);
   }
 }
 

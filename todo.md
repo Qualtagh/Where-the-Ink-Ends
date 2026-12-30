@@ -10,10 +10,10 @@ Everything the player can see should be usable or destructible in a way that fit
 | Healing herb, mushroom | pick, cut, burn | replant and farm; brew |
 | Rock | break with a pickaxe or an explosion | push onto foes; take cover behind it |
 | Grave | read, break | dig up; mourn |
-| Brick wall | break with a pickaxe or an explosion | build and repair |
+| Brick wall | break with a pickaxe or an explosion; rhinos and hollow ones break through | build and repair |
 | Cliff | break with a pickaxe or an explosion | climb |
 | Secret door | opens when the right candles burn; break with a pickaxe or an explosion | other locks |
-| Door | open, close, chop, burn | lock with a key; foes break it down |
+| Door | open, close, chop, burn; rhinos and hollow ones break it down | lock with a key |
 | Window | | look through; climb in; smash |
 | Sign | read, chop, burn | write one's own; turn it to mislead foes |
 | Tent | rest, which heals everyone; cut, burn | pack up and pitch elsewhere |
@@ -41,7 +41,5 @@ Everything the player can see should be usable or destructible in a way that fit
 
 ## Known gaps
 
-- Blighted creatures ignore walls and things in their way: they walk around and never break them.
-- Companions do not avoid fire.
 - Sentries see as far by night as by day.
 - Personalities are fixed. They should grow from traits and from what a companion lives through.

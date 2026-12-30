@@ -39,7 +39,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 - The left button does what fits the thing under it: it uses a chest, a herb or a person, and attacks otherwise. Near enemies it always attacks, so a fight is never interrupted by a door.
 - One bag without a limit, shared by the party. Things on the ground are picked up by walking near them.
 - Companions act by temperament when they have no order. The guard and the scribe follow, she at a distance from foes; the dog circles and protects; the cat goes its own way and hunts small prey. Each has its own daring, retreats when badly hurt, and leaves a fight when the hero leaves.
-- Foes act by kind: rats are brave only in a pack, spiders come from the side, rhinos charge, hollow ones hardly ever give up. They lose interest instead of stopping at a line, and none of them bears the light of the campfire.
+- Foes act by kind: rats are brave only in a pack, spiders come from the side, rhinos charge, hollow ones hardly ever give up. Rhinos and hollow ones break through a wall or a door when the way around is long or there is none; the others need an opening. They lose interest instead of stopping at a line, and none of them bears the light of the campfire.
 - The player can be any member of the party, animals included. The others then act by temperament. When the played one falls, control passes to the nearest one standing.
 - An order to go somewhere ends on arrival. The companion waits there, joins the hero who passes by, and comes after a hero who walks far away.
 - People wear gear on the head, body and feet, a weapon and a shield, and a charm; animals wear only a charm. Gear softens blows, strengthens attacks or quickens steps.

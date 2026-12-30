@@ -4,7 +4,7 @@ import { COMMAND, EVENT } from '../src/shared/commands.js';
 import { isSolid } from '../src/shared/grid.js';
 import { propAt, usablesNear } from '../src/shared/pointing.js';
 import { createWorld } from '../src/shared/simulation.js';
-import { aloneWith, openMap, run, steer } from './field.js';
+import { addFoe, aloneWith, openMap, run, steer } from './field.js';
 
 const ROOM = [9, 10].flatMap((row) => [12, 13, 14, 15].map((column) => ({ column, row })));
 
@@ -64,4 +64,18 @@ test('candles open only the door of their own lock', () => {
   light(0);
   assert.equal(isShut(20.5), false);
   assert.equal(isShut(30.5), true);
+});
+
+test('a hollow one breaks a brick wall to reach the party but not a cliff', () => {
+  const wallLeft = (kind) => {
+    const props = Array.from({ length: 20 }, (_, row) => ({ kind, x: 12.5, y: row + 0.5, column: 12, row }));
+    const world = createWorld(openMap({ props }));
+    aloneWith(world, 'hero');
+    Object.assign(world.hero, { x: 9, health: 1e6, maxHealth: 1e6 });
+    addFoe(world, 'hollow', 14.5, 10, { damage: 5 });
+    run(world, 12);
+    return world.props.size;
+  };
+  assert.ok(wallLeft('wall') < 20);
+  assert.equal(wallLeft('cliff'), 20);
 });
