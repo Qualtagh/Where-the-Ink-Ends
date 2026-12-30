@@ -239,3 +239,12 @@ test('a nest whose brood is beaten closes and leaves its reward', () => {
   assert.equal(world.nests[0].closed, true);
   assert.equal(world.bag.crossbow, 1);
 });
+
+test('sleeping in a bed turns day into night and back', () => {
+  const world = worldWith({ kind: 'bed' });
+  const sleep = { type: COMMAND.USE, targetId: only(world).id };
+  run(world, 0.5, [sleep]);
+  assert.equal(world.night, true);
+  run(world, 0.5, [sleep]);
+  assert.equal(world.night, false);
+});

@@ -12,7 +12,7 @@ const ORDER_MARK = Object.freeze({
   [ORDER.FOLLOW]: '', [ORDER.GO]: MARK.GO, [ORDER.STAY]: MARK.STAY, [ORDER.STRIKE]: MARK.STRIKE, [ORDER.FETCH]: MARK.FETCH,
 });
 
-export function createPanel(world, stage, controls) {
+export function createPanel(world, controls) {
   dressPage();
   const tooltip = createTooltip();
   const drag = createDrag();
@@ -39,8 +39,8 @@ export function createPanel(world, stage, controls) {
     element('div', 'band'),
     actions,
   );
-  const sky = iconButton('sky glyph', 'Switch between day and night', () => { stage.night = !stage.night; });
-  tooltip.explain(sky, () => ({ text: stage.night ? 'Bring the day' : 'Bring the night' }));
+  const sky = iconButton('sky glyph', 'Switch between day and night', () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
+  tooltip.explain(sky, () => ({ text: world.night ? 'Bring the day' : 'Bring the night' }));
   const hud = element('div', 'hud', inventory.view, panel);
   document.body.append(hud, sky);
   for (const surface of [hud, sky]) surface.addEventListener('mousedown', (event) => event.preventDefault());
@@ -55,7 +55,7 @@ export function createPanel(world, stage, controls) {
 
   return {
     update() {
-      write(sky, stage.night ? MARK.NIGHT : MARK.DAY);
+      write(sky, world.night ? MARK.NIGHT : MARK.DAY);
       for (const card of cards) card.update();
       hotbar.update();
       setShare(slow, Math.max(0, world.slowLeft) / SLOW_SECONDS);

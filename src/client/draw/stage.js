@@ -25,8 +25,8 @@ export function createStage(app) {
 
   let darkness = -1;
   let daylightListeners = [];
-  const shiftDaylight = (dt) => {
-    const goal = stage.night ? 1 : 0;
+  const shiftDaylight = (night, dt) => {
+    const goal = night ? 1 : 0;
     const next = darkness < 0 ? goal : darkness + Math.max(-dt / DUSK_SECONDS, Math.min(dt / DUSK_SECONDS, goal - darkness));
     if (next === darkness) return;
     darkness = next;
@@ -37,7 +37,7 @@ export function createStage(app) {
     for (const { listener } of daylightListeners) listener(1 - darkness);
   };
   const stage = {
-    objects, shadows, effects, lights, night: false, unit: 1, x: 0, y: 0,
+    objects, shadows, effects, lights, unit: 1, x: 0, y: 0,
     onDaylight(owner, listener) {
       daylightListeners.push({ owner, listener });
       if (darkness >= 0) listener(1 - darkness);
@@ -67,8 +67,8 @@ export function createStage(app) {
         y: this.y + (point.y - app.screen.height / 2) / this.unit,
       };
     },
-    drawLight(dt) {
-      shiftDaylight(dt);
+    drawLight(night, dt) {
+      shiftDaylight(night, dt);
       const { width, height } = app.screen;
       lightMap.resize(width, height, LIGHT_DETAIL);
       lightOverlay.setSize(width, height);
