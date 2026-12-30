@@ -1,5 +1,6 @@
-import { Container } from 'pixi.js';
+import { Container, Text } from 'pixi.js';
 import { CHEST } from '../../shared/combat.js';
+import { FONT } from '../art/fonts.js';
 import { dayName, hasDayLook } from '../art/library.js';
 import { heightOf } from './figures.js';
 import { addLight, glyphSprite } from './stage.js';
@@ -15,25 +16,48 @@ const UNDERFOOT = -0.5;
 const STUCK_SECONDS = 3;
 const TOPPLE_SECONDS = 1.1;
 const SPEECH_SECONDS = 5;
-const BUBBLE_LIFT = 2.1;
+const BUBBLE_LIFT = 1.8;
+const BUBBLE_INK = 0x5c4633;
+const PICTURES_HEIGHT = 1.1;
 const WORD_WIDTH = 0.85;
+const LINE = Object.freeze({ fontPx: 48, size: 0.62, widest: 9, padding: 0.3 });
 const STRIKES = Object.freeze({
   slash: { glyph: 'slash', height: 1.7, reach: 1.15 },
   bite: { glyph: 'scratch', height: 0.35, reach: 0.85 },
   scratch: { glyph: 'scratch', height: 0.6, reach: 0.85 },
 });
 
-function buildBubble(words) {
+function buildBubble(width, height) {
   const bubble = new Container();
-  const paper = glyphSprite('bubble', 1, { anchorY: 0.5 });
-  paper.setSize(words.length * WORD_WIDTH + 0.4, 1.1);
+  const paper = glyphSprite('bubble', 1);
+  paper.setSize(width, height);
   bubble.addChild(paper);
+  return bubble;
+}
+
+function buildLineBubble(line) {
+  const { fontPx, size, widest, padding } = LINE;
+  const scale = size / fontPx;
+  const text = new Text({
+    text: line,
+    anchor: { x: 0.5, y: 1 },
+    style: { fontFamily: FONT.SANS, fontSize: fontPx, fill: BUBBLE_INK, align: 'center', wordWrap: true, wordWrapWidth: widest / scale },
+  });
+  text.scale.set(scale);
+  text.y = -padding;
+  const bubble = buildBubble(text.width + padding * 2, text.height + padding * 2);
+  bubble.addChild(text);
+  return bubble;
+}
+
+function buildPictureBubble(words) {
+  const bubble = buildBubble(words.length * WORD_WIDTH + 0.4, PICTURES_HEIGHT);
   words.forEach((word, i) => {
     const sprite = glyphSprite(hasDayLook(word) ? dayName(word) : word, 0.7, { anchorY: 0.5 });
     const fit = Math.min(1, 0.75 / Math.max(sprite.width, sprite.height));
     sprite.scale.set(sprite.scale.x * fit);
-    if (word.length === 1) sprite.tint = 0x5c4633;
-    sprite.x = (i - (words.length - 1) / 2) * WORD_WIDTH;
+    if (word.length === 1) sprite.tint = BUBBLE_INK;
+    sprite.position.set((i - (words.length - 1) / 2) * WORD_WIDTH, -PICTURES_HEIGHT / 2);
     bubble.addChild(sprite);
   });
   return bubble;
@@ -53,6 +77,12 @@ export function createEffects(stage) {
   const add = (sprite, seconds, animate) => {
     stage.effects.addChild(sprite);
     return keep(sprite, seconds, animate);
+  };
+  const hangBubble = (source, bubble) => {
+    speech.get(source)?.end();
+    bubble.position.set(source.x, source.y - BUBBLE_LIFT);
+    const item = add(bubble, SPEECH_SECONDS, (share) => { bubble.alpha = Math.min(1, share * 8); });
+    speech.set(source, { end: () => { item.seconds = 0; } });
   };
   const flash = (x, y, radius) => {
     const light = addLight(stage, x, y, radius, FIRE_LIGHT);
@@ -141,12 +171,11 @@ export function createEffects(stage) {
         sprite.alpha = Math.min(1, share * 4);
       });
     },
-    speak(source, words) {
-      speech.get(source)?.end();
-      const bubble = buildBubble(words);
-      bubble.position.set(source.x, source.y - BUBBLE_LIFT);
-      const item = add(bubble, SPEECH_SECONDS, (share) => { bubble.alpha = Math.min(1, share * 8); });
-      speech.set(source, { end: () => { item.seconds = 0; } });
+    speak(source, line) {
+      hangBubble(source, buildLineBubble(line));
+    },
+    showPictures(source, words) {
+      hangBubble(source, buildPictureBubble(words));
     },
     burst(x, y, scale = 1) {
       const burst = glyphSprite('burst', 1, { anchorY: 0.5 });

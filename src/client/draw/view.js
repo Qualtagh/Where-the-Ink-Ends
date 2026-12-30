@@ -47,7 +47,8 @@ export function createView(stage, world) {
     [EVENT.PROP_ADDED]: ({ prop }) => scenery.add(prop),
     [EVENT.PICKED]: ({ item, x, y }) => effects.rise(item, x, y),
     [EVENT.HEALED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),
-    [EVENT.SPOKE]: ({ source, words }) => effects.speak(source, words),
+    [EVENT.SPOKE]: ({ source, line }) => effects.speak(source, line),
+    [EVENT.PICTURES_SHOWN]: ({ source, words }) => effects.showPictures(source, words),
     [EVENT.ALARM]: ({ foe }) => effects.rise('bell', foe.x, foe.y - heightOf(foe.kind)),
     [EVENT.CHAMBER_FOUND]: ({ chamber, props }) => scenery.reveal(chamber, props),
   };

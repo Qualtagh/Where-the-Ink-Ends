@@ -63,6 +63,7 @@
 - For buttons, prefer icons over text labels if there exists a matching and precise option. It's ok to move the label to tooltip.
 - Avoid disclaimers and help sections as summary/description labels in UI. Keep UI clean.
 - Depict things as images, not as labels. A spell, a state, an item or an event is shown by what it looks like, not by a word for it. Characters may be used as shapes and texture, but not to spell out what the player should see.
+- Preferring pictures to words is about the interface and effects, not about what people in the world say. They speak in words, as described in [design.md](design.md).
 - Keep a tooltip to one short sentence. A list of keys or steps belongs in a tooltip, not in a panel.
 
 ## Dependencies and assets
