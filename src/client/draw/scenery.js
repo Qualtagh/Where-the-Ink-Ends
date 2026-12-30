@@ -1,6 +1,7 @@
 import { CAMPFIRE, FIELD, HOUSE, streamX } from '../../shared/map.js';
 import { HARM } from '../../shared/materials.js';
 import { hash } from '../../shared/noise.js';
+import { heightOf } from '../../shared/props.js';
 import { mixHex } from '../art/colour.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
 
@@ -12,11 +13,6 @@ const SHAKE_SECONDS = 0.25;
 const COVERS = new Set(['pine', 'oak', 'deadTree', 'tent']);
 const TOPPLES = new Set(['pine', 'oak', 'deadTree', 'sign']);
 const DRAWN_ELSEWHERE = new Set(['turret']);
-const PROP_HEIGHT = Object.freeze({
-  pine: 3.5, oak: 3.1, fern: 0.8, herb: 0.55, mushroom: 0.55, deadTree: 2.7, rock: 1.2, grave: 1.2,
-  stump: 0.75, tent: 2.3, sign: 1.4, bed: 1.35, books: 0.75, table: 1.1, chair: 1.05, crate: 0.95,
-  barrel: 1.05, vase: 0.8, candle: 0.55, lantern: 0.8, chest: 0.85, door: 1.35,
-});
 const FLAT = new Set(['fern', 'herb', 'mushroom', 'candle', 'door']);
 const LAMPS = Object.freeze({ lantern: 5.5, candle: 7.5 });
 const NARROW_DOOR = 0.45;
@@ -87,7 +83,7 @@ export function buildScenery(stage, props, effects) {
       } else if (TOPPLES.has(prop.kind) && harm !== HARM.FIRE) effects.topple(view.sprite);
       else {
         view.sprite.destroy({ children: true });
-        if (harm) effects.dissolve(prop.x, prop.y, PROP_HEIGHT[prop.kind] * prop.size);
+        if (harm) effects.dissolve(prop.x, prop.y, heightOf(prop));
       }
     },
     uncover(party, dt) {
@@ -128,8 +124,8 @@ function keyOf(column, row) {
 }
 
 function buildProp(stage, prop, flames) {
-  const { kind, x, y, size } = prop;
-  const height = PROP_HEIGHT[kind] * size;
+  const { kind, x, y } = prop;
+  const height = heightOf(prop);
   const sprite = scenerySprite(stage, kind, height);
   const halfWidth = sprite.width / 2;
   if (hash(x, y) > 0.5 && kind !== 'sign' && kind !== 'door') sprite.scale.x *= -1;

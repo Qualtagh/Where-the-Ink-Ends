@@ -12,7 +12,7 @@ const LOOKS = Object.freeze({
   rat: { beast: 'blightRat', height: 0.75, glow: 'blighted' },
   spider: { beast: 'blightSpider', height: 0.95, glow: 'blighted' },
   scorpion: { beast: 'blightScorpion', height: 1.2, glow: 'blighted' },
-  boar: { beast: 'blightBoar', height: 1.35, glow: 'blighted' },
+  rhino: { beast: 'blightRhino', height: 1.3, glow: 'blighted' },
   hollow: { head: 'blightSkull', clothes: 'blightCoat', boots: 'blightBoot', weapon: 'blightSword', height: 1.8, glow: 'blighted' },
 });
 const WEAPON_POINTS = Object.freeze({

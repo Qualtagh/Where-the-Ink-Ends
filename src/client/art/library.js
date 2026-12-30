@@ -38,6 +38,9 @@ const toned = (name, emoji, options) => ({
 });
 const vivid = (emoji) => colour(emoji, { grade: GRADE.VIVID, outline: 3 });
 
+const EXTRA_ARROW = Object.freeze({ family: FONT.SYMBOLS, colour: '#a39783', outline: 6 });
+const bakeQuiverBow = (bow) => bakeFan(bow, bakeText('➤', EXTRA_ARROW), -Math.PI / 4, [-1.05, -0.5, 0.5, 1.05]);
+
 const RECIPES = Object.freeze({
   ...scenery('pine', '🌲', PINE),
   ...scenery('oak', '🌳', LEAF),
@@ -65,8 +68,8 @@ const RECIPES = Object.freeze({
   fire: vivid('🔥'),
   ...toned('wood', '🪵'),
   ...toned('bow', '🏹'),
-  crossbow: () => bakeFan(bakeColour('🏹'), 3, 0.38),
-  [dayName('crossbow')]: () => bakeFan(bakeColour('🏹', PALE_LOOK), 3, 0.38),
+  crossbow: () => bakeQuiverBow(bakeColour('🏹')),
+  [dayName('crossbow')]: () => bakeQuiverBow(bakeColour('🏹', PALE_LOOK)),
   ...toned('sword', '🗡️', { onlyBody: true }),
   ...toned('axe', '🪓'),
   ...toned('pickaxe', '⛏️'),
@@ -94,7 +97,7 @@ const RECIPES = Object.freeze({
   ...toned('dog', '🐕‍🦺'),
   ...toned('cat', '🐈‍⬛'),
   blightRat: engraved('🐀', BLIGHTED),
-  blightBoar: engraved('🐗', BLIGHTED),
+  blightRhino: engraved('🦏', BLIGHTED),
   blightSpider: engraved('🕷️', BLIGHTED),
   blightScorpion: engraved('🦂', BLIGHTED),
   blightSkull: engraved('💀', BLIGHTED),

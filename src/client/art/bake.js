@@ -18,14 +18,19 @@ export function bakeColour(character, { grade = GRADE.MUTED, outline = 5, rim = 
   return withOutline(trim(canvas), outline, rim);
 }
 
-export function bakeFan(canvas, count, spread) {
-  const size = Math.hypot(canvas.width, canvas.height) * 1.2;
+export function bakeFan(bow, arrow, heading, turns) {
+  const size = Math.hypot(bow.width, bow.height) * 1.6;
   const result = createCanvas(size, size);
   const ctx = context(result);
-  for (let i = 0; i < count; i += 1) {
-    ctx.setTransform(1, 0, 0, 1, size / 2, size / 2);
-    ctx.rotate((i - (count - 1) / 2) * spread);
-    ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+  const length = bow.width * 0.2;
+  const thickness = (arrow.height / arrow.width) * length;
+  ctx.translate(size / 2, size / 2);
+  ctx.drawImage(bow, -bow.width / 2, -bow.height / 2);
+  for (const turn of turns) {
+    ctx.save();
+    ctx.rotate(heading + turn);
+    ctx.drawImage(arrow, bow.width * 0.56, -thickness / 2, length, thickness);
+    ctx.restore();
   }
   return trim(result);
 }

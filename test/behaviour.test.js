@@ -7,7 +7,7 @@ import { addFoe, aloneWith, distance, openMap, run, steer } from './field.js';
 test('companions do not run off to a foe far from the hero', () => {
   const world = createWorld(openMap());
   const [hero, guard] = aloneWith(world, 'hero', 'guard');
-  addFoe(world, 'boar', 14, 10, { speed: 0, charges: false });
+  addFoe(world, 'rhino', 14, 10, { speed: 0, charges: false });
   run(world, 3);
   assert.ok(distance(guard, hero) < 4);
 });
@@ -15,7 +15,7 @@ test('companions do not run off to a foe far from the hero', () => {
 test('companions break off a fight when the hero leaves', () => {
   const world = createWorld(openMap({ width: 80 }));
   const [hero, guard] = aloneWith(world, 'hero', 'guard');
-  addFoe(world, 'boar', 8, 10, { speed: 0, charges: false, health: 1e6, damage: 0 });
+  addFoe(world, 'rhino', 8, 10, { speed: 0, charges: false, health: 1e6, damage: 0 });
   run(world, 2);
   run(world, 6, [steer({ moveX: 1 })]);
   assert.ok(distance(guard, hero) < 8);
@@ -34,9 +34,9 @@ test('a badly hurt companion hides behind the hero', () => {
 test('the cat leaves big foes alone', () => {
   const world = createWorld(openMap());
   aloneWith(world, 'hero', 'cat');
-  const boar = addFoe(world, 'boar', 9, 10, { speed: 0, damage: 0 });
+  const rhino = addFoe(world, 'rhino', 9, 10, { speed: 0, damage: 0 });
   run(world, 3);
-  assert.equal(boar.health, boar.maxHealth);
+  assert.equal(rhino.health, rhino.maxHealth);
 });
 
 test('a lone rat keeps its distance and a pack does not', () => {
@@ -52,13 +52,13 @@ test('a lone rat keeps its distance and a pack does not', () => {
   assert.ok(nearestAfter(6) < 2);
 });
 
-test('a boar charges faster than it walks', () => {
+test('a rhino charges faster than it walks', () => {
   const world = createWorld(openMap());
   const [hero] = aloneWith(world, 'hero');
   Object.assign(hero, { x: 8, y: 10 });
-  const boar = addFoe(world, 'boar', 14, 10);
+  const rhino = addFoe(world, 'rhino', 14, 10);
   run(world, 1.3);
-  assert.ok(14 - boar.x > boar.speed * 1.3);
+  assert.ok(14 - rhino.x > rhino.speed * 1.3);
   assert.ok(hero.health < hero.maxHealth);
 });
 

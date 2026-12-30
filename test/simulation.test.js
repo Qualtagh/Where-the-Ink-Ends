@@ -63,7 +63,7 @@ test('an arrow stops at a wall', () => {
   const world = createWorld(openMap({ walls: [[10, 8, 11, 12]] }));
   aloneWith(world, 'hero');
   Object.assign(world.hero, { x: 6, y: 10 });
-  const foe = addFoe(world, 'boar', 14, 10, { speed: 0 });
+  const foe = addFoe(world, 'rhino', 14, 10, { speed: 0 });
   run(world, 1, [steer({ attack: true })]);
   assert.equal(foe.health, foe.maxHealth);
 });
@@ -72,9 +72,9 @@ test('a fireball hurts every foe around its goal', () => {
   const world = createWorld(openMap());
   world.hero.x = 5;
   aloneWith(world, 'scribe');
-  const near = addFoe(world, 'boar', 12, 10, { speed: 0 });
-  const beside = addFoe(world, 'boar', 13, 10, { speed: 0 });
-  const away = addFoe(world, 'boar', 18, 10, { speed: 0 });
+  const near = addFoe(world, 'rhino', 12, 10, { speed: 0 });
+  const beside = addFoe(world, 'rhino', 13, 10, { speed: 0 });
+  const away = addFoe(world, 'rhino', 18, 10, { speed: 0 });
   run(world, 1.2);
   assert.ok(near.health < near.maxHealth);
   assert.ok(beside.health < beside.maxHealth);

@@ -58,7 +58,7 @@ test('a pickaxe opens a gap in a brick wall', () => {
 test('a burning oil barrel explodes and hurts foes around it', () => {
   const world = worldWith({ kind: 'barrel' }, 'wand');
   Object.assign(world.hero, { x: 1, y: 10 });
-  const foe = addFoe(world, 'boar', 9.5, 10, { speed: 0, charges: false });
+  const foe = addFoe(world, 'rhino', 9.5, 10, { speed: 0, charges: false });
   run(world, 2.5, [attackThing]);
   assert.equal(world.props.size, 0);
   assert.ok(foe.health < foe.maxHealth);

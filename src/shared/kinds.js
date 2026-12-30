@@ -26,12 +26,12 @@ export const FOES = Object.freeze({
   rat: { health: 2, speed: 4.3, damage: 1, size: 0.24, sight: 11, patience: 5, courage: 3 },
   spider: { health: 3, speed: 3.8, damage: 1.2, size: 0.3, sight: 10, patience: 4, flanks: true },
   scorpion: { health: 6, speed: 3.4, damage: 2, size: 0.34, sight: 9, patience: 2.5 },
-  boar: { health: 14, speed: 3, damage: 3.5, size: 0.44, sight: 12, patience: 7, charges: true },
+  rhino: { health: 14, speed: 3, damage: 3.5, size: 0.44, sight: 12, patience: 7, charges: true },
   hollow: { health: 22, speed: 2.6, damage: 5, size: 0.36, sight: 16, patience: 25 },
 });
 
 export const FOE_ORDER = Object.freeze([
-  'rat', 'spider', 'rat', 'scorpion', 'spider', 'rat', 'boar', 'rat', 'spider', 'scorpion', 'rat', 'hollow',
+  'rat', 'spider', 'rat', 'scorpion', 'spider', 'rat', 'rhino', 'rat', 'spider', 'scorpion', 'rat', 'hollow',
 ]);
 
 export const FOE_REACH = 1.15;

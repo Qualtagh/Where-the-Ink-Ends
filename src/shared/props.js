@@ -10,30 +10,30 @@ export const USE = Object.freeze({
 });
 
 export const PROP_KINDS = Object.freeze({
-  pine: { material: MATERIAL.TREE, health: 12, reach: 0.3, yields: { wood: 2 }, remains: 'stump' },
-  oak: { material: MATERIAL.TREE, health: 15, reach: 0.3, yields: { wood: 3 }, remains: 'stump' },
-  deadTree: { material: MATERIAL.DEAD_TREE, health: 8, reach: 0.3, yields: { wood: 1 }, remains: 'stump' },
-  fern: { material: MATERIAL.PLANT, health: 1 },
-  herb: { material: MATERIAL.PLANT, health: 1, yields: { herb: 1 }, use: USE.GATHER },
-  mushroom: { material: MATERIAL.PLANT, health: 1, yields: { mushroom: 1 }, use: USE.GATHER },
-  stump: { material: MATERIAL.WOOD, health: 8, reach: 0.25, yields: { wood: 1 } },
-  rock: { material: MATERIAL.STONE, health: 14, reach: 0.45, yields: { stone: 3 } },
-  grave: { material: MATERIAL.STONE, health: 8, reach: 0.35, yields: { stone: 1 }, use: USE.READ },
-  wall: { material: MATERIAL.BRICK, health: 14, yields: { stone: 1 } },
-  sign: { material: MATERIAL.WOOD, health: 4, reach: 0.2, yields: { wood: 1 }, use: USE.READ },
-  tent: { material: MATERIAL.CLOTH, health: 12, reach: 0.95, yields: { cloth: 2 }, use: USE.REST },
-  bed: { material: MATERIAL.CLOTH, health: 10, reach: 0.8, yields: { cloth: 1, wood: 1 }, use: USE.SLEEP },
-  books: { material: MATERIAL.PAPER, health: 2, hit: 0.35, use: USE.READ },
-  table: { material: MATERIAL.WOOD, health: 6, reach: 0.4, yields: { wood: 1 } },
-  chair: { material: MATERIAL.WOOD, health: 4, hit: 0.35, yields: { wood: 1 } },
-  crate: { material: MATERIAL.WOOD, health: 5, reach: 0.35, yields: { wood: 1, herb: 1 } },
-  barrel: { material: MATERIAL.OIL, health: 6, reach: 0.35 },
-  vase: { material: MATERIAL.PORCELAIN, health: 1, hit: 0.35, yields: { potion: 1 } },
-  chest: { material: MATERIAL.WOOD, health: 10, reach: 0.35, use: USE.OPEN },
-  lantern: { material: MATERIAL.PAPER, health: 1, hit: 0.3, use: USE.LIGHT },
-  candle: { material: MATERIAL.IRON, health: 1, use: USE.LIGHT },
-  door: { material: MATERIAL.WOOD, health: 10, yields: { wood: 1 }, use: USE.DOOR },
-  turret: { material: MATERIAL.IRON, health: 1, reach: 0.4 },
+  pine: { height: 3.5, material: MATERIAL.TREE, health: 12, reach: 0.3, yields: { wood: 2 }, remains: 'stump' },
+  oak: { height: 3.1, material: MATERIAL.TREE, health: 15, reach: 0.3, yields: { wood: 3 }, remains: 'stump' },
+  deadTree: { height: 2.7, material: MATERIAL.DEAD_TREE, health: 8, reach: 0.3, yields: { wood: 1 }, remains: 'stump' },
+  fern: { height: 0.8, material: MATERIAL.PLANT, health: 1 },
+  herb: { height: 0.55, material: MATERIAL.PLANT, health: 1, yields: { herb: 1 }, use: USE.GATHER },
+  mushroom: { height: 0.55, material: MATERIAL.PLANT, health: 1, yields: { mushroom: 1 }, use: USE.GATHER },
+  stump: { height: 0.75, material: MATERIAL.WOOD, health: 8, reach: 0.25, yields: { wood: 1 } },
+  rock: { height: 1.2, material: MATERIAL.STONE, health: 14, reach: 0.45, yields: { stone: 3 } },
+  grave: { height: 1.2, material: MATERIAL.STONE, health: 8, reach: 0.35, yields: { stone: 1 }, use: USE.READ },
+  wall: { height: 1, material: MATERIAL.BRICK, health: 14, yields: { stone: 1 } },
+  sign: { height: 1.4, material: MATERIAL.WOOD, health: 4, reach: 0.2, yields: { wood: 1 }, use: USE.READ },
+  tent: { height: 2.3, material: MATERIAL.CLOTH, health: 12, reach: 0.95, yields: { cloth: 2 }, use: USE.REST },
+  bed: { height: 1.35, material: MATERIAL.CLOTH, health: 10, reach: 0.8, yields: { cloth: 1, wood: 1 }, use: USE.SLEEP },
+  books: { height: 0.75, material: MATERIAL.PAPER, health: 2, hit: 0.35, use: USE.READ },
+  table: { height: 1.1, material: MATERIAL.WOOD, health: 6, reach: 0.4, yields: { wood: 1 } },
+  chair: { height: 1.05, material: MATERIAL.WOOD, health: 4, hit: 0.35, yields: { wood: 1 } },
+  crate: { height: 0.95, material: MATERIAL.WOOD, health: 5, reach: 0.35, yields: { wood: 1, herb: 1 } },
+  barrel: { height: 1.05, material: MATERIAL.OIL, health: 6, reach: 0.35 },
+  vase: { height: 0.8, material: MATERIAL.PORCELAIN, health: 1, hit: 0.35, yields: { potion: 1 } },
+  chest: { height: 0.85, material: MATERIAL.WOOD, health: 10, reach: 0.35, use: USE.OPEN },
+  lantern: { height: 0.8, material: MATERIAL.PAPER, health: 1, hit: 0.3, use: USE.LIGHT },
+  candle: { height: 0.55, material: MATERIAL.IRON, health: 1, use: USE.LIGHT },
+  door: { height: 1.35, material: MATERIAL.WOOD, health: 10, yields: { wood: 1 }, use: USE.DOOR },
+  turret: { height: 1.8, material: MATERIAL.IRON, health: 1, reach: 0.4 },
 });
 
 const FIRST_ID = 2e6;
@@ -64,6 +64,10 @@ export function propNear(world, x, y, reach, accept) {
 
 export function materialOf(prop) {
   return PROP_KINDS[prop.kind].material;
+}
+
+export function heightOf(prop) {
+  return PROP_KINDS[prop.kind].height * prop.size;
 }
 
 export function girthOf(prop) {
