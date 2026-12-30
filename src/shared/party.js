@@ -25,6 +25,9 @@ const PATROL_TURN = 0.55;
 const ROAM_REACH = 5.5;
 const ROAM_SECONDS = 3.5;
 const CLOSE_RANKS = 3;
+const RALLY_REACH = 11;
+const RALLY_SECONDS = 2.5;
+const ATTACKER_REACH = 3;
 const CROWD_REACH = 5;
 const BREAK_AWAY = 2;
 const COVER_DISTANCE = 2.5;
@@ -69,7 +72,7 @@ export function commandCompanion(world, ally, slot, dt) {
     takeCover(world, ally, threat, dt);
     return;
   }
-  const foe = chooseFoe(world, ally);
+  const foe = attackerOfFriend(world, ally) ?? chooseFoe(world, ally);
   if (foe) {
     fight(world, ally, foe, dt);
     return;
@@ -180,6 +183,25 @@ function fallenFriend(world, ally) {
   return world.party.find((member) => !isStanding(member) && Math.hypot(member.x - ally.x, member.y - ally.y) < RESCUE_REACH);
 }
 
+function attackerOfFriend(world, ally) {
+  let nearest = null;
+  let nearestDistance = RALLY_REACH;
+  for (const friend of world.party) {
+    if (friend === ally || !isStanding(friend) || friend.sinceHurt > RALLY_SECONDS) continue;
+    if (Math.hypot(friend.x - ally.x, friend.y - ally.y) > RALLY_REACH) continue;
+    const foe = foeNear(world, friend.x, friend.y, ATTACKER_REACH, (other) => isHostile(other) && isPreyFor(ally, other));
+    const distance = foe ? Math.hypot(foe.x - ally.x, foe.y - ally.y) : Infinity;
+    if (distance >= nearestDistance) continue;
+    nearest = foe;
+    nearestDistance = distance;
+  }
+  return nearest;
+}
+
+function isPreyFor(ally, foe) {
+  return !(foe.size > ally.biggestPrey);
+}
+
 function chooseFoe(world, ally) {
   const posted = hasPost(ally);
   const centre = posted ? ally.order : world.hero;
@@ -187,7 +209,7 @@ function chooseFoe(world, ally) {
   const limit = posted ? Math.max(POST_REACH, ally.reach) : outnumbered ? CLOSE_RANKS : ally.boldness;
   if (Math.hypot(ally.x - centre.x, ally.y - centre.y) > limit + BREAK_AWAY) return null;
   return foeNear(world, ally.x, ally.y, limit + BREAK_AWAY, (foe) => (
-    isHostile(foe) && !(foe.size > ally.biggestPrey)
+    isHostile(foe) && isPreyFor(ally, foe)
     && Math.hypot(foe.x - centre.x, foe.y - centre.y) < limit && sees(world, ally, foe)
   ));
 }

@@ -35,7 +35,7 @@ export function createWorld(map = createMap()) {
   setUpProps(world, map.props);
   world.party = PARTY.map((kind, slot) => ({
     ...kind, ...campSpot(world, slot), id: 1e6 + slot, maxHealth: kind.health, order: { type: ORDER.FOLLOW },
-    vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: 0, revival: 0,
+    vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: Infinity, revival: 0,
   }));
   for (const member of world.party) {
     arm(member, member.weapon);

@@ -21,6 +21,16 @@ test('companions break off a fight when the hero leaves', () => {
   assert.ok(distance(guard, hero) < 8);
 });
 
+test('a companion comes to help a friend beaten by a crowd', () => {
+  const world = createWorld(openMap());
+  const [hero, guard] = aloneWith(world, 'hero', 'guard');
+  Object.assign(hero, { x: 10, y: 10, health: 1e6 });
+  Object.assign(guard, { x: 17, y: 10, order: { type: ORDER.STAY, x: 17, y: 10 } });
+  for (let i = 0; i < 16; i += 1) addFoe(world, 'rat', 9 - (i % 4) * 0.3, 9 + i * 0.1, { damage: 0.1 });
+  run(world, 3);
+  assert.equal(world.foes.length, 0);
+});
+
 test('a badly hurt companion hides behind the hero', () => {
   const world = createWorld(openMap());
   const [hero, guard] = aloneWith(world, 'hero', 'guard');

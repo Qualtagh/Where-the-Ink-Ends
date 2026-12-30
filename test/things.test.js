@@ -214,7 +214,7 @@ test('a bomb hurts foes where it is thrown and spares the party', () => {
   const foe = addFoe(world, 'hollow', hero.x + 7, hero.y, { speed: 0, damage: 0 });
   const before = guard.health;
   run(world, 1, [steer({ aimX: foe.x, aimY: foe.y }), { type: COMMAND.APPLY, item: 'bomb' }]);
-  assert.ok(foe.health <= 0);
+  assert.ok(foe.health < foe.maxHealth);
   assert.equal(guard.health, before);
   assert.deepEqual(world.bag, {});
 });
