@@ -46,6 +46,15 @@ export function bakeBlocks(blocks, colours, { outline = 5, rim = INK } = {}) {
   return withOutline(trim(canvas), outline, rim);
 }
 
+export function bakeStack(base, top, overlap) {
+  const lift = top.height * (1 - overlap);
+  const result = createCanvas(Math.max(base.width, top.width), base.height + lift);
+  const ctx = context(result);
+  ctx.drawImage(base, (result.width - base.width) / 2, lift);
+  ctx.drawImage(top, (result.width - top.width) / 2, 0);
+  return result;
+}
+
 export function bakeOnWheels(body, wheel, places) {
   const size = body.height * 0.85;
   const result = createCanvas(body.width, body.height + size * 0.5);

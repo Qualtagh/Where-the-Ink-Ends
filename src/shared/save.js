@@ -18,7 +18,6 @@ const MEMBER_FACTS = Object.freeze([...BODY_FACTS, 'weapon', 'gear', 'sinceHurt'
 const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'courageAge', 'brave', 'awake', 'notice', 'provoked', 'patience', 'post', 'gear', 'armour', 'damage', 'told']);
 const NEST_FACTS = Object.freeze(['id', 'health', 'left', 'untilNext', 'awake', 'provoked', 'vigil', 'hurt', 'closed']);
 const FOLK_FACTS = Object.freeze(['id', 'told', 'fullAt']);
-const TURRET_FACTS = Object.freeze(['aim', 'cooldown']);
 
 export function writeSave(world) {
   return JSON.stringify({
@@ -33,7 +32,6 @@ export function writeSave(world) {
     foundChambers: world.chambers.filter(({ found }) => found).map(({ name }) => name),
     nests: world.nests.map((nest) => pick(nest, NEST_FACTS)),
     folk: world.folk.map((person) => pick(person, FOLK_FACTS)),
-    turrets: world.turrets.map((turret) => pick(turret, TURRET_FACTS)),
   });
 }
 
@@ -48,7 +46,8 @@ export function readSave(text, map = createMap()) {
   restoreProps(world, saved.props);
   restoreById(world.nests, saved.nests);
   restoreById(world.folk, saved.folk);
-  world.turrets.forEach((turret, i) => Object.assign(turret, saved.turrets[i]));
+  // Turrets could not be broken before they could be built, and were saved with next to no health.
+  if (saved.turrets) for (const turret of world.turrets) turret.health = turret.maxHealth;
   world.foes = saved.foes.map(({ nestId, ...foe }) => ({
     ...FOES[foe.kind], ...foe, maxHealth: FOES[foe.kind].health, nest: world.nests.find(({ id }) => id === nestId),
   }));

@@ -3,6 +3,8 @@ import { COMMAND, ORDER } from './commands.js';
 import { advanceFront, FRONT } from './erasure.js';
 import { explore } from './chambers.js';
 import { createCrowd, fillCrowd, spreadApart } from './crowd.js';
+import { build } from './building.js';
+import { exchange } from './exchange.js';
 import { gatherDrops } from './drops.js';
 import { judge } from './goodwill.js';
 import { createFlow, spreadFlow } from './flow.js';
@@ -17,12 +19,12 @@ import { settle } from './places.js';
 import { burn, setUpProps } from './props.js';
 import { createMember, leaveStranger, meetStrangers } from './strangers.js';
 import { apply, assign } from './supplies.js';
-import { trade } from './trade.js';
 import { isUsable } from './uses.js';
 import { hide, postSentry, witnessFall } from './watch.js';
 
 export const SLOW_PACE = 0.2;
 export const SLOW_SECONDS = 6;
+const FIRST_HEARTH_ID = 5e6;
 const LONGEST_STEP = 1 / 30;
 const FLOW_SECONDS = 0.25;
 const FOE_ROOM = 1.25;
@@ -32,11 +34,11 @@ const TURRET = Object.freeze({ reach: 13, pause: 0.7, damage: 2 });
 export function createWorld(map = createMap()) {
   const world = {
     map, foes: [], shots: [], events: [], nests: createNests(map),
-    turrets: map.turrets.map((spot) => ({ ...spot, aim: 0, cooldown: 0 })),
     partyFlow: createFlow(map.grid), breachFlow: createFlow(map.grid, { breaches: true }), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, breachFlowDue: false,
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, autoAttack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
+    hearths: map.fires.map(({ x, y }, i) => ({ kind: 'campfire', x, y, id: FIRST_HEARTH_ID + i, health: 1 })),
     places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], sold: [], quests: {},
   };
   setUpProps(world, map.props);
@@ -98,8 +100,11 @@ function obey(world, command) {
     case COMMAND.ASSIGN:
       assign(world, command.index, command.item);
       break;
-    case COMMAND.TRADE:
-      trade(world, command.index);
+    case COMMAND.EXCHANGE:
+      exchange(world, thingById(world, command.sourceId), command.index);
+      break;
+    case COMMAND.BUILD:
+      build(world, command.item, command);
       break;
     case COMMAND.TOGGLE_SLOW:
       world.slowLeft = world.slowLeft > 0 ? 0 : SLOW_SECONDS;
@@ -116,7 +121,7 @@ function obey(world, command) {
 }
 
 export function thingById(world, id) {
-  return world.props.get(id) ?? [...world.foes, ...world.nests, ...world.folk, ...world.strangers].find((thing) => thing.id === id) ?? null;
+  return world.props.get(id) ?? [...world.foes, ...world.nests, ...world.folk, ...world.hearths, ...world.strangers].find((thing) => thing.id === id) ?? null;
 }
 
 function play(world, member) {

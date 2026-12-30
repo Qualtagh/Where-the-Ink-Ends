@@ -79,7 +79,7 @@ button {
 
 .spine,
 .inventory,
-.trade,
+.exchange,
 .tooltip {
   background-color: #2c1710;
   background-image: var(--leather), radial-gradient(ellipse at 50% 35%, #5a3120, #3a1f14 60%, #24120b);
@@ -87,7 +87,7 @@ button {
 
 .spine,
 .inventory,
-.trade {
+.exchange {
   box-sizing: border-box;
   border-radius: 5px;
   box-shadow: 0 5px 18px #000b, inset 0 1px 0 #9a6a4566, inset 0 -2px 3px #000a;
@@ -503,7 +503,7 @@ button {
   height: var(--stored);
 }
 
-.trade {
+.exchange {
   position: relative;
   z-index: 1;
   display: grid;

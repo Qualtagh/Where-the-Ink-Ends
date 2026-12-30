@@ -12,6 +12,7 @@ const LOOKS = Object.freeze({
   trader: { head: 'greybeard', gear: { body: 'coat', feet: 'boot' }, height: 1.9 },
   sister: { head: 'redhead', gear: { body: 'robe', feet: 'boot' }, height: 1.85 },
   warden: { head: 'curly', gear: { body: 'coat', feet: 'hikingBoot' }, weapon: 'sword', height: 1.95 },
+  campfire: { beast: 'fire', height: 1.35 },
   cow: { beast: 'cow', height: 1.55 },
   rat: { beast: 'blightRat', height: 0.75, glow: 'blighted' },
   spider: { beast: 'blightSpider', height: 0.95, glow: 'blighted' },

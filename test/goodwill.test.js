@@ -7,7 +7,7 @@ import { createMap } from '../src/shared/map.js';
 import { foeAt, usableAt } from '../src/shared/pointing.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
-import { OFFERS } from '../src/shared/trade.js';
+import { OFFERS } from '../src/shared/exchange.js';
 import { distance, openMap, run, steer } from './field.js';
 
 const WEST = Math.PI;
@@ -84,11 +84,11 @@ test('killing a warden is remembered as a death', () => {
 function market(bag, changes = {}) {
   const { world } = village({ folk: [{ kind: 'trader', x: 9, y: 10 }], props: [{ kind: 'chest', x: 30, y: 10, owned: true, holds: { ring: 1, potion: 1 } }] });
   Object.assign(world, { bag: { ...bag }, ...changes });
-  const buy = (item) => run(world, 0.05, [{ type: COMMAND.TRADE, index: OFFERS.findIndex((offer) => offer.item === item) }]);
+  const buy = (item) => run(world, 0.05, [{ type: COMMAND.EXCHANGE, sourceId: world.folk[0].id, index: OFFERS.trader.findIndex((offer) => offer.item === item) }]);
   return { world, buy };
 }
 
-const priceOf = (wanted, times = 1) => Object.fromEntries(Object.entries(OFFERS.find(({ item }) => item === wanted).asks).map(([item, count]) => [item, count * times]));
+const priceOf = (wanted, times = 1) => Object.fromEntries(Object.entries(OFFERS.trader.find(({ item }) => item === wanted).asks).map(([item, count]) => [item, count * times]));
 
 test('trade takes the price and hands over the goods, and a rare thing only once', () => {
   const { world, buy } = market(priceOf('shield', 2));

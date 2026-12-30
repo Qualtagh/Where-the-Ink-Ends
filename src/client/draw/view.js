@@ -10,6 +10,7 @@ import { createWatch } from './watch.js';
 
 const NEST_WIDTH = 3.4;
 const GROUND_LEVEL = -1;
+const PLAN_HEIGHT = 1.2;
 const GOLD = 0xe0b070;
 const BLOOD = 0xe0503c;
 const LAMP = Object.freeze({ radius: 6.5, tint: 0xffcf96, strength: 0.6, lift: 0.9 });
@@ -27,7 +28,8 @@ export function createView(stage, world) {
   const watches = new Map();
   const drops = new Map();
   const highlight = createHighlights(stage, world, scenery);
-  const turrets = world.turrets.map((turret) => createTurret(stage, turret));
+  const turrets = new Map();
+  const plan = createPlan(stage);
   const nests = world.nests.map((nest) => createNest(stage, nest));
   for (const shot of world.shots) effects[shot.attack](shot);
   let time = 0;
@@ -38,7 +40,7 @@ export function createView(stage, world) {
     [EVENT.THROWN]: ({ shot }) => effects[shot.attack](shot),
     [EVENT.SHATTERED]: ({ x, y }) => effects.shatter(x, y),
     [EVENT.LURED]: ({ foe }) => effects.rise('?', foe.x, foe.y - heightOf(foe.kind)),
-    [EVENT.TRADE_OPENED]: () => {},
+    [EVENT.OFFERS_OPENED]: () => {},
     [EVENT.WEAK_SPOT]: ({ x, y }) => effects.weakSpot(x, y),
     [EVENT.ARROW_STUCK]: ({ x, y, angle }) => effects.stick(x, y, angle),
     [EVENT.BURST]: ({ x, y, size }) => effects.burst(x, y, size),
@@ -62,7 +64,7 @@ export function createView(stage, world) {
   };
 
   return {
-    update(dt, pointed, revealing) {
+    update(dt, pointed, revealing, planned) {
       time += dt;
       for (const event of world.events) show[event.type](event);
       sync(foes, world.foes, (foe) => createFigure(stage, foe));
@@ -77,7 +79,9 @@ export function createView(stage, world) {
       for (const figure of foes.values()) figure.update(time);
       sync(members, [...world.party, ...world.strangers.filter(({ unseen }) => !unseen)], (member) => createFigure(stage, member));
       for (const [member, figure] of members) figure.update(time, world.sneaking && world.party.includes(member));
-      for (const turret of turrets) turret();
+      sync(turrets, world.turrets, (turret) => createTurret(stage, turret));
+      for (const turret of turrets.values()) turret.update();
+      plan(planned);
       for (const nest of nests) nest(time);
       scenery.animate(time, dt);
       scenery.uncover(world.party, dt);
@@ -153,7 +157,7 @@ function createGoalMark(stage) {
 }
 
 function createTurret(stage, turret) {
-  castShadow(stage, turret.x, turret.y, 1.6);
+  const shadow = castShadow(stage, turret.x, turret.y, 1.6);
   const base = scenerySprite(stage, 'stump', 1.25);
   base.position.set(turret.x, turret.y);
   base.zIndex = turret.y;
@@ -162,7 +166,28 @@ function createTurret(stage, turret) {
   bow.position.set(turret.x, turret.y - 1.2);
   bow.zIndex = turret.y + 0.1;
   stage.objects.addChild(base, bow);
-  return () => { bow.rotation = turret.aim - BOW_POINTS; };
+  return {
+    update() { bow.rotation = turret.aim - BOW_POINTS; },
+    remove() {
+      for (const part of [shadow, base, bow]) part.destroy({ children: true });
+    },
+  };
+}
+
+function createPlan(stage) {
+  let shown = null;
+  let sprite = null;
+  return (planned) => {
+    if (shown !== (planned?.item ?? null)) {
+      sprite?.destroy();
+      shown = planned?.item ?? null;
+      sprite = shown && glyphSprite(shown, PLAN_HEIGHT, { alpha: 0.75 });
+      if (sprite) stage.effects.addChild(sprite);
+    }
+    if (!planned) return;
+    sprite.tint = planned.allowed ? 0xffffff : BLOOD;
+    sprite.position.set(planned.column + 0.5, planned.row + 1);
+  };
 }
 
 function createNest(stage, nest) {

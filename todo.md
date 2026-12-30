@@ -10,7 +10,7 @@ Everything the player can see should be usable or destructible in a way that fit
 | Healing herb, mushroom | pick, cut, burn | replant and farm; brew |
 | Rock | break with a pickaxe or an explosion | push onto foes; take cover behind it |
 | Grave | read, break | dig up; mourn |
-| Brick wall | break with a pickaxe or an explosion; rhinos and hollow ones break through | build and repair |
+| Brick wall | break with a pickaxe or an explosion; rhinos and hollow ones break through; build and mend | |
 | Cliff | break with a pickaxe or an explosion | climb |
 | Secret door | opens when the right candles burn; break with a pickaxe or an explosion | other locks |
 | Door | open, close, chop, burn; rhinos and hollow ones break it down | lock with a key |
@@ -19,7 +19,7 @@ Everything the player can see should be usable or destructible in a way that fit
 | Tent | rest, which heals everyone; cut, burn | pack up and pitch elsewhere |
 | Bed | sleep, which heals everyone and turns day into night and back; cut, burn | set as the place to wake up |
 | Books | read, burn | teach skills |
-| Table | chop, burn | craft on it; turn over as cover |
+| Table | make walls, doors, turrets, tools and clothes; chop, burn | turn over as cover |
 | Chair | chop, burn | sit |
 | Crate | break, burn; holds a herb | push; store things |
 | Oil barrel | explodes when burnt or hacked | roll; spill oil |
@@ -27,8 +27,8 @@ Everything the player can see should be usable or destructible in a way that fit
 | Chest | open once, chop, burn | store things; locks and traps |
 | Lantern | light, put out, cut, burn | carry; hang elsewhere |
 | Candle | light, put out; some open a secret door | sets fire to what it falls on |
-| Campfire | keeps blighted creatures away | cook; light arrows and torches; feed with wood |
-| Turret | shoots by itself | build, move, repair, upgrade |
+| Campfire | keeps blighted creatures away; cook | light arrows and torches; feed with wood |
+| Turret | shoots by itself; make, build, take up, break | upgrade |
 | Bridge, water | water slows walking | burn or build bridges; fish; fill a bucket; put out fires |
 | Sentry | sneak past it; fell it with one blow from behind; it calls the others and raises a shield; a noise draws it away | |
 | Warden, trader, sister | talk, trade, steal behind their backs, wrong them and pay for it | more errands; other goods |
@@ -37,7 +37,7 @@ Everything the player can see should be usable or destructible in a way that fit
 | Cart | open once, chop, burn | push; load with goods |
 | Dog, cat, prisoner, scribe | met in the world and won over, each in a different way | errands of their own |
 | Cow | gives milk every 45 seconds | feed, lead, ride |
-| Wood, stone, cloth | collected | crafting and building |
+| Wood, stone, cloth | collected; traded, crafted, built with | |
 
 | Bomb | thrown at the cursor; breaks stone and brick; spares the party | set as a trap |
 | Gear | worn, seen on the figure | more of it, made by crafting; bows should need both hands |

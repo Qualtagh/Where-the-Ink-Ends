@@ -9,6 +9,7 @@ export function createHotbar(world, controls, tooltip) {
     const item = world.quick[index];
     if (!item) return;
     if (isGear(item)) controls.send({ type: COMMAND.EQUIP, slot: controls.heroSlot(), item });
+    else if (ITEMS[item].built) controls.toggleInHand(item);
     else controls.send({ type: COMMAND.APPLY, item });
   };
   const assign = (index, item) => controls.send({ type: COMMAND.ASSIGN, index, item });
@@ -19,7 +20,7 @@ export function createHotbar(world, controls, tooltip) {
     cell.view.append(keycap(numeral(index)));
     cell.view.addEventListener('click', ({ pointerType }) => {
       const item = world.quick[index];
-      if (pointerType === 'touch' && item && ITEMS[item].thrown) controls.toggleMissile(item);
+      if (pointerType === 'touch' && item && ITEMS[item].thrown) controls.toggleInHand(item);
       else use(index);
     });
     cell.view.addEventListener('contextmenu', ({ pointerType }) => {
@@ -46,7 +47,7 @@ export function createHotbar(world, controls, tooltip) {
         const item = world.quick[index];
         const amount = world.bag[item] ?? 0;
         const worn = item !== null && isWorn(world.hero, item);
-        cell.view.classList.toggle('ready', item !== null && item === controls.missileInHand());
+        cell.view.classList.toggle('ready', item !== null && item === controls.itemInHand());
         cell.show(item, { amount, worn, dim: !worn && (amount === 0 || (isGear(item) && !isWearable(world.hero, item))) });
       });
     },
