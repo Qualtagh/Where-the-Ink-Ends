@@ -37,8 +37,8 @@ export function createControls(canvas, stage, world) {
   const press = {
     Space: () => send({ type: COMMAND.TOGGLE_SLOW }),
     KeyF: callEveryoneBack,
-    Tab() {
-      const slot = nextStanding(world, heroSlot());
+    Tab({ shiftKey }) {
+      const slot = nextStanding(world, heroSlot(), shiftKey ? -1 : 1);
       if (slot !== null) send({ type: COMMAND.PLAY, slot });
     },
     KeyE() {
@@ -77,7 +77,7 @@ export function createControls(canvas, stage, world) {
     if (event.code === 'Escape') cancelOrder();
     if (MOVES[event.code]) held.add(event.code);
     else if (press[event.code]) {
-      if (!event.repeat) press[event.code]();
+      if (!event.repeat) press[event.code](event);
     } else return;
     event.preventDefault();
   });
@@ -166,10 +166,10 @@ function orderAt(world, { x, y }) {
   return { type: COMMAND.GO, x, y };
 }
 
-function nextStanding(world, current) {
+function nextStanding(world, current, direction) {
   const { party } = world;
-  for (let ahead = 1; ahead < party.length; ahead += 1) {
-    const slot = (current + ahead) % party.length;
+  for (let away = 1; away < party.length; away += 1) {
+    const slot = (current + away * direction + party.length) % party.length;
     if (party[slot].health > 0) return slot;
   }
   return null;
