@@ -20,7 +20,7 @@ It offers several ways to play, and the player picks one by going somewhere or s
 
 The world is a written manuscript, so things are what they are written as. A blight is erasing it from the farthest edges inward.
 
-- The hero wakes alone on a road that is being erased from behind. The blank stays a few steps away and harms nobody, but it closes the way back. This is the only linear part: the road ends at a crossing, and from there everything is open.
+- The hero wakes alone at a small camp, a tent beside a road that is being erased from behind. The blank stays a few steps away and harms nobody, but it closes the way back. This is the only linear part: the road ends at a crossing, and from there everything is open.
 - The house at the camp belongs to the old woman's son. She speaks first when someone comes and lets them live there. Her farm and the cow are behind it.
 - The edge of the blank is never still: it seeps in and out, and letters come loose from the ground.
 - The heartland is safe enough for a peaceful life. Danger grows with distance, so where the player goes sets the difficulty.
