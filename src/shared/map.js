@@ -39,8 +39,8 @@ const FURNITURE = Object.freeze([
   ['vase', 61.9, 21.6], ['grave', 77.4, 27, { words: ['fairMan', 'to', 'k'] }], ['grave', 78.8, 28.2, { words: ['woman', 'to', 'e'] }],
   ['grave', 80.1, 26.6, { words: ['dog', 'to', 'r'] }], ['chest', 16.9, 24.6, { holds: { axe: 1, potion: 1, bomb: 2 } }],
   ['chest', 60.6, 23.6, { holds: { pickaxe: 1, beads: 1, potion: 2 } }], ['sign', 74.5, 28.6, { words: ['nest', 'nest', 'to', 'nest', 'blightSkull', 'blightSkull'] }], ['rock', 88, 34],
-  ['bed', WAKING.x - 1.6, WAKING.y - 0.6], ['books', WAKING.x - 2.9, WAKING.y - 0.4, { words: ['tent', 'to', 'wait'] }], ['chair', WAKING.x + 1.6, WAKING.y + 1.2], ['lantern', WAKING.x + 2.2, WAKING.y - 1],
-  ['table', roadX(84) + 2.6, 84], ['vase', roadX(83) + 3.4, 83.2, { holds: { herb: 1 } }], ['grave', roadX(76) - 2.6, 76, { words: ['woman', 'to', 'e'] }], ['sign', roadX(69) + 1.8, 69, { words: ['fire', 'to', 'bed'] }],
+  ['tent', WAKING.x - 1.9, WAKING.y - 0.7], ['books', WAKING.x - 0.9, WAKING.y + 1.1, { words: ['tent', 'to', 'wait'] }], ['stump', WAKING.x + 1.6, WAKING.y + 0.9], ['lantern', WAKING.x + 2.2, WAKING.y - 1],
+  ['crate', roadX(84) + 2.6, 84], ['vase', roadX(83) + 3.4, 83.2, { holds: { herb: 1 } }], ['grave', roadX(76) - 2.6, 76, { words: ['woman', 'to', 'e'] }], ['sign', roadX(69) + 1.8, 69, { words: ['fire', 'to', 'bed'] }],
   ['cart', 51.7, 55.4, { holds: { bow: 1, axe: 1 } }], ['crate', 52.9, 56.6], ['barrel', 53.3, 54.6], ['lantern', 47.3, 55.6],
   ['grave', 45.7, 44.4, { words: ['baldMan', 'heart', 'dog'] }],
 ]);
