@@ -36,7 +36,9 @@ The world is a written manuscript, so things are what they are written as. A bli
 - The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. People use weapons. Animals fight as animals do: they bite and scratch.
 - Space turns slow motion on and off. It also ends by itself after a few seconds. It never stops time completely.
 - Shooting and giving orders are separate inputs. One click never does both.
-- The left button does what fits the thing under it: it uses a chest, a herb or a person, and attacks otherwise. Near enemies it always attacks, so a fight is never interrupted by a door.
+- Point and click, as in Diablo: the left button or a finger walks to a place, uses a chest, a herb or a person, and fights a foe until it falls. A foe is always chosen over a thing beside it, so a fight is never interrupted by a door.
+- Holding Shift, or the swords button on a touch screen, keeps the hero in place and attacks where the player points. That is also how things are broken.
+- Every action the game needs can be done with fingers alone. Buttons that only fingers need are shown only on touch screens.
 - One bag without a limit, shared by the party. Things on the ground are picked up by walking near them.
 - Companions act by temperament when they have no order. The guard and the scribe follow, she at a distance from foes; the dog circles and protects; the cat goes its own way and hunts small prey. Each has its own daring, retreats when badly hurt, and leaves a fight when the hero leaves.
 - Foes act by kind: rats are brave only in a pack, spiders come from the side, rhinos charge, hollow ones hardly ever give up. Rhinos and hollow ones break through a wall or a door when the way around is long or there is none; the others need an opening. They lose interest instead of stopping at a line, and none of them bears the light of the campfire.
@@ -82,7 +84,7 @@ Simple and light, never silly. Individual jokes are welcome; the overall look is
 
 ## Technical direction
 
-- Windows and Chrome only.
+- Chrome and Firefox, on Windows and Android. A phone may be held either way up.
 - 60 frames per second with 500 active enemies.
 - The simulation is separate from drawing and changes only through commands. This keeps co-op for a small party over WebRTC possible: one player's machine runs the world and the others send commands. Slow motion then applies to everyone.
 - The game is a static site and needs no game server, so it can be published on GitHub Pages from this repository.

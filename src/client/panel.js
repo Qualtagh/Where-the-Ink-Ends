@@ -9,7 +9,7 @@ import { createInventory } from './inventory.js';
 import { createTooltip } from './tooltip.js';
 
 const ORDER_MARK = Object.freeze({
-  [ORDER.FOLLOW]: '', [ORDER.GO]: MARK.GO, [ORDER.STAY]: MARK.STAY, [ORDER.STRIKE]: MARK.STRIKE, [ORDER.FETCH]: MARK.FETCH,
+  [ORDER.FOLLOW]: '', [ORDER.GO]: MARK.GO, [ORDER.STAY]: MARK.STAY, [ORDER.STRIKE]: MARK.ATTACK, [ORDER.FETCH]: MARK.FETCH,
 });
 
 export function createPanel(world, controls) {
@@ -40,12 +40,16 @@ export function createPanel(world, controls) {
     element('div', 'compartment quickSlots', hotbar.view),
     element('div', 'band'),
     actions,
+    controls.touchButtons,
   );
   const sky = iconButton('sky glyph', 'Switch between day and night', () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
   tooltip.explain(sky, () => ({ text: world.night ? 'Bring the day' : 'Bring the night' }));
+  const fullScreen = iconButton('fullScreen glyph', 'Full screen', toggleFullScreen, MARK.FULL_SCREEN);
+  setHidden(fullScreen, !document.fullscreenEnabled);
+  const corner = element('div', 'corner', fullScreen, sky);
   const hud = element('div', 'hud', inventory.view, panel);
-  document.body.append(hud, sky);
-  for (const surface of [hud, sky]) surface.addEventListener('mousedown', (event) => event.preventDefault());
+  document.body.append(corner, hud);
+  for (const surface of [hud, corner]) surface.addEventListener('mousedown', (event) => event.preventDefault());
 
   controls.bind('KeyI', inventory.toggle);
   controls.bind('Escape', inventory.close);
@@ -66,6 +70,11 @@ export function createPanel(world, controls) {
       tooltip.update(drag.isDragging());
     },
   };
+}
+
+function toggleFullScreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen({ navigationUI: 'hide' });
 }
 
 function createCard(world, controls, tooltip, member, slot) {

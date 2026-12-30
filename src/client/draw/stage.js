@@ -4,6 +4,8 @@ import { FIELD } from '../../shared/map.js';
 import { createGroundLayer } from './ground-layer.js';
 
 const VISIBLE_HEIGHT = 25;
+const LEAST_VISIBLE_WIDTH = 16;
+const SMALLEST_UNIT = 22;
 const LIGHT_DETAIL = 0.5;
 const UNSEEN_MARGIN = 11;
 const DAY = [255, 250, 240];
@@ -11,7 +13,7 @@ const NIGHT = [104, 114, 158];
 const DUSK_SECONDS = 1.6;
 
 export function createStage(app) {
-  const pixelsPerUnit = Math.min(56, Math.ceil(app.screen.height / VISIBLE_HEIGHT) * app.renderer.resolution);
+  const pixelsPerUnit = Math.min(56, Math.ceil(unitFor(app.screen)) * app.renderer.resolution);
   const ground = createGroundLayer(pixelsPerUnit);
   const world = new Container();
   const shadows = new Container();
@@ -44,7 +46,7 @@ export function createStage(app) {
     },
     follow(target, dt) {
       const { width, height } = app.screen;
-      this.unit = height / VISIBLE_HEIGHT;
+      this.unit = unitFor(app.screen);
       const halfWidth = width / this.unit / 2;
       const halfHeight = height / this.unit / 2;
       const ease = dt === 0 ? 1 : 1 - Math.exp(-dt * 7);
@@ -114,6 +116,10 @@ export function addLight(stage, x, y, radius, tint, strength = 1) {
   light.position.set(x, y);
   stage.lights.addChild(light);
   return light;
+}
+
+function unitFor({ width, height }) {
+  return Math.max(SMALLEST_UNIT, Math.min(height / VISIBLE_HEIGHT, width / LEAST_VISIBLE_WIDTH));
 }
 
 function clampView(value, half, size) {

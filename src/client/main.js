@@ -9,6 +9,7 @@ import { createPanel } from './panel.js';
 import { keepSaving, openWorld } from './world-store.js';
 
 const LONGEST_FRAME = 0.05;
+const SHARPEST = 2;
 
 await loadFonts();
 const canvas = document.querySelector('#view');
@@ -18,7 +19,7 @@ await app.init({
   resizeTo: window,
   background: INK,
   preference: 'webgl',
-  resolution: window.devicePixelRatio || 1,
+  resolution: Math.min(SHARPEST, window.devicePixelRatio),
   autoDensity: true,
 });
 
