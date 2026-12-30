@@ -1,13 +1,12 @@
 import { context, createCanvas } from './art/bake.js';
 import { dayName, hasDayLook, texture } from './art/library.js';
-import { ITEMS } from '../shared/items.js';
 
 const PICTURE_PX = 144;
 const CELL_PICTURE_PX = 88;
 
 export const MARK = Object.freeze({
   ATTACK: '✛', USE: '👆', FETCH: '✋', GO: '🚩', STAY: '⚓', STRIKE: '⚔', CALL_BACK: '📯', EVERYONE: '👥',
-  SLOW: '⏳', BAG: '🎒', DAY: '☀', NIGHT: '🌙', ARMOUR: '🛡', MIGHT: '⚔', HASTE: '💨',
+  SLOW: '⏳', BAG: '🎒', DAY: '☀', NIGHT: '🌙', ATTACK_STAT: '⚔', DEFENCE_STAT: '🛡', SPEED_STAT: '👟',
 });
 
 export function imageOf(name) {
@@ -31,9 +30,9 @@ export function element(tag, className, ...children) {
   return result;
 }
 
-export function iconButton(className, title, press, ...children) {
+export function iconButton(className, label, press, ...children) {
   const button = element('button', className, ...children);
-  button.title = title;
+  button.setAttribute('aria-label', label);
   button.addEventListener('click', press);
   return button;
 }
@@ -49,7 +48,6 @@ export function createCell(className, emptyMark = '') {
       if (item !== shown) {
         shown = item;
         icon.replaceChildren(...(item ? [picture(item, CELL_PICTURE_PX)] : []));
-        view.title = item ? ITEMS[item].label : '';
         view.classList.toggle('filled', item !== null);
       }
       write(count, amount > 1 ? String(amount) : '');

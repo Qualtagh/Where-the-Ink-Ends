@@ -1,81 +1,93 @@
-import { bakeText, context, createCanvas } from './art/bake.js';
-import { FONT } from './art/fonts.js';
+import { context, createCanvas } from './art/bake.js';
 import { hash } from '../shared/noise.js';
+import { createTools, drawCentred, TONE } from './tooling.js';
 
-const GOLD = '#c9a25a';
-const BRIGHT_GOLD = '#f3d58c';
-const BRONZE = '#8a6636';
-const PARCHMENT = '#ead9b5';
 const LEATHER_SIZE = 384;
-const LEATHER_LETTERS = '§¶&@ßþðæ¥ƒ';
-const LEATHER_LETTER_COUNT = 90;
+const PORES = Object.freeze(['~', '(', 'v', 's', 'c', ',']);
+const PORE_COUNT = 5200;
 
 export function dressPage() {
-  const style = document.documentElement.style;
+  const tools = createTools();
   const images = {
-    '--leather': bakeLeather(),
-    '--sheet-frame': bakeFrame({ size: 240, corner: '🙣', cornerSize: 56, lines: [[8, 6], [20, 2]], bead: '◆', colour: GOLD }),
-    '--portrait-frame': bakeFrame({ size: 120, corner: '❖', cornerSize: 24, lines: [[9, 5]], colour: BRONZE }),
-    '--playing-frame': bakeFrame({ size: 120, corner: '❖', cornerSize: 32, lines: [[9, 7], [20, 2]], colour: BRIGHT_GOLD }),
-    '--cell-frame': bakeFrame({ size: 96, corner: '◆', cornerSize: 12, lines: [[4, 3]], colour: BRONZE }),
-    '--worn-frame': bakeFrame({ size: 96, corner: '◆', cornerSize: 16, lines: [[4, 4]], colour: BRIGHT_GOLD }),
+    leather: bakeLeather(tools),
+    'spine-frame': tools.frame({
+      corner: 22, edge: 88, tone: TONE.GOLD,
+      rules: [{ inset: 1.5, thickness: 1.2 }, { inset: 15.5, thickness: 0.8 }],
+      rolls: [{ inset: 9, size: 12, glyphs: ['❧', '⁕', '❧', '⁕', '❧', '⁕'] }],
+      corners: [{ glyph: '🙣', x: 12, size: 21 }],
+    }),
+    'cover-frame': tools.frame({
+      corner: 74, edge: 144, tone: TONE.GOLD,
+      rules: [{ inset: 2, thickness: 2, from: 8 }, { inset: 20, thickness: 1 }, { inset: 37, thickness: 1 }],
+      rolls: [
+        { inset: 11.5, size: 14.5, glyphs: ['&', '❦', '§', '❦', '&', '❦', '¶', '❦'] },
+        { inset: 28.5, size: 11, glyphs: ['🙞', '⁕', '🙞', '⁕', '🙞', '⁕', '🙞', '⁕'] },
+      ],
+      corners: [
+        { glyph: '🙣', x: 34, size: 58 },
+        { glyph: '❖', x: 67, y: 11.5, size: 12 }, { glyph: '❖', x: 11.5, y: 67, size: 12 },
+        { glyph: '✤', x: 67, y: 28.5, size: 11 }, { glyph: '✤', x: 28.5, y: 67, size: 11 },
+      ],
+    }),
+    'portrait-frame': tools.frame({
+      corner: 14, edge: 32, tone: TONE.BRONZE,
+      rolls: [{ inset: 5, size: 5, glyphs: ['✦', '✦', '✦', '✦', '✦'] }],
+      corners: [{ glyph: '✤', x: 7, size: 11 }],
+    }),
+    'playing-frame': tools.frame({
+      corner: 18, edge: 40, tone: TONE.BRIGHT,
+      rules: [{ inset: 1, thickness: 1.2 }],
+      rolls: [{ inset: 7, size: 7, glyphs: ['✤', '✦', '✤', '✦', '✤'] }],
+      corners: [{ glyph: '🙣', x: 10, size: 18 }],
+    }),
+    'cell-frame': tools.frame({
+      corner: 8, edge: 28, tone: TONE.BRONZE,
+      rules: [{ inset: 1.5, thickness: 0.8 }],
+      corners: [{ glyph: '⬥', x: 3.5, size: 5 }],
+    }),
+    'worn-frame': tools.frame({
+      corner: 8, edge: 28, tone: TONE.BRIGHT,
+      rules: [{ inset: 1.5, thickness: 1.6 }],
+      corners: [{ glyph: '✤', x: 4.5, size: 9 }],
+    }),
+    band: tools.column({ width: 16, step: 13, size: 10, glyphs: ['❖', '⁕', '❖', '⁕'], tone: TONE.GOLD }),
+    hinge: tools.column({ width: 20, step: 17, size: 15, glyphs: ['❦', '✤'], tone: TONE.GOLD }),
+    garland: tools.garland({
+      width: 440, height: 20, tone: TONE.GOLD, centre: { glyph: '❦', size: 17 },
+      side: [
+        { glyph: '🙞', away: 26, size: 24 }, { glyph: '✤', away: 48, size: 9 }, { glyph: '🙞', away: 70, size: 24 },
+        { glyph: '⁕', away: 91, size: 8 }, { glyph: '⁕', away: 104, size: 7 }, { glyph: '⁕', away: 116, size: 6 }, { glyph: '⁕', away: 127, size: 5 },
+      ],
+    }),
+    sprig: tools.garland({
+      width: 120, height: 20, tone: TONE.GOLD, centre: { glyph: '✤', size: 11 },
+      side: [{ glyph: '🙞', away: 23, size: 24 }, { glyph: '⁕', away: 43, size: 7 }],
+    }),
+    medallion: tools.wreath({
+      width: 200, height: 290, tone: TONE.GOLD,
+      rings: [
+        { glyphs: ['❧', '✤'], count: 44, inset: 13, size: 20, turn: Math.PI / 2, keystone: { glyph: '❦', size: 26 } },
+        { glyphs: ['⁕'], count: 60, inset: 29, size: 5 },
+      ],
+    }),
+    ring: tools.wreath({
+      width: 236, height: 236, tone: TONE.GOLD,
+      rings: [{ glyphs: ['❧', '⁕'], count: 44, inset: 14, size: 15, turn: Math.PI / 2 }],
+    }),
   };
-  for (const [name, canvas] of Object.entries(images)) style.setProperty(name, `url(${canvas.toDataURL()})`);
+  for (const [name, canvas] of Object.entries(images)) document.documentElement.style.setProperty(`--${name}`, `url(${canvas.toDataURL()})`);
 }
 
-function bakeFrame({ size, corner, cornerSize, lines, bead, colour }) {
-  const canvas = createCanvas(size, size);
-  const ctx = context(canvas);
-  const block = symbol('■', colour);
-  const ornament = symbol(corner, colour);
-  const jewel = bead ? symbol(bead, colour) : null;
-  const clearCorner = cornerSize * 0.8;
-  for (let side = 0; side < 4; side += 1) {
-    ctx.save();
-    ctx.translate(size / 2, size / 2);
-    ctx.rotate((side * Math.PI) / 2);
-    ctx.translate(-size / 2, -size / 2);
-    for (const [inset, thickness] of lines) ctx.drawImage(block, clearCorner, inset, size - clearCorner * 2, thickness);
-    if (jewel) drawCentred(ctx, jewel, size / 2, lines[0][0] + lines[0][1] / 2, 18);
-    ctx.restore();
-  }
-  for (const [flipX, flipY] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-    ctx.save();
-    ctx.translate(size / 2, size / 2);
-    ctx.scale(flipX, flipY);
-    drawCentred(ctx, ornament, cornerSize / 2 + 2 - size / 2, cornerSize / 2 + 2 - size / 2, cornerSize);
-    ctx.restore();
-  }
-  return canvas;
-}
-
-function bakeLeather() {
+function bakeLeather({ impression }) {
   const canvas = createCanvas(LEATHER_SIZE, LEATHER_SIZE);
   const ctx = context(canvas);
-  const letters = [...LEATHER_LETTERS].map((letter) => bakeText(letter, { colour: PARCHMENT }));
-  for (let i = 0; i < LEATHER_LETTER_COUNT; i += 1) {
-    const x = hash(i, 1) * LEATHER_SIZE;
-    const y = hash(i, 2) * LEATHER_SIZE;
-    const turn = hash(i, 3) * Math.PI * 2;
-    ctx.globalAlpha = 0.02 + hash(i, 4) * 0.035;
-    for (const shiftX of [-LEATHER_SIZE, 0, LEATHER_SIZE]) {
-      for (const shiftY of [-LEATHER_SIZE, 0, LEATHER_SIZE]) {
-        ctx.save();
-        ctx.translate(x + shiftX, y + shiftY);
-        ctx.rotate(turn);
-        drawCentred(ctx, letters[i % letters.length], 0, 0, 20 + hash(i, 5) * 26);
-        ctx.restore();
-      }
-    }
+  for (let i = 0; i < PORE_COUNT; i += 1) {
+    const image = impression(PORES[i % PORES.length], i % 3 === 0 ? '#c08a5c' : '#000000');
+    const size = 3 + hash(i, 5) * 5;
+    ctx.globalAlpha = i % 3 === 0 ? 0.1 : 0.22;
+    ctx.setTransform(1, 0, 0, 1, hash(i, 1) * LEATHER_SIZE, hash(i, 2) * LEATHER_SIZE);
+    ctx.rotate(hash(i, 3) * Math.PI * 2);
+    drawCentred(ctx, image, size);
   }
   return canvas;
-}
-
-function symbol(character, colour) {
-  return bakeText(character, { family: FONT.SYMBOLS, colour });
-}
-
-function drawCentred(ctx, image, x, y, size) {
-  const scale = size / Math.max(image.width, image.height);
-  ctx.drawImage(image, x - (image.width * scale) / 2, y - (image.height * scale) / 2, image.width * scale, image.height * scale);
 }

@@ -42,10 +42,10 @@ export function createWheel(world) {
       hub = createChoice(mark(MARK.EVERYONE), slots);
       spokes = [
         { ...createChoice(mark(MARK.CALL_BACK), slots), recalls: true },
-        ...slots.map((slot) => createChoice(picture(portraitOf(world.party[slot].kind)), [slot], world.party[slot].health <= 0)),
+        ...slots.map((slot) => createCompanionChoice(world.party[slot], slot)),
       ];
       arrange(spokes);
-      wheel.replaceChildren(hub.view, ...spokes.map(({ view }) => view));
+      wheel.replaceChildren(element('div', 'ring'), hub.view, ...spokes.map(({ view }) => view));
       wheel.style.translate = `${centre.x}px ${centre.y}px`;
       highlight(hub);
       wheel.hidden = false;
@@ -65,8 +65,15 @@ export function createWheel(world) {
   };
 }
 
-function createChoice(icon, slots, fallen = false) {
-  return { view: element('div', fallen ? 'choice fallen' : 'choice', icon), slots };
+function createChoice(icon, slots) {
+  return { view: element('div', 'choice', icon), slots };
+}
+
+function createCompanionChoice(member, slot) {
+  const choice = createChoice(picture(portraitOf(member.kind)), [slot]);
+  choice.view.classList.toggle('fallen', member.health <= 0);
+  choice.view.append(element('span', 'name', member.name));
+  return choice;
 }
 
 function mark(character) {

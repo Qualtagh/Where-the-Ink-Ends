@@ -33,6 +33,7 @@ export function createDrag() {
   window.addEventListener('blur', stop);
 
   return {
+    isDragging: () => !ghost.hidden,
     start(event, item, { tap, drop }) {
       load = { item, tap, drop, x: event.clientX, y: event.clientY };
     },
