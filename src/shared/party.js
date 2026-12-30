@@ -1,11 +1,13 @@
 import { attack, foeNear, isHostile, isStanding, sees } from './combat.js';
 import { ORDER } from './commands.js';
 import { forEachNear } from './crowd.js';
+import { pathToCool } from './flow.js';
+import { coolLine } from './grid.js';
 import { WEAPONS } from './items.js';
 import { TEMPER } from './kinds.js';
 import { openSpotNear } from './map.js';
 import { wear } from './materials.js';
-import { face, stand, travel, walkAroundCorners, walkToward } from './motion.js';
+import { face, fleeHeat, stand, travel, walkAroundCorners, walkToward } from './motion.js';
 import { hash } from './noise.js';
 import { girthOf, materialOf, PROP_KINDS } from './props.js';
 import { isUsable, useThing } from './uses.js';
@@ -30,6 +32,7 @@ const RALLY_SECONDS = 2.5;
 const ATTACKER_REACH = 3;
 const CROWD_REACH = 5;
 const BREAK_AWAY = 2;
+const RETREAT_STEP = 1;
 const COVER_DISTANCE = 2.5;
 const ARRIVED = 0.5;
 const USE_REACH = 1.3;
@@ -61,6 +64,7 @@ export function commandHero(world, steering, dt) {
 
 export function commandCompanion(world, ally, slot, dt) {
   ally.gait = 1;
+  if (fleeHeat(world, ally, dt)) return;
   if (obeyOrder(world, ally, dt)) return;
   const patient = fallenFriend(world, ally);
   if (patient) {
@@ -228,16 +232,22 @@ function fight(world, ally, foe, dt) {
     return;
   }
   if (distance > ally.reach + (foe.solid ? girthOf(foe) : foe.size)) {
-    walkAroundCorners(world, ally, foe.x - ally.x, foe.y - ally.y, dt);
+    if (!coolLine(world.map.grid, ally.x, ally.y, foe.x, foe.y)) travel(world, ally, foe, dt);
+    else walkAroundCorners(world, ally, foe.x - ally.x, foe.y - ally.y, dt);
     return;
   }
   if (ally.cooldown <= 0) {
     stand(world, ally, dt);
     attack(world, ally, foe, foe);
-  } else if (distance < ally.comfort && !PROP_KINDS[foe.kind]) {
+  } else if (distance < ally.comfort && !PROP_KINDS[foe.kind] && hasCoolRetreat(world, ally, foe, distance)) {
     walkAroundCorners(world, ally, ally.x - foe.x, ally.y - foe.y, dt);
     face(ally, foe);
   } else stand(world, ally, dt);
+}
+
+function hasCoolRetreat(world, ally, foe, distance) {
+  const share = RETREAT_STEP / Math.max(distance, 0.01);
+  return coolLine(world.map.grid, ally.x, ally.y, ally.x + (ally.x - foe.x) * share, ally.y + (ally.y - foe.y) * share);
 }
 
 function takeCover(world, ally, threat, dt) {
@@ -264,7 +274,8 @@ function around(world, angle, distance) {
   return openSpotNear(map.grid, hero.x + Math.cos(angle) * distance, hero.y + Math.sin(angle) * distance * 0.8);
 }
 
-function goTo(world, ally, spot, near, dt) {
+function goTo(world, ally, goal, near, dt) {
+  const spot = pathToCool(world.map.grid, goal.x, goal.y).at(-1) ?? goal;
   if (Math.hypot(spot.x - ally.x, spot.y - ally.y) < near) {
     stand(world, ally, dt);
     return;

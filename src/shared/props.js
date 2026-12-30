@@ -2,7 +2,7 @@ import { EVENT } from './commands.js';
 import { createCrowd, fillCrowd, forEachNear, nearestOf } from './crowd.js';
 import { scatter } from './drops.js';
 import { TOUGHEST } from './flow.js';
-import { cellCentre, cellsWithin } from './grid.js';
+import { CELL, cellCentre, cellsWithin, fillCircle } from './grid.js';
 import { HARM, MATERIAL, wear } from './materials.js';
 import { hash } from './noise.js';
 
@@ -40,6 +40,7 @@ export const PROP_KINDS = Object.freeze({
 const FIRST_ID = 2e6;
 const SPREAD_REACH = 2.1;
 const SCORCH_REACH = 0.9;
+const HEAT_MARGIN = CELL * Math.SQRT1_2;
 const SCORCH_PAUSE = 0.5;
 const SCORCH_DAMAGE = 1;
 const BATTERING = HARM.CRUSH;
@@ -103,7 +104,14 @@ export function ignite(world, prop) {
   prop.spreadsIn = burns / 2;
   prop.scorchesIn = SCORCH_PAUSE;
   world.burning.add(prop);
+  heatAround(world, prop, 1);
   world.events.push({ type: EVENT.PROP_CHANGED, prop });
+}
+
+function heatAround(world, prop, change) {
+  const { grid } = world.map;
+  const reach = materialOf(prop).explodes ? BLAST.reach : SCORCH_REACH;
+  fillCircle(grid, grid.hot, prop.x, prop.y, reach + HEAT_MARGIN, change);
 }
 
 export function igniteAround(world, x, y, reach, keenness = 1) {
@@ -135,7 +143,7 @@ export function burn(world, dt, scorch) {
 export function removeProp(world, prop, harm) {
   prop.health = 0;
   world.props.delete(prop.id);
-  world.burning.delete(prop);
+  if (world.burning.delete(prop)) heatAround(world, prop, -1);
   setSolid(world, prop, false);
   indexProps(world);
   world.events.push({ type: EVENT.PROP_BROKE, prop, harm });

@@ -1,5 +1,5 @@
-import { clearLine, isSolid, cellAt } from './grid.js';
-import { createFlow, flowTarget, spreadFlow } from './flow.js';
+import { cellAt, clearLine, coolLine, isHot, isSolid } from './grid.js';
+import { createFlow, flowTarget, pathToCool, spreadFlow } from './flow.js';
 import { BODY_RADIUS } from './kinds.js';
 
 const TURN_RATE = 12;
@@ -47,8 +47,9 @@ export function stand(world, actor, dt) {
 export function walkToward(world, actor, goal, flow, dt) {
   const { grid } = world.map;
   const distance = Math.hypot(goal.x - actor.x, goal.y - actor.y);
-  const direct = distance < DIRECT_REACH && !isSolid(grid, goal.x, goal.y) && clearLine(grid, actor.x, actor.y, goal.x, goal.y);
-  const target = direct ? goal : flowTarget(grid, flow, actor.x, actor.y) ?? goal;
+  const safe = !flow.wary || coolLine(grid, actor.x, actor.y, goal.x, goal.y);
+  const direct = safe && distance < DIRECT_REACH && !isSolid(grid, goal.x, goal.y) && clearLine(grid, actor.x, actor.y, goal.x, goal.y);
+  const target = direct ? goal : flowTarget(grid, flow, actor.x, actor.y) ?? (safe ? goal : actor);
   walk(world, actor, target.x - actor.x, target.y - actor.y, dt);
 }
 
@@ -56,9 +57,20 @@ export function face(actor, target) {
   actor.aim = Math.atan2(target.y - actor.y, target.x - actor.x);
 }
 
+export function fleeHeat(world, actor, dt) {
+  const { grid } = world.map;
+  if (!isHot(grid, actor.x, actor.y)) return false;
+  const [next] = pathToCool(grid, actor.x, actor.y);
+  if (!next) return false;
+  walk(world, actor, next.x - actor.x, next.y - actor.y, dt);
+  actor.aim = Math.atan2(actor.vy, actor.vx);
+  return true;
+}
+
 export function travel(world, actor, goal, dt) {
   actor.route ??= { flow: createFlow(world.map.grid), x: Infinity, y: Infinity, age: 0 };
   const { route } = actor;
+  route.flow.wary = actor !== world.hero;
   route.age += dt;
   if (route.age > ROUTE_SECONDS || Math.hypot(route.x - goal.x, route.y - goal.y) > ROUTE_DRIFT) {
     spreadFlow(world.map.grid, route.flow, [goal]);

@@ -26,7 +26,7 @@ export function createWorld(map = createMap()) {
   const world = {
     map, foes: [], shots: [], events: [], nests: createNests(map),
     turrets: map.turrets.map((spot) => ({ ...spot, aim: 0, cooldown: 0 })),
-    partyFlow: createFlow(map.grid), breachFlow: createFlow(map.grid, { breaches: true }), heroFlow: createFlow(map.grid), flowAge: Infinity, breachAge: Infinity,
+    partyFlow: createFlow(map.grid), breachFlow: createFlow(map.grid, { breaches: true }), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, breachAge: Infinity,
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, attack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND, ORDER } from '../src/shared/commands.js';
-import { setSolid } from '../src/shared/props.js';
+import { ignite, setSolid } from '../src/shared/props.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { addFoe, aloneWith, distance, openMap, run, steer } from './field.js';
 
@@ -188,4 +188,61 @@ test('a rat does not break a wall', () => {
   const { world } = besiegedHero('rat', wallAcross(12, 20));
   run(world, 8);
   assert.ok([...world.props.values()].every(({ health, maxHealth }) => health === maxHealth));
+});
+
+function burningStumps(...spots) {
+  const world = createWorld(openMap({ props: spots.map(([x, y]) => ({ kind: 'stump', x, y })) }));
+  for (const prop of world.props.values()) {
+    prop.health = 1e6;
+    ignite(world, prop);
+  }
+  return world;
+}
+
+test('a companion goes around a fire on its way', () => {
+  const world = burningStumps([12, 9], [12, 10], [12, 11]);
+  const guard = postedGuard(world, 18);
+  assert.equal(guard.health, guard.maxHealth);
+  assert.ok(distance(guard, { x: 18, y: 10 }) < 1);
+});
+
+test('a companion steps out of a fire that starts beside it', () => {
+  const world = burningStumps([12, 10]);
+  const [hero, guard] = aloneWith(world, 'hero', 'guard');
+  Object.assign(hero, { x: 14.5, y: 10 });
+  Object.assign(guard, { x: 12.6, y: 10, order: { type: ORDER.STAY, x: 12.6, y: 10 }, mends: 0 });
+  run(world, 4);
+  assert.ok(guard.health >= guard.maxHealth - 1);
+  assert.ok(distance(guard, { x: 12, y: 10 }) > 0.9);
+});
+
+test('a companion keeps out of a fire where it would rest beside the hero', () => {
+  const world = burningStumps([12, 10]);
+  const [hero, guard] = aloneWith(world, 'hero', 'guard');
+  Object.assign(hero, { x: 13.6, y: 11.2 });
+  guard.mends = 0;
+  run(world, 6);
+  assert.equal(guard.health, guard.maxHealth);
+  assert.ok(distance(guard, hero) < 4);
+});
+
+test('a companion goes around a fire to reach a foe', () => {
+  const world = burningStumps([12, 10]);
+  const [hero, guard] = aloneWith(world, 'hero', 'guard');
+  Object.assign(hero, { x: 9.5, y: 10 });
+  Object.assign(guard, { x: 9, y: 10, mends: 0 });
+  const foe = addFoe(world, 'rhino', 13.2, 10, { speed: 0, charges: false, damage: 0, health: 1e6, maxHealth: 1e6 });
+  run(world, 5);
+  assert.equal(guard.health, guard.maxHealth);
+  assert.ok(foe.health < foe.maxHealth);
+});
+
+test('a companion returns to its post once the fire there is out', () => {
+  const world = createWorld(openMap({ props: [{ kind: 'fern', x: 20, y: 10 }] }));
+  const guard = postedGuard(world, 20);
+  ignite(world, [...world.props.values()][0]);
+  run(world, 1);
+  assert.ok(distance(guard, { x: 20, y: 10 }) > 0.9);
+  run(world, 3);
+  assert.ok(distance(guard, { x: 20, y: 10 }) < 0.6);
 });
