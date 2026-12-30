@@ -39,7 +39,6 @@ The world is a written manuscript, so things are what they are written as. A bli
 - One lasting, saved world. No separate runs.
 - A fallen party member can be revived by another. When everyone falls, the party wakes at its last resting place, keeps its belongings, and time has passed at the frontier.
 - The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. Each is won in its own way: the dog by company or food, the cat by milk, the prisoner of the outpost by opening the door, the scribe by opening the secret door. None is needed to go on, and they can be found in any order. People use weapons. Animals fight as animals do: they bite and scratch.
-- Space turns slow motion on and off. It also ends by itself after a few seconds. It never stops time completely.
 - With a mouse, the left button does what fits the thing under it: it uses a chest, a herb or a person, and attacks otherwise. Near enemies it always attacks, so a fight is never interrupted by a door. WASD walks.
 - With a finger, a touch walks to a place, uses a thing, or fights a foe until it falls. A thing the weapon can break is broken.
 - The hero can attack foes within reach by oneself. This is on at first with a finger and off with a mouse. It spares sentries and nests that suspect nothing.
@@ -111,7 +110,7 @@ Simple and light, never silly. Individual jokes are welcome; the overall look is
 
 - Chrome and Firefox, on Windows and Android. A phone may be held either way up.
 - 60 frames per second with 500 active enemies.
-- The simulation is separate from drawing and changes only through commands. This keeps co-op for a small party over WebRTC possible: one player's machine runs the world and the others send commands. Slow motion then applies to everyone.
+- The simulation is separate from drawing and changes only through commands. This keeps co-op for a small party over WebRTC possible: one player's machine runs the world and the others send commands.
 - The game is a static site and needs no game server, so it can be published on GitHub Pages from this repository.
 
 ## Milestones

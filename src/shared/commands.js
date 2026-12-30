@@ -13,7 +13,6 @@ export const COMMAND = Object.freeze({
   EXCHANGE: 'exchange',
   BUILD: 'build',
   LEARN: 'learn',
-  TOGGLE_SLOW: 'toggleSlow',
   TOGGLE_SNEAK: 'toggleSneak',
   TOGGLE_NIGHT: 'toggleNight',
 });
