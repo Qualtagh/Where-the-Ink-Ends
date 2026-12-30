@@ -6,18 +6,15 @@ import { gainInsight, INSIGHT, train } from './skills.js';
 import { PARTY } from './kinds.js';
 
 const FIRST_ID = 1e6;
-const COMPANY_REACH = 2.4;
-const COMPANY_SECONDS = 4;
 const RESCUE_REACH = 3.2;
-const STILL = 1;
 
-export const WON_BY = Object.freeze({ FOOD: 'food', MILK: 'milk', RESCUE: 'rescue' });
+export const WON_BY = Object.freeze({ BONE: 'bone', MILK: 'milk', RESCUE: 'rescue' });
 
 export const STRANGERS = Object.freeze({
-  dog: { wonBy: WON_BY.FOOD },
+  dog: { wonBy: WON_BY.BONE },
   cat: { wonBy: WON_BY.MILK },
-  guard: { wonBy: WON_BY.RESCUE, line: 'You opened the door! I\'m coming with you. They keep my sword in the chest.' },
-  scribe: { wonBy: WON_BY.RESCUE, line: 'The door shut behind me. I thought nobody would find those candles.' },
+  guard: { wonBy: WON_BY.RESCUE, line: 'Thank you! I thought I\'d end up like them. My sword is in one of those chests.' },
+  scribe: { wonBy: WON_BY.RESCUE, line: 'Thank you! I hid here from the soldiers of bone, and then I couldn\'t get out.' },
 });
 
 export function createMember(placed) {
@@ -25,7 +22,7 @@ export function createMember(placed) {
   const facts = PARTY[slot];
   const member = {
     ...facts, ...placed, id: FIRST_ID + slot, maxHealth: facts.health, order: { type: ORDER.FOLLOW },
-    vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: Infinity, revival: 0, trust: 0, training: {},
+    vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: Infinity, revival: 0, training: {},
   };
   arm(member, member.weapon);
   wearGear(member, member.gear);
@@ -37,44 +34,22 @@ export function leaveStranger(world, placed) {
   world.strangers.push(createMember(placed));
 }
 
-export function meetStrangers(world, dt) {
+export function meetStrangers(world) {
   for (const stranger of [...world.strangers]) {
-    if (!stranger.unseen && !stranger.blanked) befriend[STRANGERS[stranger.kind].wonBy](world, stranger, dt);
+    const isRescued = STRANGERS[stranger.kind].wonBy === WON_BY.RESCUE && !stranger.unseen && !stranger.blanked && hasVisitor(world, stranger);
+    if (isRescued) join(world, stranger);
   }
 }
 
 export function approach(world, stranger) {
-  const food = tasteOf(stranger).find((item) => take(world.bag, item));
-  if (food) join(world, stranger);
-  else world.events.push({ type: EVENT.PICTURES_SHOWN, source: stranger, words: wishOf[STRANGERS[stranger.kind].wonBy] });
+  const { wonBy } = STRANGERS[stranger.kind];
+  if (wonBy !== WON_BY.RESCUE && take(world.bag, wonBy)) join(world, stranger);
+  else world.events.push({ type: EVENT.PICTURES_SHOWN, source: stranger, words: wonBy === WON_BY.RESCUE ? ['door'] : [wonBy, 'to', 'heart'] });
 }
 
-const FED_WITH = Object.freeze(['mushroom', 'herb', 'milk']);
-const wishOf = Object.freeze({ [WON_BY.FOOD]: ['herb', 'to', 'heart'], [WON_BY.MILK]: ['milk', 'to', 'heart'], [WON_BY.RESCUE]: ['door'] });
-
-function tasteOf({ kind }) {
-  const { wonBy } = STRANGERS[kind];
-  if (wonBy === WON_BY.FOOD) return FED_WITH;
-  return wonBy === WON_BY.MILK ? ['milk'] : [];
-}
-
-const befriend = {
-  [WON_BY.FOOD](world, stranger, dt) {
-    const friend = visitor(world, stranger, COMPANY_REACH);
-    const isCalm = friend !== undefined && Math.hypot(friend.vx, friend.vy) < STILL;
-    stranger.trust = Math.max(0, stranger.trust + (isCalm ? dt : -dt) / COMPANY_SECONDS);
-    if (friend) stranger.aim = Math.atan2(friend.y - stranger.y, friend.x - stranger.x);
-    if (stranger.trust >= 1) join(world, stranger);
-  },
-  [WON_BY.MILK]() {},
-  [WON_BY.RESCUE](world, stranger) {
-    if (visitor(world, stranger, RESCUE_REACH)) join(world, stranger);
-  },
-};
-
-function visitor(world, stranger, reach) {
-  return world.party.find((member) => (
-    isStanding(member) && Math.hypot(member.x - stranger.x, member.y - stranger.y) < reach && sees(world, member, stranger)
+function hasVisitor(world, stranger) {
+  return world.party.some((member) => (
+    isStanding(member) && Math.hypot(member.x - stranger.x, member.y - stranger.y) < RESCUE_REACH && sees(world, member, stranger)
   ));
 }
 
