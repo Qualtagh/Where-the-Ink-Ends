@@ -1,17 +1,18 @@
 import { ORDER } from './commands.js';
 import { restoreChambers } from './chambers.js';
 import { blankBehind, FRONT } from './erasure.js';
-import { arm, wearGear } from './gear.js';
+import { arm } from './gear.js';
 import { FOES, PARTY } from './kinds.js';
 import { createMap } from './map.js';
 import { settleLater } from './places.js';
 import { restoreProps } from './props.js';
+import { train } from './skills.js';
 import { createWorld, thingById } from './simulation.js';
 
 const VERSION = 1;
 
 const WORLD_FACTS = Object.freeze([
-  'time', 'night', 'skyLeft', 'untilOuting', 'slowLeft', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'nextSentryId', 'sneaking', 'front', 'grudge', 'sold', 'quests', 'places', 'bag', 'quick', 'drops', 'shots',
+  'time', 'night', 'skyLeft', 'untilOuting', 'slowLeft', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'nextSentryId', 'sneaking', 'front', 'grudge', 'sold', 'quests', 'insight', 'learned', 'opened', 'places', 'bag', 'quick', 'drops', 'shots',
 ]);
 const BODY_FACTS = Object.freeze(['id', 'kind', 'x', 'y', 'vx', 'vy', 'aim', 'health', 'cooldown', 'swing', 'hurt']);
 const MEMBER_FACTS = Object.freeze([...BODY_FACTS, 'weapon', 'gear', 'sinceHurt', 'revival', 'trust', 'unseen']);
@@ -74,7 +75,8 @@ function readMember(world, { order, ...facts }) {
     order: readOrder(world, order),
   };
   arm(member, facts.weapon);
-  wearGear(member, facts.gear);
+  train(world, member);
+  member.health = facts.health;
   return member;
 }
 

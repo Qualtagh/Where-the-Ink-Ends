@@ -5,10 +5,11 @@ import { FOES } from './kinds.js';
 import { carriedLight, isLitBy, lightsAround } from './light.js';
 import { face, stand, travel } from './motion.js';
 import { PROP_KINDS, propNear } from './props.js';
+import { knows } from './skills.js';
 
 export const WATCH = Object.freeze({ reach: 8, halfAngle: 0.6 });
 const DARK_SHARE = 0.45;
-export const SNEAK_PACE = 0.5;
+const SNEAK_PACE = Object.freeze({ usual: 0.5, soft: 0.8 });
 const HEARING = 3.6;
 const AUDIBLE_SPEED = 1;
 const HIDDEN_REACH = 1.3;
@@ -35,6 +36,10 @@ export function postSentry(world, { kind, route, facing = 0, watch = WATCH.reach
     provoked: false, post: { route, facing, watch, shout, leg: 0, looked: 0 }, vx: 0, vy: 0, aim: facing, cooldown: 0, swing: 0, hurt: 0,
   });
   world.nextSentryId += 1;
+}
+
+export function sneakPace(world) {
+  return knows(world, 'softStep') ? SNEAK_PACE.soft : SNEAK_PACE.usual;
 }
 
 export function hide(world) {

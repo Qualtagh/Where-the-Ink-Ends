@@ -55,6 +55,7 @@ export function createView(stage, world) {
     [EVENT.PROP_ADDED]: ({ prop }) => scenery.add(prop),
     [EVENT.PROP_ERASED]: ({ prop }) => scenery.erase(prop),
     [EVENT.ERASED]: ({ cells }) => blank.spread(cells),
+    [EVENT.WISER]: ({ member }) => effects.rise('spark', member.x, member.y - 1.4),
     [EVENT.JOINED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),
     [EVENT.PICKED]: ({ item, x, y }) => effects.rise(item, x, y),
     [EVENT.HEALED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),

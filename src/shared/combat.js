@@ -5,6 +5,7 @@ import { ATTACK, ITEMS, WEAPONS } from './items.js';
 import { FOES } from './kinds.js';
 import { HARM } from './materials.js';
 import { blast, girthOf, harmProp, igniteAround, PROP_KINDS, propNear } from './props.js';
+import { knows } from './skills.js';
 import { lure } from './watch.js';
 
 export const CHEST = 0.55;
@@ -21,6 +22,7 @@ const THROW_REACH = 10;
 const THROW_PAUSE = 0.6;
 const CRASH_LOUDNESS = 9;
 const BITE_ARC = 1.2;
+const ALL_AROUND = 2 * Math.PI;
 const WEAK_SPOT_FACTOR = 1.5;
 const SURPRISE_FACTOR = 5;
 const WARY_NOTICE = 0.3;
@@ -30,6 +32,7 @@ const ELBOW_ROOM = 0.4;
 const BLADE_WIDTH = 0.1;
 const HEAVY = Object.freeze({ pierces: 3, spread: 1.5, reach: 0.6, leap: 7, push: 11, daze: 0.8 });
 const GUARD = Object.freeze({ halfAngle: 1.2, lets: 0.12, parrySeconds: 0.3, daze: 1.8 });
+export const WILDFIRE = 1.35;
 const STEADY_SECONDS = 2;
 export const LARGEST_FOE = 1;
 
@@ -59,7 +62,7 @@ export function sees(world, from, target) {
 export function attack(world, actor, goal, target = null, force = 1) {
   const angle = Math.atan2(goal.y - actor.y, goal.x - actor.x);
   const weapon = WEAPONS[actor.weapon];
-  actor.cooldown = actor.pause;
+  actor.cooldown = actor.pause / (1 + (actor.quick ?? 0));
   actor.swing = SWING_SECONDS;
   actor.aim = angle;
   if (weapon.attack === ATTACK.ARROW) {
@@ -69,15 +72,16 @@ export function attack(world, actor, goal, target = null, force = 1) {
     return;
   }
   if (weapon.attack === ATTACK.FIREBALL) {
-    const shot = lob(world, actor, goal, { attack: ATTACK.FIREBALL, reach: actor.reach + 1, speed: FIREBALL_SPEED, damage: powerOf(actor) * force, spread: FIREBALL_RADIUS * (force > 1 ? HEAVY.spread : 1) });
+    const shot = lob(world, actor, goal, { attack: ATTACK.FIREBALL, reach: actor.reach + 1, speed: FIREBALL_SPEED, damage: powerOf(actor) * force, spread: FIREBALL_RADIUS * (force > 1 ? HEAVY.spread : 1) * (knows(world, 'wildfire') ? WILDFIRE : 1) });
     world.events.push({ type: EVENT.FIREBALL, shot });
     return;
   }
+  const arc = force > 1 && knows(world, 'whirl') ? ALL_AROUND : weapon.arc ?? BITE_ARC;
   const reach = actor.reach + (force > 1 ? HEAVY.reach : 0);
   world.events.push({ type: EVENT.SWING, attack: weapon.attack, x: actor.x, y: actor.y, angle, reach });
   if (force > 1) {
     leap(actor, angle);
-    sweep(world, { ...actor, reach }, angle, { arc: weapon.arc ?? BITE_ARC, harm: weapon.harm }, force);
+    sweep(world, { ...actor, reach }, angle, { arc, harm: weapon.harm }, force);
     hew(world, actor, angle, { harm: weapon.harm, arc: weapon.arc ?? BITE_ARC }, null, force);
     return;
   }
@@ -117,7 +121,7 @@ export function daze(world, target, seconds) {
 function meetGuard(world, target, source) {
   if (!target.guarding || !source || turnBetween(target.aim, target, source) > GUARD.halfAngle) return 1;
   world.events.push({ type: EVENT.BLOCKED, target });
-  if (target.guardedFor < GUARD.parrySeconds) daze(world, source, GUARD.daze);
+  if (target.guardedFor < GUARD.parrySeconds * (knows(world, 'parry') ? 2 : 1)) daze(world, source, GUARD.daze);
   return GUARD.lets;
 }
 
@@ -126,13 +130,18 @@ export function hurt(world, target, blow, harm, source = null) {
   const damage = blow * meetGuard(world, target, source);
   const offGuard = isOffGuard(target);
   const surprised = offGuard && target.notice < WARY_NOTICE;
-  const factor = (target.takes?.[harm] ?? 1) * (surprised ? SURPRISE_FACTOR : 1);
+  const factor = (target.takes?.[harm] ?? 1) * (surprised ? SURPRISE_FACTOR * (knows(world, 'ambush') ? 2 : 1) : 1) * (harm === HARM.FIRE ? heatOf(world, target) : 1);
   target.health = Math.max(0, target.health - damage * factor * (1 - (target.dazed > 0 ? 0 : target.armour ?? 0)));
   target.hurt = HURT_SECONDS;
   if (FOES[target.kind]?.people) world.misdeeds.push({ victim: target });
   if (factor >= WEAK_SPOT_FACTOR) world.events.push({ type: EVENT.WEAK_SPOT, x: target.x, y: target.y });
   if (isNest(target) || offGuard) target.provoked = true;
   if (!isNest(target) && !isStanding(target)) world.events.push({ type: EVENT.FELL, actor: target });
+}
+
+function heatOf(world, target) {
+  if (FOES[target.kind]) return knows(world, 'scorching') ? 1.5 : 1;
+  return target.training && knows(world, 'fireproof') ? 0.5 : 1;
 }
 
 export function advanceShots(world, dt) {
@@ -233,7 +242,7 @@ const land = {
     world.events.push({ type: EVENT.BURST, x, y, size: spread / FIREBALL_RADIUS });
   },
   [ATTACK.BOMB](world, { goalX: x, goalY: y }) {
-    blast(world, { x, y }, (...harmed) => scald(world, world.foeCrowd, ...harmed));
+    blast(world, { x, y }, (...harmed) => scald(world, world.foeCrowd, ...harmed), knows(world, 'wildfire') ? WILDFIRE : 1);
   },
   [ATTACK.VASE](world, { goalX: x, goalY: y }) {
     lure(world, x, y, CRASH_LOUDNESS);

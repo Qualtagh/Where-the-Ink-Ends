@@ -11,6 +11,7 @@ import { openSpotNear } from './map.js';
 import { face, stand, walk, walkAroundCorners, walkToward } from './motion.js';
 import { hash } from './noise.js';
 import { batter, solidPropAt } from './props.js';
+import { gainInsight, INSIGHT } from './skills.js';
 import { keepWatch, returnToPost, standDown } from './watch.js';
 
 export const CHASE_REACH = 60;
@@ -133,6 +134,7 @@ export function commandFoe(world, foe, dt) {
 
 function closeNest(world, nest) {
   nest.closed = true;
+  gainInsight(world, INSIGHT.nest);
   nest.health = 0;
   world.events.push({ type: EVENT.NEST_FELL, nest });
   scatter(world, nest.x, nest.y, nest.reward);

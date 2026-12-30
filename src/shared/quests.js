@@ -4,6 +4,7 @@ import { collect } from './drops.js';
 import { take } from './items.js';
 import { OUTPOST_PLACE } from './outpost.js';
 import { hasTileWithin } from './plan.js';
+import { gainInsight, INSIGHT } from './skills.js';
 import { addProp } from './props.js';
 
 export const QUEST = Object.freeze({ HEARD: 'heard', TAKEN: 'taken', DONE: 'done', FAILED: 'failed' });
@@ -32,6 +33,7 @@ const answers = {
     if (!isGarrisonWhole(world)) return mourn(world, sister);
     if (!take(world.bag, 'portrait')) return say(world, sister, 'The picture is by his bed, in the ruin. Nobody has to die for it.');
     world.quests.brother = QUEST.DONE;
+    gainInsight(world, INSIGHT.quest);
     collect(world, 'scarf', 1, sister.x, sister.y);
     return say(world, sister, 'He still has it... Take his scarf. Nobody ever heard him coming.');
   },

@@ -12,7 +12,7 @@ const EMPTY_MARK = Object.freeze({
   [PLACE.HEAD]: '🪖', [PLACE.BODY]: '👕', [PLACE.HAND]: '🗡', [PLACE.CHARM]: '📿', [PLACE.OFFHAND]: '🛡', [PLACE.FEET]: '👢',
 });
 
-export function createInventory(world, controls, hotbar, drag, tooltip) {
+export function createInventory(world, controls, hotbar, drag, tooltip, toSkills) {
   let hoveredCell = null;
   let items = [];
 
@@ -48,6 +48,7 @@ export function createInventory(world, controls, hotbar, drag, tooltip) {
   const storedItemUnderPointer = () => (view.hidden || hoveredCell === null ? null : items[hoveredCell] ?? null);
   const view = element(
     'section', 'inventory',
+    toSkills,
     element('div', 'wearer', doll.view, stats.view),
     element('div', 'hinge'),
     element('div', 'stock', element('div', 'store', ...cells.map((cell) => cell.view))),
@@ -56,12 +57,6 @@ export function createInventory(world, controls, hotbar, drag, tooltip) {
 
   return {
     view,
-    toggle() {
-      view.hidden = !view.hidden;
-    },
-    close() {
-      view.hidden = true;
-    },
     storedItemUnderPointer,
     update() {
       if (view.hidden) return;
