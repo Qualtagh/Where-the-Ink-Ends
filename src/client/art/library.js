@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
 import { FONT } from './fonts.js';
-import { bakeStack, bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeGlow, bakeRim, bakeText, context, createCanvas } from './bake.js';
+import { bakeBadge, bakeStack, bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeGlow, bakeRim, bakeText, context, createCanvas } from './bake.js';
 import { GRADE } from './colour.js';
 
 const LEAF = Object.freeze({
@@ -56,6 +56,8 @@ const bakeCart = (colours) => bakeOnWheels(bakeBlocks(CART, colours), bakeText('
 
 const bakeTurret = (post, bow) => bakeStack(post, bow, 0.5);
 
+const bakeHealersBag = (options) => bakeBadge(bakeColour('👜', options), bakeColour('❤️', { grade: GRADE.VIVID, outline: 7 }), 0.45);
+
 const RECIPES = Object.freeze({
   ...scenery('pine', '🌲', PINE),
   ...scenery('oak', '🌳', LEAF),
@@ -85,6 +87,8 @@ const RECIPES = Object.freeze({
   ...toned('door', '🚪'),
   ...toned('window', '🪟'),
   ...toned('stew', '🍲'),
+  medkit: () => bakeHealersBag(),
+  [dayName('medkit')]: () => bakeHealersBag(PALE_LOOK),
   wall: colour('🧱', { outline: 3 }),
   turret: () => bakeTurret(bakeColour('🪵'), bakeColour('🏹')),
   [dayName('turret')]: () => bakeTurret(bakeColour('🪵', PALE_LOOK), bakeColour('🏹', PALE_LOOK)),

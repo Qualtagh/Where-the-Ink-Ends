@@ -172,6 +172,7 @@ button {
 }
 
 .life {
+  position: relative;
   box-sizing: border-box;
   height: 11px;
   margin-top: 1px;
@@ -189,6 +190,13 @@ button {
   background: linear-gradient(#d0503f, #8e1f1a 55%, #5e1210);
   transform: scaleX(var(--share));
   transform-origin: left;
+}
+
+.wounds {
+  position: absolute;
+  inset: 2px;
+  background: repeating-linear-gradient(135deg, #7a6a58 0 2px, #2b211a 2px 4px);
+  clip-path: inset(0 0 0 calc(100% - var(--share) * 100%));
 }
 
 .fallen .blood {

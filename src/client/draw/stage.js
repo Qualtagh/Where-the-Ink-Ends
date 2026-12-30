@@ -11,6 +11,7 @@ const UNSEEN_MARGIN = 11;
 const DAY = [255, 250, 240];
 const NIGHT = [104, 114, 158];
 const DUSK_SECONDS = 3;
+const WAKING_MS = 2200;
 
 export function createStage(app) {
   const pixelsPerUnit = Math.min(56, Math.ceil(unitFor(app.screen)) * app.renderer.resolution);
@@ -63,6 +64,9 @@ export function createStage(app) {
           item.visible = Math.abs(item.x - this.x) < halfWidth + UNSEEN_MARGIN && Math.abs(item.y - this.y) < halfHeight + UNSEEN_MARGIN;
         }
       }
+    },
+    openEyes() {
+      app.canvas.animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }], WAKING_MS);
     },
     toWorld(point) {
       return {

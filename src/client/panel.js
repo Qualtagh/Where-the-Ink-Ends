@@ -130,9 +130,10 @@ function createCard(world, controls, tooltip, member, slot) {
   const face = iconButton(
     'face', member.name, () => controls.send({ type: COMMAND.PLAY, slot }), picture(portraitOf(member.kind)),
   );
-  const life = element('div', 'life', element('div', 'blood'));
+  const wounds = element('div', 'wounds');
+  const life = element('div', 'life', element('div', 'blood'), wounds);
   const order = iconButton('order glyph', `Call ${member.name} back`, () => controls.send({ type: COMMAND.FOLLOW, slots: [slot] }), MARK.STAY);
-  tooltip.explain(face, () => ({ text: member.name }));
+  tooltip.explain(face, () => ({ text: member.wounds > 0 ? `${member.name} has wounds that only food, medicine or sleep will close` : member.name }));
   tooltip.explain(order, () => ({ text: `Call ${member.name} back` }));
   const view = element('div', 'card', face, life, order);
   return {
@@ -140,6 +141,7 @@ function createCard(world, controls, tooltip, member, slot) {
     update() {
       const fallen = member.health <= 0;
       setShare(life, fallen ? member.revival : member.health / member.maxHealth);
+      setShare(wounds, fallen ? 0 : member.wounds / member.maxHealth);
       setHidden(order, member.order.type !== ORDER.STAY);
       view.classList.toggle('playing', member === world.hero);
       view.classList.toggle('fallen', fallen);

@@ -16,10 +16,11 @@ Everything the player can see should be usable or destructible in a way that fit
 | Door | open, close, chop, burn; rhinos and hollow ones break it down | lock with a key |
 | Window | | look through; climb in; smash |
 | Sign | read, chop, burn | write one's own; turn it to mislead foes |
-| Tent | rest, which heals everyone; cut, burn | pack up and pitch elsewhere |
+| Tent | an outdoor bed: sleep, which heals everyone and passes the time; cut, burn | pack up and pitch elsewhere |
 | Bed | sleep, which heals everyone and turns day into night and back; cut, burn | set as the place to wake up |
 | Books | read, burn; one opens a branch of skills | more books, more branches |
-| Table | make walls, doors, turrets, tools and clothes; chop, burn | turn over as cover |
+| Healer's bag | taken, stolen or traded for; closes everyone's wounds | |
+| Table | make walls, and later doors, turrets and beacons; chop, burn | turn over as cover |
 | Chair | chop, burn | sit |
 | Crate | break, burn; holds a herb | push; store things |
 | Oil barrel | explodes when burnt or hacked | roll; spill oil |

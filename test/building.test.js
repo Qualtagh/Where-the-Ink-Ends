@@ -56,13 +56,13 @@ test('a built turret shoots, keeps standing after reopening, and can be taken up
 test('things are made at a table and only from what is in the bag', () => {
   const { world } = builder({}, { props: [{ kind: 'table', x: 6.5, y: 10 }] });
   const [table] = world.props.values();
-  const index = OFFERS.table.findIndex(({ item }) => item === 'turret');
+  const index = OFFERS.table.findIndex(({ item }) => item === 'wall');
   const make = () => run(world, 0.05, [{ type: COMMAND.EXCHANGE, sourceId: table.id, index }]);
   make();
-  assert.equal(world.bag.turret, undefined);
+  assert.equal(world.bag.wall, undefined);
   Object.assign(world.bag, OFFERS.table[index].asks);
   make();
-  assert.deepEqual(world.bag, { turret: 1 });
+  assert.deepEqual(world.bag, { wall: OFFERS.table[index].count });
 });
 
 test('a meal cooked at the campfire heals the whole party', () => {

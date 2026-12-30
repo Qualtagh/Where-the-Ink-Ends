@@ -1,6 +1,6 @@
 import { isStanding, throwItem } from './combat.js';
 import { isConsumable, isFood, ITEMS, take } from './items.js';
-import { mend } from './uses.js';
+import { mend } from './wounds.js';
 
 const POINTED_REACH = 1;
 const BODY_LIFT = 0.5;

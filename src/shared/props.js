@@ -8,7 +8,7 @@ import { knows } from './skills.js';
 import { hash } from './noise.js';
 
 export const USE = Object.freeze({
-  GATHER: 'gather', OPEN: 'open', READ: 'read', REST: 'rest', SLEEP: 'sleep', LIGHT: 'light', DOOR: 'door', TAKE: 'take', OFFERS: 'offers',
+  GATHER: 'gather', OPEN: 'open', READ: 'read', SLEEP: 'sleep', LIGHT: 'light', DOOR: 'door', TAKE: 'take', OFFERS: 'offers',
 });
 
 export const PROP_KINDS = Object.freeze({
@@ -26,7 +26,7 @@ export const PROP_KINDS = Object.freeze({
   cliff: { height: 1, tile: true, solid: true, material: MATERIAL.STONE, health: 64, yields: { stone: 1 } },
   secretDoor: { height: 1, tile: true, solid: true, material: MATERIAL.STONE, health: 64, yields: { stone: 1 } },
   sign: { height: 1.4, material: MATERIAL.WOOD, health: 4, reach: 0.2, yields: { wood: 1 }, use: USE.READ },
-  tent: { height: 2.3, material: MATERIAL.CLOTH, health: 12, reach: 0.95, yields: { cloth: 2 }, use: USE.REST },
+  tent: { height: 2.3, material: MATERIAL.CLOTH, health: 12, reach: 0.95, yields: { cloth: 2 }, use: USE.SLEEP },
   bed: { height: 1.35, material: MATERIAL.CLOTH, health: 10, reach: 0.8, yields: { cloth: 1, wood: 1 }, use: USE.SLEEP },
   books: { height: 0.75, material: MATERIAL.PAPER, health: 2, hit: 0.35, use: USE.READ },
   table: { height: 0.95, material: MATERIAL.WOOD, health: 6, reach: 0.4, yields: { wood: 1 }, use: USE.OFFERS },
@@ -34,6 +34,7 @@ export const PROP_KINDS = Object.freeze({
   crate: { height: 0.95, material: MATERIAL.WOOD, health: 5, reach: 0.35, yields: { wood: 1, herb: 1 } },
   barrel: { height: 1.05, material: MATERIAL.OIL, health: 6, reach: 0.35 },
   vase: { height: 0.8, material: MATERIAL.PORCELAIN, health: 1, hit: 0.35, yields: { potion: 1 }, taken: { vase: 1, potion: 1 }, use: USE.TAKE },
+  medkit: { height: 0.7, material: MATERIAL.CLOTH, health: 3, hit: 0.35, taken: { medkit: 1 }, use: USE.TAKE },
   chest: { height: 0.85, material: MATERIAL.WOOD, health: 10, reach: 0.35, use: USE.OPEN },
   lantern: { height: 0.8, material: MATERIAL.PAPER, health: 1, hit: 0.3, light: 3.4, taken: { lantern: 1 }, use: USE.TAKE },
   candle: { height: 0.75, material: MATERIAL.IRON, health: 1, light: 4.6, use: USE.LIGHT },

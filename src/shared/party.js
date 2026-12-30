@@ -15,6 +15,7 @@ import { endSecondAction, readySecondAction, SECOND_PACE } from './second-action
 import { knows } from './skills.js';
 import { isUsable, useThing } from './uses.js';
 import { sneakPace } from './watch.js';
+import { recover } from './wounds.js';
 
 const POST_REACH = 7;
 const REJOIN_REACH = 2.4;
@@ -186,9 +187,9 @@ export function tendFallen(world, dt) {
 export function rest(world, member, dt) {
   member.sinceHurt = member.hurt > 0 ? 0 : member.sinceHurt + dt;
   if (!isStanding(member)) return;
-  member.health = Math.min(member.maxHealth, member.health + member.mends * dt);
+  recover(member, member.mends * dt);
   if (member.sinceHurt < REST_DELAY) return;
-  member.health = Math.min(member.maxHealth, member.health + member.maxHealth * REST_RATE * dt);
+  recover(member, member.maxHealth * REST_RATE * dt);
 }
 
 function campSpot(world, slot) {
@@ -199,7 +200,7 @@ function campSpot(world, slot) {
 function wakeAtCamp(world) {
   world.sinceDefeat = 0;
   world.party.forEach((member, slot) => {
-    Object.assign(member, campSpot(world, slot), { health: member.maxHealth, revival: 0, vx: 0, vy: 0 });
+    Object.assign(member, campSpot(world, slot), { health: member.maxHealth, wounds: 0, revival: 0, vx: 0, vy: 0 });
     member.order = { type: ORDER.FOLLOW };
   });
 }

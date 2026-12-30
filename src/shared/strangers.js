@@ -25,7 +25,7 @@ export function createMember(placed) {
   const facts = PARTY[slot];
   const member = {
     ...facts, ...placed, id: FIRST_ID + slot, maxHealth: facts.health, order: { type: ORDER.FOLLOW },
-    vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: Infinity, revival: 0, trust: 0, training: {},
+    vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: Infinity, wounds: 0, revival: 0, trust: 0, training: {},
   };
   arm(member, member.weapon);
   wearGear(member, member.gear);
