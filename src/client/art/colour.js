@@ -44,6 +44,12 @@ export function hexToRgb(hex) {
   return [value >> 16, (value >> 8) & 255, value & 255];
 }
 
+export function mixHex(from, to, amount) {
+  const end = hexToRgb(to);
+  const [r, g, b] = hexToRgb(from).map((value, i) => Math.round(value + (end[i] - value) * amount));
+  return (r << 16) | (g << 8) | b;
+}
+
 function blendTowardPalette(lab, swatches) {
   let total = 0;
   const sum = [0, 0, 0];

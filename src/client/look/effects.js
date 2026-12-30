@@ -2,8 +2,9 @@ import { addLight, glyphSprite } from './stage.js';
 
 const ARROW_SPEED = 21;
 const ARROW_RANGE_SECONDS = 0.75;
-const SPELL = 'burn·it·down·';
-const SPELL_COLOUR = 0xffb45c;
+const FIREBALL_SPEED = 13;
+const EMBER_COLOURS = Object.freeze([0xffe0a0, 0xffb45c, 0xf0803c]);
+const FIRE_LIGHT = 0xffa552;
 const LETTERS = 'aeiousrtnlk';
 const STRIKE_GLYPHS = Object.freeze({ slash: ['slash', 1.7], bite: ['scratch', 0.35], scratch: ['scratch', 0.6] });
 
@@ -14,6 +15,18 @@ export function createEffects(stage) {
     stage.effects.addChild(sprite);
     arriving.push({ sprite, seconds, total: seconds, step });
     return sprite;
+  };
+
+  const explode = ({ x, y }) => {
+    const burst = glyphSprite('burst', 1, { anchorY: 0.5 });
+    const size = burst.scale.x;
+    burst.position.set(x, y);
+    add(burst, 0.22, (item) => {
+      burst.scale.set(size * (2.3 - (item.seconds / item.total) * 1.5));
+      burst.alpha = item.seconds / item.total;
+    });
+    for (let i = 0; i < 16; i += 1) ember(add, x, y, (i / 16) * Math.PI * 2 + Math.random() * 0.4, 3 + Math.random() * 4);
+    flash(stage, arriving, x, y, 6, FIRE_LIGHT, 0.45);
   };
 
   return {
@@ -27,28 +40,30 @@ export function createEffects(stage) {
         return strikes(sprite);
       });
     },
-    script(caster, target) {
-      const from = { x: caster.x, y: caster.y - 0.7 };
-      const angle = Math.atan2(target.y - 0.5 - from.y, target.x - from.x);
-      const length = Math.hypot(target.x - from.x, target.y - 0.5 - from.y);
-      const upsideDown = Math.cos(angle) < 0;
-      const count = Math.max(1, Math.floor((length - 0.8) / 0.3));
-      for (let i = 0; i < count; i += 1) {
-        const along = 0.9 + i * 0.3;
-        const at = upsideDown ? count - 1 - i : i;
-        const letter = glyphSprite(SPELL[at % SPELL.length], 1, { anchorY: 0.5, tint: SPELL_COLOUR });
-        letter.scale.set(0.0036);
-        letter.rotation = angle + (upsideDown ? Math.PI : 0);
-        const baseX = from.x + Math.cos(angle) * along;
-        const baseY = from.y + Math.sin(angle) * along;
-        letter.position.set(baseX, baseY);
-        add(letter, 0.45 + i * 0.012, (item) => {
-          const wave = Math.sin(i * 0.8 + item.seconds * 26) * 0.09;
-          letter.position.set(baseX - Math.sin(angle) * wave, baseY + Math.cos(angle) * wave);
-          letter.alpha = Math.min(1, (item.seconds / item.total) * 1.6);
-        });
-      }
-      flash(stage, arriving, target.x, target.y - 0.4, 4.5, SPELL_COLOUR, 0.4);
+    fireball(caster, target, land) {
+      const from = { x: caster.x + Math.cos(caster.aim) * 0.9, y: caster.y - 0.7 };
+      const goal = { x: target.x, y: target.y - 0.4 };
+      const angle = Math.atan2(goal.y - from.y, goal.x - from.x);
+      const seconds = Math.max(0.05, Math.hypot(goal.x - from.x, goal.y - from.y) / FIREBALL_SPEED);
+      const flame = glyphSprite('fire', 0.95, { anchorY: 0.78 });
+      const light = addLight(stage, from.x, from.y, 4, FIRE_LIGHT);
+      flame.rotation = angle - Math.PI / 2;
+      let untilEmber = 0;
+      add(flame, seconds, (item, dt) => {
+        const travelled = 1 - Math.max(0, item.seconds) / item.total;
+        flame.position.set(from.x + (goal.x - from.x) * travelled, from.y + (goal.y - from.y) * travelled);
+        flame.skew.x = Math.sin(item.seconds * 40) * 0.12;
+        light.position.copyFrom(flame.position);
+        untilEmber -= dt;
+        if (untilEmber <= 0) {
+          untilEmber = 0.025;
+          ember(add, flame.x, flame.y, angle + Math.PI + (Math.random() - 0.5) * 0.9, 2.5);
+        }
+        if (item.seconds > 0) return;
+        light.destroy();
+        explode(goal);
+        land();
+      });
     },
     strike(kind, actor, angle) {
       const [name, height] = STRIKE_GLYPHS[kind];
@@ -88,6 +103,18 @@ export function createEffects(stage) {
       });
     },
   };
+}
+
+function ember(add, x, y, angle, speed) {
+  const tint = EMBER_COLOURS[Math.floor(Math.random() * EMBER_COLOURS.length)];
+  const spark = glyphSprite('spark', 0.12 + Math.random() * 0.2, { anchorY: 0.5, tint });
+  spark.position.set(x, y);
+  add(spark, 0.25 + Math.random() * 0.35, (item, dt) => {
+    const life = Math.max(0, item.seconds / item.total);
+    spark.x += Math.cos(angle) * speed * life * dt;
+    spark.y += (Math.sin(angle) * speed * life - 0.7) * dt;
+    spark.alpha = life;
+  });
 }
 
 function flash(stage, arriving, x, y, radius, tint, seconds) {

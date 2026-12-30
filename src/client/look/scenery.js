@@ -1,5 +1,6 @@
 import { CAMPFIRE, HOUSE, isWall, placeProps, streamX, wallTiles, FIELD, hash } from './layout.js';
-import { addLight, castShadow, glyphSprite } from './stage.js';
+import { mixHex } from '../art/colour.js';
+import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
 
 const WARM = 0xffa552;
 const PROP_HEIGHT = Object.freeze({
@@ -8,8 +9,9 @@ const PROP_HEIGHT = Object.freeze({
   barrel: 1.05, vase: 0.8, candle: 0.55, lantern: 0.8,
 });
 const FLAT = new Set(['fern', 'herb', 'mushroom', 'candle']);
-const WALL_CAP = 0x3b2d24;
-const WALL_CAP_EDGE = 0x5a4636;
+const WALL_CAP = Object.freeze({ night: '#3b2d24', day: '#b4926f' });
+const WALL_CAP_EDGE = Object.freeze({ night: '#5a4636', day: '#947352' });
+const WALL_FACE = Object.freeze({ night: '#b8a898', day: '#ffffff' });
 
 export function buildScenery(stage) {
   const flames = [];
@@ -42,7 +44,7 @@ export function buildScenery(stage) {
 }
 
 function placeProp(stage, { kind, x, y, size }, flames) {
-  const sprite = glyphSprite(kind, PROP_HEIGHT[kind] * size);
+  const sprite = scenerySprite(stage, kind, PROP_HEIGHT[kind] * size);
   if (sprite.width > 0 && hash(x, y) > 0.5 && kind !== 'sign') sprite.scale.x *= -1;
   put(stage, sprite, x, y, kind === 'candle' ? 1 : 0);
   if (!FLAT.has(kind)) castShadow(stage, x, y - 0.05, Math.abs(sprite.width) * 0.95);
@@ -62,7 +64,7 @@ function placeWall(stage, { x, y }) {
   if (!isWall(x, y + 1)) {
     const face = glyphSprite('brick', 1);
     face.setSize(1.01, 1);
-    face.tint = 0xb8a898;
+    tintByTime(stage, face, WALL_FACE);
     put(stage, face, x + 0.5, y + 1);
     if (y === HOUSE.bottom && (x === HOUSE.doorX - 2 || x === HOUSE.doorX + 2 || x === HOUSE.left + 2 || x === HOUSE.right - 2)) {
       put(stage, glyphSprite('window', 0.72), x + 0.5, y + 0.88, 0.2);
@@ -71,10 +73,11 @@ function placeWall(stage, { x, y }) {
   const lift = 1;
   const cap = glyphSprite('block', 1);
   cap.setSize(1.01, 1.01);
-  cap.tint = WALL_CAP;
+  tintByTime(stage, cap, WALL_CAP);
   put(stage, cap, x + 0.5, y + 1 - lift, lift + 0.01);
   for (let mark = 0; mark < 4; mark += 1) {
-    const stone = glyphSprite('#', 0.4, { anchorY: 0.5, tint: WALL_CAP_EDGE });
+    const stone = glyphSprite('#', 0.4, { anchorY: 0.5 });
+    tintByTime(stage, stone, WALL_CAP_EDGE);
     put(stage, stone, x + 0.26 + (mark % 2) * 0.48, y - 0.74 + Math.floor(mark / 2) * 0.48, lift + 0.8);
   }
 }
@@ -111,6 +114,10 @@ function buildRipples(stage) {
     ripples.push(ripple);
   }
   return ripples;
+}
+
+function tintByTime(stage, sprite, { night, day }) {
+  stage.onDaylight((daylight) => { sprite.tint = mixHex(night, day, daylight); });
 }
 
 function put(stage, sprite, x, y, raise = 0) {

@@ -51,11 +51,12 @@ Simple and light, never silly. Individual jokes are welcome; the overall look is
 
 - Every picture comes from a font. A line is made of characters. Larger or altered pictures are computed from glyphs when loading or on first use. No drawn shapes.
 - All glyphs are graded into one shared palette, with one outline weight and a consistent scale per kind of object.
-- The ground is dense, dark, muted text. Bright colour is kept for what matters: danger, magic, fire, loot.
+- The ground is dense, muted text. Bright colour is kept for what matters: danger, magic, fire, loot.
 - Scenery uses single-colour Noto Emoji, tinted. Colour emoji are for things the player acts on.
 - Characters are assembled from emoji parts: head, clothes, boots, hat, weapon. What a person wears and holds is what is drawn.
-- Living things keep muted colour. Scenery is engraved: light lines over a dark fill. The blight drains colour, so blighted creatures are black with bone-white lines, and blighted ground is scattered letters on darkness.
-- Magic is writing: a spell is a sentence thrown across the field. The dead fall apart into letters.
+- Living things keep muted colour. Scenery is engraved: lines over a flat fill, light on dark at night and dark on pale by day. The blight drains colour, so blighted creatures are black with bone-white lines, and blighted ground is a page being emptied of its letters.
+- Magic is shown by what it does: flames, sparks, frost, light. It is never a written word. The dead fall apart into letters.
+- Day is a pale sepia page with soft ink, light and calm. Night is dark, lit by fires and lanterns.
 
 ## Technical direction
 

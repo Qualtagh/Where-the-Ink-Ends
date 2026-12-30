@@ -1,31 +1,47 @@
 import { Container, Rectangle, RenderTexture, Sprite } from '/node_modules/pixi.js/dist/pixi.mjs';
-import { texture, textureOf } from '../art/library.js';
+import { dayName, hasDayLook, texture, textureOf } from '../art/library.js';
 import { paintGround } from './ground.js';
 import { FIELD } from './layout.js';
 
 const VISIBLE_HEIGHT = 25;
 const LIGHT_DETAIL = 0.5;
-const DAY = [255, 243, 222];
+const DAY = [255, 250, 240];
 const NIGHT = [104, 114, 158];
 const DUSK_SECONDS = 1.6;
 
 export function createStage(app) {
   const pixelsPerUnit = Math.min(56, Math.ceil(app.screen.height / VISIBLE_HEIGHT) * app.renderer.resolution);
-  const ground = new Sprite(textureOf(paintGround(pixelsPerUnit)));
-  ground.setSize(FIELD.width, FIELD.height);
+  const [ground, dayGround] = ['night', 'day'].map((time) => {
+    const sprite = new Sprite(textureOf(paintGround(pixelsPerUnit, time)));
+    sprite.setSize(FIELD.width, FIELD.height);
+    return sprite;
+  });
   const world = new Container();
   const shadows = new Container();
   const objects = new Container({ sortableChildren: true });
-  world.addChild(ground, shadows, objects);
+  world.addChild(ground, dayGround, shadows, objects);
   const lights = new Container();
   const lightMap = RenderTexture.create({ width: 16, height: 16, dynamic: true });
   const lightOverlay = new Sprite({ texture: lightMap, blendMode: 'multiply' });
   const effects = new Container();
   app.stage.addChild(world, lightOverlay, effects);
 
-  let darkness = 1;
+  let darkness = -1;
+  const daylightListeners = [];
+  const shiftDaylight = (dt) => {
+    const goal = stage.night ? 1 : 0;
+    const next = darkness < 0 ? goal : darkness + Math.max(-dt / DUSK_SECONDS, Math.min(dt / DUSK_SECONDS, goal - darkness));
+    if (next === darkness) return;
+    darkness = next;
+    dayGround.alpha = 1 - darkness;
+    shadows.alpha = 0.45 + darkness * 0.55;
+    for (const listener of daylightListeners) listener(1 - darkness);
+  };
   const stage = {
-    objects, shadows, effects, lights, night: true, unit: 1, x: 0, y: 0,
+    objects, shadows, effects, lights, night: false, unit: 1, x: 0, y: 0,
+    onDaylight(listener) {
+      daylightListeners.push(listener);
+    },
     follow(target, dt) {
       const { width, height } = app.screen;
       this.unit = height / VISIBLE_HEIGHT;
@@ -50,12 +66,11 @@ export function createStage(app) {
       };
     },
     drawLight(dt) {
-      const goal = this.night ? 1 : 0;
-      darkness += Math.max(-dt / DUSK_SECONDS, Math.min(dt / DUSK_SECONDS, goal - darkness));
+      shiftDaylight(dt);
       const { width, height } = app.screen;
       lightMap.resize(width, height, LIGHT_DETAIL);
       lightOverlay.setSize(width, height);
-      lights.alpha = 0.25 + darkness * 0.75;
+      lights.alpha = darkness;
       const ambient = DAY.map((value, i) => (value + (NIGHT[i] - value) * darkness) / 255);
       app.renderer.render({ container: lights, target: lightMap, clear: true, clearColor: [...ambient, 1] });
     },
@@ -70,6 +85,16 @@ export function glyphSprite(name, height, { anchorX = 0.5, anchorY = 1, tint = 0
   sprite.anchor.set(anchorX, anchorY);
   sprite.scale.set(height / sprite.texture.height);
   return sprite;
+}
+
+export function scenerySprite(stage, name, height) {
+  const night = glyphSprite(name, height);
+  if (!hasDayLook(name)) return night;
+  const day = glyphSprite(dayName(name), height);
+  stage.onDaylight((daylight) => { day.alpha = daylight; });
+  const both = new Container();
+  both.addChild(night, day);
+  return both;
 }
 
 export function castShadow(stage, x, y, width) {

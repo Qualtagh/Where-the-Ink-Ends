@@ -17,7 +17,7 @@ export function bakeColour(character, { grade = GRADE.MUTED, outline = 5 } = {})
   return withOutline(trim(canvas), outline);
 }
 
-export function bakeEngraved(emoji, { line, fill, outline = 4, weight = 400 }) {
+export function bakeEngraved(emoji, { line, fill, rim = INK, outline = 4, weight = 400 }) {
   const character = emoji.replace(COLOUR_PRESENTATION, '');
   const canvas = drawGlyph(character, FONT.EMOJI_LINE, line, weight);
   const backing = drawGlyph(character, FONT.EMOJI_LINE, line, weight);
@@ -30,7 +30,7 @@ export function bakeEngraved(emoji, { line, fill, outline = 4, weight = 400 }) {
     }
   });
   context(backing).drawImage(canvas, 0, 0);
-  return withOutline(trim(backing), outline);
+  return withOutline(trim(backing), outline, rim);
 }
 
 export function bakeText(character, { colour = '#ffffff', family = FONT.SANS, outline = 0 } = {}) {
@@ -87,14 +87,14 @@ function trim(canvas) {
   return result;
 }
 
-function withOutline(canvas, radius) {
+function withOutline(canvas, radius, rim = INK) {
   if (radius === 0) return canvas;
   const result = createCanvas(canvas.width + radius * 2, canvas.height + radius * 2);
   const stamp = createCanvas(canvas.width, canvas.height);
   const stampCtx = context(stamp);
   stampCtx.drawImage(canvas, 0, 0);
   stampCtx.globalCompositeOperation = 'source-in';
-  stampCtx.fillStyle = INK;
+  stampCtx.fillStyle = rim;
   stampCtx.fillRect(0, 0, stamp.width, stamp.height);
   const ctx = context(result);
   for (let step = 0; step < OUTLINE_STEPS; step += 1) {

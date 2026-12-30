@@ -5,7 +5,7 @@ import { createFigure } from './figures.js';
 const PARTY = Object.freeze([
   { name: 'hero', x: 29, y: 19.4, health: 14, speed: 5.4, reach: 11, pause: 0.32, attack: 'arrow', damage: 1.6, looks: { person: true, head: 'bearded', clothes: 'coat', weapon: 'bow', height: 1.75, glow: 'leader' } },
   { name: 'guard', x: 31.4, y: 20.6, health: 18, speed: 4.6, reach: 1.7, pause: 0.55, attack: 'slash', damage: 2.4, looks: { person: true, head: 'youth', clothes: 'vest', hat: 'helmet', weapon: 'sword', height: 1.95 } },
-  { name: 'scribe', x: 30, y: 22, health: 10, speed: 4.4, reach: 9, pause: 1.5, attack: 'script', damage: 2.6, looks: { person: true, head: 'woman', clothes: 'robe', weapon: 'wand', height: 1.75 } },
+  { name: 'scribe', x: 30, y: 22, health: 10, speed: 4.4, reach: 9, pause: 1.5, attack: 'fireball', damage: 2.6, looks: { person: true, head: 'woman', clothes: 'robe', weapon: 'wand', height: 1.75 } },
   { name: 'dog', x: 32, y: 22.4, health: 11, speed: 6.4, reach: 1.3, pause: 0.6, attack: 'bite', damage: 1.8, looks: { glyph: 'dog', height: 1.15 } },
   { name: 'cat', x: 28.4, y: 23, health: 8, speed: 6.6, reach: 1.3, pause: 0.35, attack: 'scratch', damage: 1, looks: { glyph: 'cat', height: 0.95 } },
 ]);
@@ -56,8 +56,11 @@ export function createBattle(stage, turrets) {
       shoot({ x: actor.x + Math.cos(angle) * 0.7, y: actor.y - 0.62 + Math.sin(angle) * 0.5 }, angle, actor.damage);
       return;
     }
-    if (actor.attack === 'script') effects.script(actor, target);
-    else effects.strike(actor.attack, actor, angle);
+    if (actor.attack === 'fireball') {
+      effects.fireball(actor, target, () => hit(target, actor.damage));
+      return;
+    }
+    effects.strike(actor.attack, actor, angle);
     hit(target, actor.damage);
   };
 
