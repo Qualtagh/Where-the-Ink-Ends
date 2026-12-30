@@ -19,9 +19,17 @@ const LOOKS = Object.freeze({
 const WEAPON_POINTS = Object.freeze({
   bow: -Math.PI / 4, crossbow: -Math.PI / 4, axe: (-Math.PI * 3) / 4, pickaxe: (-Math.PI * 3) / 4, trident: -Math.PI / 2, wand: -Math.PI / 4, sword: (Math.PI * 3) / 4, blightSword: (Math.PI * 3) / 4,
 });
+// Figures face left, as animals do in the font. Things drawn there facing right are mirrored.
 const HATS = Object.freeze({
-  helmet: { y: -1.31, height: 0.62 }, crown: { y: -1.52, height: 0.45 }, strawHat: { y: -1.36, height: 0.5 },
+  helmet: { name: 'wornHelmet', y: -1.32, height: 0.55, mirrored: true }, crown: { y: -1.52, height: 0.45 }, strawHat: { y: -1.36, height: 0.5 },
 });
+const FOOTWEAR = Object.freeze({
+  foot: { height: 0.4, toAnkle: 0.1 },
+  boot: { height: 0.42, toAnkle: 0.05, mirrored: true },
+  blightBoot: { height: 0.42, toAnkle: 0.05, mirrored: true },
+  hikingBoot: { height: 0.42, toAnkle: 0.09, mirrored: true },
+});
+const LEGS = Object.freeze([-0.15, 0.17]);
 const BARE = Object.freeze({ body: 'shirt', feet: 'foot' });
 const GRIP = 0.66;
 const LONG_GRIP = Object.freeze({ axe: 0.8, pickaxe: 0.8, trident: 0.8 });
@@ -48,12 +56,17 @@ export function partsOf({ kind, gear }) {
   if (looks.beast) return [{ name: looks.beast, x: 0, y: 0, height: looks.height }];
   const { head, body = BARE.body, feet = BARE.feet, offhand } = { ...looks.gear, ...gear };
   return [
-    ...[-0.17, 0.17].map((x, foot) => ({ name: feet, x, y: 0, height: feet === BARE.feet ? 0.3 : 0.42, mirrored: true, foot })),
+    ...LEGS.map((leg, foot) => footwear(feet, leg, foot)),
     { name: body, x: 0, y: -0.22, height: 0.88 },
     { name: looks.head, x: 0, y: -0.92, height: 0.78 },
     ...(head ? [{ name: head, x: 0, ...HATS[head] }] : []),
     ...(offhand ? [{ name: offhand, x: 0.3, y: -0.2, height: 0.62 }] : []),
   ];
+}
+
+function footwear(name, leg, foot) {
+  const { height, toAnkle, mirrored } = FOOTWEAR[name];
+  return { name, x: leg - toAnkle, y: 0, height, mirrored, foot };
 }
 
 export function createFigure(stage, actor) {

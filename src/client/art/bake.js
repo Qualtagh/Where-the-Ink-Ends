@@ -1,6 +1,6 @@
 import { FONT } from './fonts.js';
 import { GRADE, gradePixels, hexToRgb, INK } from './colour.js';
-import { enclosedArea, inkBounds, largestPiece } from './silhouette.js';
+import { enclosedArea, gapsBelow, inkBounds, largestPiece } from './silhouette.js';
 
 const DRAW_PX = 160;
 const MARGIN = 48;
@@ -11,9 +11,11 @@ export async function loadFonts() {
   await Promise.all(Object.values(FONT).map((family) => document.fonts.load(`${DRAW_PX}px "${family}"`, 'A🔥')));
 }
 
-export function bakeColour(character, { grade = GRADE.MUTED, outline = 5, rim = INK, onlyBody = false } = {}) {
-  const canvas = drawGlyph(character, FONT.EMOJI, '#000');
+export function bakeColour(character, { grade = GRADE.MUTED, outline = 5, rim = INK, onlyBody = false, turn = 0, keeps = null } = {}) {
+  const canvas = drawGlyph(character, FONT.EMOJI, '#000', { turn });
+  if (keeps) repaint(canvas, (data) => dropPixels(data, keeps));
   if (onlyBody) repaint(canvas, dropLoosePieces);
+  if (keeps) repaint(canvas, mendLowerEdge);
   repaint(canvas, (data) => gradePixels(data, grade));
   return withOutline(trim(canvas), outline, rim);
 }
@@ -54,8 +56,8 @@ export function bakeRim(shape, radius, colour) {
 
 export function bakeEngraved(emoji, { line, fill, rim = INK, outline = 4, weight = 400, onlyBody = false }) {
   const character = emoji.replace(COLOUR_PRESENTATION, '');
-  const canvas = drawGlyph(character, FONT.EMOJI_LINE, line, weight);
-  const backing = drawGlyph(character, FONT.EMOJI_LINE, line, weight);
+  const canvas = drawGlyph(character, FONT.EMOJI_LINE, line, { weight });
+  const backing = drawGlyph(character, FONT.EMOJI_LINE, line, { weight });
   const rgb = hexToRgb(fill);
   repaint(backing, (data, width, height) => {
     const inside = enclosedArea(alphaOf(data), width, height);
@@ -96,15 +98,31 @@ export function context(canvas) {
   return canvas.getContext('2d', { willReadFrequently: true });
 }
 
-function drawGlyph(character, family, colour, weight = 400) {
+function drawGlyph(character, family, colour, { weight = 400, turn = 0 } = {}) {
   const canvas = createCanvas(DRAW_PX * 1.4 + MARGIN * 2, DRAW_PX * 1.4 + MARGIN * 2);
   const ctx = context(canvas);
   ctx.font = `${weight} ${DRAW_PX}px "${family}"`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = colour;
-  ctx.fillText(character, canvas.width / 2, canvas.height / 2);
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate(turn);
+  ctx.fillText(character, 0, 0);
+  ctx.resetTransform();
   return canvas;
+}
+
+function dropPixels(data, keeps) {
+  for (let i = 0; i < data.length; i += 4) {
+    if (!keeps(data[i], data[i + 1], data[i + 2])) data[i + 3] = 0;
+  }
+}
+
+function mendLowerEdge(data, width, height) {
+  for (const { x, from, to, edgeX, edgeY } of gapsBelow(alphaOf(data), width, height)) {
+    const edge = (edgeY * width + edgeX) * 4;
+    for (let y = from; y <= to; y += 1) data.copyWithin((y * width + x) * 4, edge, edge + 4);
+  }
 }
 
 function dropLoosePieces(data, width, height) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { GRADE, gradeColour } from '../src/client/art/colour.js';
-import { enclosedArea, inkBounds, largestPiece } from '../src/client/art/silhouette.js';
+import { enclosedArea, gapsBelow, inkBounds, largestPiece } from '../src/client/art/silhouette.js';
 
 const spread = (rgb) => Math.max(...rgb) - Math.min(...rgb);
 
@@ -54,4 +54,10 @@ test('ink bounds hug the drawn pixels', () => {
 
 test('an empty drawing has no ink bounds', () => {
   assert.equal(inkBounds(new Uint8Array(9), 3, 3), null);
+});
+
+test('a notch in a lower edge is found and the ends of the edge are left alone', () => {
+  const { alpha, width, height } = alphaMap(['#####', '#####', '##.##', '.....']);
+  const gaps = gapsBelow(alpha, width, height).map(({ x, from, to }) => ({ x, from, to }));
+  assert.deepEqual(gaps, [{ x: 2, from: 2, to: 2 }]);
 });

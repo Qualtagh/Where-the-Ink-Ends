@@ -58,6 +58,32 @@ export function largestPiece(alpha, width, height) {
   return Uint8Array.from(piece, (name) => (name === largest && largest > 0 ? 1 : 0));
 }
 
+export function gapsBelow(alpha, width, height) {
+  const lowest = [];
+  for (let x = 0; x < width; x += 1) {
+    let y = height - 1;
+    while (y >= 0 && alpha[y * width + x] < SOLID_ALPHA) y -= 1;
+    if (y >= 0) lowest.push({ x, y });
+  }
+  const hull = [];
+  for (const point of lowest) {
+    while (hull.length > 1 && !bulgesDown(hull.at(-2), hull.at(-1), point)) hull.pop();
+    hull.push(point);
+  }
+  let span = 0;
+  return lowest.flatMap(({ x, y }) => {
+    while (span < hull.length - 2 && x > hull[span + 1].x) span += 1;
+    const [start, end] = [hull[span], hull[span + 1] ?? hull[span]];
+    const share = end.x === start.x ? 0 : (x - start.x) / (end.x - start.x);
+    const to = Math.floor(start.y + (end.y - start.y) * share);
+    return to > y ? [{ x, from: y + 1, to, edgeX: start.x, edgeY: start.y }] : [];
+  });
+}
+
+function bulgesDown(start, middle, end) {
+  return (middle.y - start.y) * (end.x - start.x) > (end.y - start.y) * (middle.x - start.x);
+}
+
 export function inkBounds(alpha, width, height, threshold = 12) {
   let left = width;
   let top = height;
