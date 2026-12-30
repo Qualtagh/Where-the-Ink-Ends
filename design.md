@@ -36,6 +36,13 @@ The world is a written manuscript, so things are what they are written as. A bli
 - The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. People use weapons. Animals fight as animals do: they bite and scratch.
 - Space turns slow motion on and off. It also ends by itself after a few seconds. It never stops time completely.
 - Shooting and giving orders are separate inputs. One click never does both.
+- The left button does what fits the thing under it: it uses a chest, a herb or a person, and attacks otherwise. Near enemies it always attacks, so a fight is never interrupted by a door.
+- One bag without a limit, shared by the party. Things on the ground are picked up by walking near them.
+- Companions act by temperament when they have no order. The guard and the scribe follow, she at a distance from foes; the dog circles and protects; the cat goes its own way and hunts small prey. Each has its own daring, retreats when badly hurt, and leaves a fight when the hero leaves.
+- Foes act by kind: rats are brave only in a pack, spiders come from the side, rhinos charge, hollow ones hardly ever give up. They lose interest instead of stopping at a line, and none of them bears the light of the campfire.
+- Everything is made of a material, which decides what cuts, burns, breaks or explodes it.
+- Winning a fight brings something that changes the next one.
+- People speak in small pictures, not sentences.
 - Skills are a classic tree, visible in full from the start. Levels give points, which the player spends whenever they like; nothing pops up. Some branches open through discoveries in the world.
 - A new player can start playing at once: no long introduction, no required tutorial, no long conversations.
 

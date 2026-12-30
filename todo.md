@@ -1,0 +1,41 @@
+# Things and what can be done with them
+
+Everything the player can see should be usable or destructible in a way that fits it. This list keeps track. What hurts a thing depends on its material, in `src/shared/materials.js`.
+
+| Thing | Works now | Still to do |
+| --- | --- | --- |
+| Tree | chop, burn, stops arrows; leaves a stump and wood | climb to look out; falling trunk hits foes or bridges water |
+| Stump | chop, burn | sit and rest; dig out |
+| Fern | cut, burn | hide in it |
+| Healing herb, mushroom | pick, cut, burn | replant and farm; brew |
+| Rock | break with a pickaxe or an explosion | push onto foes; take cover behind it |
+| Grave | read, break | dig up; mourn |
+| Brick wall | break with a pickaxe or an explosion | build and repair |
+| Door | open, close, chop, burn | lock with a key; foes break it down |
+| Window | | look through; climb in; smash |
+| Sign | read, chop, burn | write one's own; turn it to mislead foes |
+| Tent | rest, which heals everyone; cut, burn | pack up and pitch elsewhere |
+| Bed | sleep, which heals everyone and turns day into night and back; cut, burn | set as the place to wake up |
+| Books | read, burn | teach skills |
+| Table | chop, burn | craft on it; turn over as cover |
+| Chair | chop, burn | sit |
+| Crate | break, burn; holds a herb | push; store things |
+| Oil barrel | explodes when burnt or hacked | roll; spill oil |
+| Vase | breaks from anything, arrows too; holds a potion | throw to distract |
+| Chest | open once, chop, burn | store things; locks and traps |
+| Lantern | light, put out, cut, burn | carry; hang elsewhere |
+| Candle | light, put out | sets fire to what it falls on |
+| Campfire | keeps blighted creatures away | cook; light arrows and torches; feed with wood |
+| Turret | shoots by itself | build, move, repair, upgrade |
+| Bridge, water | water slows walking | burn or build bridges; fish; fill a bucket; put out fires |
+| Nest | shoot it or beat its brood; leaves a reward | throw something in; seal it early |
+| Old woman | talks, gives herbs once | trade; errands |
+| Cow | gives milk every 45 seconds | feed, lead, ride |
+| Wood, stone, cloth | collected | crafting and building |
+
+## Known gaps
+
+- Blighted creatures ignore walls and things in their way: they walk around and never break them.
+- Companions do not avoid fire.
+- Personalities are fixed. They should grow from traits and from what a companion lives through.
+- The world is not saved yet.

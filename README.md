@@ -2,9 +2,9 @@
 
 An open-world 2D game in the browser, drawn entirely with emoji and characters. What a symbol looks like is what it does: fire burns, water douses, a key opens a lock.
 
-The player leads a small party in real time and chooses how to play: sneak, fight hordes, explore caves, or settle down and build. The full direction is in [design.md](design.md), and loose ideas are in [mechanic-ideas.md](mechanic-ideas.md).
+The player leads a small party in real time and chooses how to play: sneak, fight hordes, explore caves, or settle down and build. The full direction is in [design.md](design.md), and loose ideas are in [mechanic-ideas.md](mechanic-ideas.md). What can be done with each thing, and what is still missing, is in [todo.md](todo.md).
 
-The code today is the new core: a camp, a party that takes orders, slow motion, and three nests in the blighted land to the east. The milestones in the design list what comes next.
+The code today is the new core: a camp, a party with a will of its own that takes orders, things that can be used or destroyed, one shared bag, and three nests in the blighted land to the east, each leaving a reward that helps against the next. The milestones in the design list what comes next.
 
 ## Platform
 
@@ -33,11 +33,15 @@ Open the printed URL in Chrome.
 | Input | Action |
 | --- | --- |
 | WASD or arrows | walk |
-| Left mouse button | shoot where the mouse points |
-| 1–4 | choose one companion |
-| Q | choose all companions |
-| Right mouse button | send the chosen ones to a place, or at an enemy |
-| F | call the chosen ones back |
+| Left mouse button | use the thing under the cursor (the cursor becomes a hand), otherwise attack; attack only while enemies are near or Shift is held |
+| E | use the nearest thing |
+| Mouse wheel | change weapon |
+| H | eat or drink; a potion also revives the fallen |
+| I or Tab | bag |
+| Right mouse button, click | send the chosen companions to a place, at an enemy, or to use or destroy a thing; on the hero, call them back |
+| Right mouse button, hold | choose a companion from a wheel |
+| 1–4, Q | choose one companion, or all |
+| F | call everyone back |
 | Space | slow motion on or off |
 | Sun or moon in the corner | day or night |
 
