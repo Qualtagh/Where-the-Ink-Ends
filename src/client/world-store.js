@@ -2,10 +2,20 @@ import { readSave, writeSave } from '../shared/save.js';
 import { createWorld } from '../shared/simulation.js';
 
 const WORLD_KEY = 'where-the-ink-ends.world';
+const LEFT_KEY = 'where-the-ink-ends.left-world';
 const UNREADABLE_KEY = 'where-the-ink-ends.unreadable-world';
 const SAVE_EVERY_MS = 10_000;
 
+// Only a mark, because the page saves the old world once more while it closes.
+export function leaveWorld(storage) {
+  storage.setItem(LEFT_KEY, 'true');
+}
+
 export function openWorld(storage) {
+  if (storage.getItem(LEFT_KEY) !== null) {
+    storage.removeItem(LEFT_KEY);
+    storage.removeItem(WORLD_KEY);
+  }
   const text = storage.getItem(WORLD_KEY);
   if (text === null) return createWorld();
   try {

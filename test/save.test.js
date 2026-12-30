@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openWorld, storeWorld } from '../src/client/world-store.js';
+import { leaveWorld, openWorld, storeWorld } from '../src/client/world-store.js';
 import { COMMAND, ORDER } from '../src/shared/commands.js';
 import { isSolid } from '../src/shared/grid.js';
 import { ignite } from '../src/shared/props.js';
@@ -16,7 +16,7 @@ function reopen(world, layout) {
 
 function storageWith(entries = {}) {
   const stored = new Map(Object.entries(entries));
-  return { stored, getItem: (key) => stored.get(key) ?? null, setItem: (key, text) => stored.set(key, text) };
+  return { stored, getItem: (key) => stored.get(key) ?? null, setItem: (key, text) => stored.set(key, text), removeItem: (key) => stored.delete(key) };
 }
 
 test('a reopened battle goes on exactly as it would have', () => {
@@ -201,6 +201,18 @@ test('a first visit begins a new world and the next one continues it', () => {
   const reopened = openWorld(storage);
   assert.equal(reopened.night, true);
   assert.ok(distance(reopened.hero, world.hero) === 0);
+});
+
+test('a world left behind is not opened again, even when it is saved once more', () => {
+  const storage = storageWith();
+  const world = openWorld(storage);
+  run(world, 0.1, [{ type: COMMAND.TOGGLE_NIGHT }]);
+  leaveWorld(storage);
+  storeWorld(world, storage);
+  const fresh = openWorld(storage);
+  assert.equal(fresh.night, false);
+  storeWorld(fresh, storage);
+  assert.equal(openWorld(storage).time, fresh.time);
 });
 
 test('a save that cannot be read is set aside instead of being lost', (t) => {

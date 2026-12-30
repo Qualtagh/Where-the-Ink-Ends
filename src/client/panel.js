@@ -6,11 +6,9 @@ import { dressPage } from './frame.js';
 import { createHotbar } from './hotbar.js';
 import { element, iconButton, MARK, picture, setHidden, setShare, write } from './icons.js';
 import { createInventory } from './inventory.js';
-import { createTooltip } from './tooltip.js';
 
-export function createPanel(world, controls) {
+export function createPanel(world, controls, tooltip, menu) {
   dressPage();
-  const tooltip = createTooltip();
   const drag = createDrag();
   const hotbar = createHotbar(world, controls, tooltip);
   const inventory = createInventory(world, controls, hotbar, drag, tooltip);
@@ -41,17 +39,18 @@ export function createPanel(world, controls) {
     element('div', 'band'),
     actions,
   );
-  const sky = iconButton('sky glyph', 'Switch between day and night', () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
+  const sky = iconButton('glyph', 'Switch between day and night', () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
   tooltip.explain(sky, () => ({ text: world.night ? 'Bring the day' : 'Bring the night' }));
-  const fullScreen = iconButton('fullScreen glyph', 'Full screen', toggleFullScreen, MARK.FULL_SCREEN);
-  setHidden(fullScreen, !document.fullscreenEnabled);
-  const corner = element('div', 'corner', fullScreen, sky);
+  menu.add(sky);
   const hud = element('div', 'hud', inventory.view, panel);
-  document.body.append(corner, hud);
-  for (const surface of [hud, corner]) surface.addEventListener('mousedown', (event) => event.preventDefault());
+  document.body.append(hud);
+  hud.addEventListener('mousedown', (event) => event.preventDefault());
 
   controls.bind('KeyI', inventory.toggle);
-  controls.bind('Escape', inventory.close);
+  controls.bind('Escape', () => {
+    inventory.close();
+    menu.close();
+  });
   world.quick.forEach((_, index) => controls.bind(hotbar.keyOf(index), () => {
     const item = inventory.storedItemUnderPointer();
     if (item) hotbar.assign(index, item);
@@ -71,11 +70,6 @@ export function createPanel(world, controls) {
       tooltip.update(drag.isDragging());
     },
   };
-}
-
-function toggleFullScreen() {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen({ navigationUI: 'hide' });
 }
 
 function createCard(world, controls, tooltip, member, slot) {
