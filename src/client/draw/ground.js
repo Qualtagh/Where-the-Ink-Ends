@@ -86,10 +86,10 @@ function readCell(column, row, left, top) {
 }
 
 function paintTones(ctx, cells, unit, time) {
-  prepare(ctx, CELL_HEIGHT * 1.5 * unit, FONT.SYMBOLS);
+  prepare(ctx, CELL_HEIGHT * 2 * unit, FONT.SYMBOLS);
   for (const cell of cells) {
     ctx.fillStyle = shaded(TEXT[cell.terrain][time].tone, cell.shade, time);
-    ctx.fillText('█', cell.x * unit, cell.y * unit);
+    ctx.fillText('■', cell.x * unit, cell.y * unit);
   }
 }
 

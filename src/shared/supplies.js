@@ -13,7 +13,7 @@ export function assign(world, index, item) {
 export function apply(world, { item, slot }) {
   if (!world.bag[item] || !isConsumable(item)) return;
   if (isFood(item)) feed(world, item, slot === undefined ? patientFor(world, item) : world.party[slot]);
-  else if (isStanding(world.hero) && world.hero.cooldown <= 0) {
+  else if (isStanding(world.hero)) {
     take(world.bag, item);
     throwBomb(world, world.hero, { x: world.steering.aimX, y: world.steering.aimY });
   }
