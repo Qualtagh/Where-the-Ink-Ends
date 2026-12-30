@@ -313,7 +313,7 @@ button {
 .actions {
   flex-wrap: wrap;
   gap: 1px 8px;
-  width: 162px;
+  width: 206px;
 }
 
 .actions::before,

@@ -4,7 +4,7 @@ An open-world 2D game in the browser, drawn entirely with emoji and characters. 
 
 The player leads a small party in real time and chooses how to play: sneak, fight hordes, explore caves, or settle down and build. The full direction is in [design.md](design.md), and loose ideas are in [mechanic-ideas.md](mechanic-ideas.md). What can be done with each thing, and what is still missing, is in [todo.md](todo.md).
 
-The code today is the new core: a camp, a party with a will of its own that takes orders, things that can be used or destroyed, one shared bag, and three nests in the blighted land to the east, each leaving a reward that helps against the next. The milestones in the design list what comes next.
+The code today is the new core: a camp, a party with a will of its own that takes orders, things that can be used or destroyed, one shared bag, a ruined fort whose sentries can be slipped past or felled one by one, and three nests in the blighted land to the east, each leaving a reward that helps against the next. The milestones in the design list what comes next.
 
 ## Platform
 
@@ -44,6 +44,7 @@ Open the printed URL in Chrome.
 | Right mouse button, click | send everyone else to a place, at an enemy, or to use or destroy a thing; on oneself, call them back |
 | Right mouse button, hold | send one companion there: release over its portrait |
 | F | call everyone back |
+| C | sneak or walk |
 | Space | slow motion on or off |
 | Sun or moon in the corner | day or night |
 

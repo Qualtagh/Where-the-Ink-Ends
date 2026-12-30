@@ -13,13 +13,13 @@ export const PROP_KINDS = Object.freeze({
   pine: { height: 3.5, material: MATERIAL.TREE, health: 12, reach: 0.3, yields: { wood: 2 }, remains: 'stump' },
   oak: { height: 3.1, material: MATERIAL.TREE, health: 15, reach: 0.3, yields: { wood: 3 }, remains: 'stump' },
   deadTree: { height: 2.7, material: MATERIAL.DEAD_TREE, health: 8, reach: 0.3, yields: { wood: 1 }, remains: 'stump' },
-  fern: { height: 0.8, material: MATERIAL.PLANT, health: 1 },
+  fern: { height: 0.8, material: MATERIAL.PLANT, health: 1, hides: true },
   herb: { height: 0.55, material: MATERIAL.PLANT, health: 1, yields: { herb: 1 }, use: USE.GATHER },
   mushroom: { height: 0.55, material: MATERIAL.PLANT, health: 1, yields: { mushroom: 1 }, use: USE.GATHER },
   stump: { height: 0.75, material: MATERIAL.WOOD, health: 8, reach: 0.25, yields: { wood: 1 } },
   rock: { height: 1.2, material: MATERIAL.STONE, health: 14, reach: 0.45, yields: { stone: 3 } },
   grave: { height: 1.2, material: MATERIAL.STONE, health: 8, reach: 0.35, yields: { stone: 1 }, use: USE.READ },
-  wall: { height: 1, material: MATERIAL.BRICK, health: 14, yields: { stone: 1 } },
+  wall: { height: 1, tile: true, solid: true, material: MATERIAL.BRICK, health: 14, yields: { stone: 1 } },
   sign: { height: 1.4, material: MATERIAL.WOOD, health: 4, reach: 0.2, yields: { wood: 1 }, use: USE.READ },
   tent: { height: 2.3, material: MATERIAL.CLOTH, health: 12, reach: 0.95, yields: { cloth: 2 }, use: USE.REST },
   bed: { height: 1.35, material: MATERIAL.CLOTH, health: 10, reach: 0.8, yields: { cloth: 1, wood: 1 }, use: USE.SLEEP },
@@ -32,7 +32,7 @@ export const PROP_KINDS = Object.freeze({
   chest: { height: 0.85, material: MATERIAL.WOOD, health: 10, reach: 0.35, use: USE.OPEN },
   lantern: { height: 0.8, material: MATERIAL.PAPER, health: 1, hit: 0.3, use: USE.LIGHT },
   candle: { height: 0.75, material: MATERIAL.IRON, health: 1, use: USE.LIGHT },
-  door: { height: 1.35, material: MATERIAL.WOOD, health: 10, yields: { wood: 1 }, use: USE.DOOR },
+  door: { height: 1.35, tile: true, material: MATERIAL.WOOD, health: 10, yields: { wood: 1 }, use: USE.DOOR },
   turret: { height: 1.8, material: MATERIAL.IRON, health: 1, reach: 0.4 },
 });
 
@@ -41,7 +41,7 @@ const SPREAD_REACH = 2.1;
 const SCORCH_REACH = 0.9;
 const SCORCH_PAUSE = 0.5;
 const SCORCH_DAMAGE = 1;
-const BLAST = Object.freeze({ reach: 3.2, damage: 18, breaks: 14 });
+const BLAST = Object.freeze({ reach: 3.2, damage: 18, breaks: 14, loudness: 16 });
 
 export function setUpProps(world, placed) {
   world.props = new Map();
@@ -146,13 +146,14 @@ function enter(world, spot) {
   return prop;
 }
 
-function blocks({ kind }) {
-  return kind === 'wall' || PROP_KINDS[kind].reach !== undefined;
+function blocks({ kind, shut }) {
+  const { solid, reach } = PROP_KINDS[kind];
+  return shut === true || solid === true || reach !== undefined;
 }
 
 function footprint({ kind, x, y }) {
-  if (kind === 'wall' || kind === 'door') return { left: x - 0.5, top: y - 0.5, right: x + 0.5, bottom: y + 0.5 };
-  const { reach } = PROP_KINDS[kind];
+  const { tile, reach } = PROP_KINDS[kind];
+  if (tile) return { left: x - 0.5, top: y - 0.5, right: x + 0.5, bottom: y + 0.5 };
   return { left: x - reach, top: y - 0.4, right: x + reach, bottom: y + 0.1 };
 }
 
@@ -172,6 +173,7 @@ function breakProp(world, prop, harm) {
 export function blast(world, { x, y }, scorch) {
   world.events.push({ type: EVENT.BURST, x, y, size: 1.7 });
   scorch(x, y, BLAST.reach, BLAST.damage, HARM.CRUSH);
+  forEachNear(world.foeCrowd, x, y, BLAST.loudness, (foe) => { if (foe.post) foe.provoked = true; });
   const near = [];
   forEachNear(world.propCrowd, x, y, BLAST.reach, (prop) => near.push(prop));
   for (const prop of near) if (prop.health > 0) harmProp(world, prop, HARM.CRUSH, BLAST.breaks);

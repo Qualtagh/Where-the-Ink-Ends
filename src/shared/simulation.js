@@ -5,7 +5,7 @@ import { gatherDrops } from './drops.js';
 import { createFlow, spreadFlow } from './flow.js';
 import { arm, equip, unequip, wearGear } from './gear.js';
 import { pushOutOfSolids } from './grid.js';
-import { calmNests, CHASE_REACH, commandFoe, createNests, dropHerb, stirNest } from './horde.js';
+import { calmFoes, CHASE_REACH, commandFoe, createNests, dropHerb, stirNest } from './horde.js';
 import { QUICK_SLOTS } from './items.js';
 import { BODY_RADIUS, PARTY } from './kinds.js';
 import { createMap, openSpotNear } from './map.js';
@@ -13,6 +13,7 @@ import { campSpot, canHarm, commandCompanion, commandHero, rest, tendFallen } fr
 import { burn, setUpProps } from './props.js';
 import { apply, assign } from './supplies.js';
 import { isUsable } from './uses.js';
+import { hide, postSentry } from './watch.js';
 
 export const SLOW_PACE = 0.2;
 export const SLOW_SECONDS = 6;
@@ -30,7 +31,7 @@ export function createWorld(map = createMap()) {
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, attack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
-    bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, slowLeft: 0, sinceDefeat: 0, heroDown: 0, nextId: 1, nextPropId: 0,
+    bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0,
   };
   setUpProps(world, map.props);
   world.party = PARTY.map((kind, slot) => ({
@@ -41,6 +42,7 @@ export function createWorld(map = createMap()) {
     arm(member, member.weapon);
     wearGear(member, member.gear);
   }
+  for (const sentry of map.sentries) postSentry(world, sentry);
   [world.hero] = world.party;
   return world;
 }
@@ -104,6 +106,9 @@ function obey(world, command) {
     case COMMAND.TOGGLE_SLOW:
       world.slowLeft = world.slowLeft > 0 ? 0 : SLOW_SECONDS;
       break;
+    case COMMAND.TOGGLE_SNEAK:
+      world.sneaking = !world.sneaking;
+      break;
     default:
       throw new Error(`Unknown command: ${command.type}`);
   }
@@ -118,7 +123,6 @@ function play(world, member) {
   world.hero.errand = null;
   world.hero = member;
   member.order = { type: ORDER.FOLLOW };
-  member.gait = 1;
   world.heroDown = 0;
   world.flowAge = Infinity;
 }
@@ -156,6 +160,7 @@ function advance(world, dt) {
 
   for (const actor of [...party, ...world.foes]) cool(actor, dt);
   passOnControl(world, standing, dt);
+  hide(world);
   commandHero(world, world.steering, dt);
   party.forEach((ally, slot) => {
     if (ally !== world.hero && isStanding(ally)) commandCompanion(world, ally, slot, dt);
@@ -177,7 +182,7 @@ function advance(world, dt) {
   const wereBeaten = world.sinceDefeat > 0;
   tendFallen(world, dt);
   if (wereBeaten && world.sinceDefeat === 0) {
-    calmNests(world);
+    calmFoes(world);
   }
 }
 
@@ -186,7 +191,7 @@ function refreshFlows(world, standing, dt) {
   if (world.flowAge < FLOW_SECONDS) return;
   world.flowAge = 0;
   spreadFlow(world.map.grid, world.heroFlow, [world.hero]);
-  if (world.foes.length > 0 || world.nests.some((nest) => nest.awake)) {
+  if (world.foes.some(isHostile) || world.nests.some((nest) => nest.awake)) {
     spreadFlow(world.map.grid, world.partyFlow, standing, CHASE_REACH);
   }
 }

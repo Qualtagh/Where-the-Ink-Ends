@@ -25,9 +25,11 @@ export function createPanel(world, stage, controls) {
     return button;
   };
   const slow = action('Slow time', 'Space', () => controls.send({ type: COMMAND.TOGGLE_SLOW }), MARK.SLOW);
+  const sneak = action('Sneak', 'C', () => controls.send({ type: COMMAND.TOGGLE_SNEAK }), MARK.SNEAK);
   const actions = element(
     'div', 'compartment actions',
     action('Call everyone back', 'F', controls.callEveryoneBack, MARK.CALL_BACK),
+    sneak,
     slow,
     action('Inventory', 'I', inventory.toggle, MARK.BAG),
   );
@@ -59,6 +61,7 @@ export function createPanel(world, stage, controls) {
       for (const card of cards) card.update();
       hotbar.update();
       setShare(slow, Math.max(0, world.slowLeft) / SLOW_SECONDS);
+      setShare(sneak, world.sneaking ? 1 : 0);
       inventory.update();
       tooltip.update(drag.isDragging());
     },

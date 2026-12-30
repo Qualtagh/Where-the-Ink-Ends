@@ -1,10 +1,11 @@
 import { EVENT, ORDER } from '../../shared/commands.js';
 import { isGear, ITEMS } from '../../shared/items.js';
 import { createEffects } from './effects.js';
-import { centre, createBar, createFigure } from './figures.js';
+import { centre, createBar, createFigure, heightOf } from './figures.js';
 import { createHighlights } from './highlights.js';
 import { buildScenery } from './scenery.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
+import { createWatch } from './watch.js';
 
 const NEST_WIDTH = 3.4;
 const GROUND_LEVEL = -1;
@@ -19,6 +20,7 @@ export function createView(stage, world) {
   const heroMark = createHeroMark(stage);
   const folk = world.folk.map((person) => createFigure(stage, person));
   const foes = new Map();
+  const watches = new Map();
   const drops = new Map();
   const highlight = createHighlights(stage, world, scenery);
   const turrets = world.turrets.map((turret) => createTurret(stage, turret));
@@ -43,6 +45,7 @@ export function createView(stage, world) {
     [EVENT.PICKED]: ({ item, x, y }) => effects.rise(item, x, y),
     [EVENT.HEALED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),
     [EVENT.SPOKE]: ({ source, words }) => effects.speak(source, words),
+    [EVENT.ALARM]: ({ foe }) => effects.rise('bell', foe.x, foe.y - heightOf(foe.kind)),
     [EVENT.SLEPT]: () => { stage.night = !stage.night; },
   };
 
@@ -51,6 +54,8 @@ export function createView(stage, world) {
       time += dt;
       for (const event of world.events) show[event.type](event);
       sync(foes, world.foes, (foe) => createFigure(stage, foe));
+      sync(watches, world.foes.filter(({ post }) => post), (foe) => createWatch(stage, foe));
+      for (const watch of watches.values()) watch.update(world);
       sync(drops, world.drops, (drop) => createDrop(stage, drop));
       for (const drop of drops.values()) drop.update(time);
       for (const person of folk) person.update(time);
@@ -58,7 +63,7 @@ export function createView(stage, world) {
       heroMark(world.hero);
       for (const figure of foes.values()) figure.update(time);
       for (const { member, figure, flag } of members) {
-        figure.update(time);
+        figure.update(time, world.sneaking);
         flag.visible = member.order.type === ORDER.GO;
         if (flag.visible) flag.position.set(member.order.x, member.order.y);
       }

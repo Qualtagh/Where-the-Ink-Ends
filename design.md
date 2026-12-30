@@ -47,6 +47,10 @@ The world is a written manuscript, so things are what they are written as. A bli
 - Companions come to help whoever is under attack nearby, even from a post, and then return to it.
 - Attack, defence and speed are shown on one scale for everyone, so a dog visibly outruns a person: green for one's own, gold for what gear adds, red for what is lost.
 - A nest wakes when it is hit, from any distance.
+- A sentry sees ahead of it and hears footsteps close by, and walls and rocks block its sight. Its gaze is drawn on the ground, and an eye above it opens as it grows suspicious. Then it calls the others nearby. An explosion alarms them too.
+- Sneaking is slower, silent and lets one hide in ferns. The whole party sneaks together, close behind the hero. An alarm ends it.
+- A blow against a sentry that suspects nothing does five times the harm. Companions leave such a sentry alone until told to strike.
+- Sentries that lose the party go back to their posts, so a failed attempt can be repeated.
 - Everything is made of a material, which decides what cuts, burns, breaks or explodes it.
 - Winning a fight brings something that changes the next one.
 - People speak in small pictures, not sentences.
