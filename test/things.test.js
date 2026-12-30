@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND, EVENT } from '../src/shared/commands.js';
 import { isSolid } from '../src/shared/grid.js';
+import { wearGear } from '../src/shared/gear.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { addFoe, aloneWith, openMap, run, steer } from './field.js';
 
@@ -89,10 +90,10 @@ test('walking cancels an errand', () => {
   assert.equal(only(world).opened, false);
 });
 
-test('a chosen companion fetches a herb', () => {
+test('a companion fetches a herb', () => {
   const world = createWorld(openMap({ props: [{ kind: 'herb', x: 16, y: 10 }] }));
   aloneWith(world, 'hero', 'guard');
-  run(world, 4, [{ type: COMMAND.FETCH, targetId: only(world).id }]);
+  run(world, 4, [{ type: COMMAND.FETCH, slots: [1], targetId: only(world).id }]);
   assert.equal(world.bag.herb, 1);
 });
 
@@ -123,7 +124,7 @@ test('eating heals the most hurt member and uses the food up', () => {
   const world = createWorld(openMap());
   world.bag.herb = 1;
   world.party[1].health = 10;
-  run(world, 0.1, [{ type: COMMAND.EAT }]);
+  run(world, 0.1, [{ type: COMMAND.APPLY, item: 'herb' }]);
   assert.ok(world.party[1].health >= 20);
   assert.deepEqual(world.bag, {});
 });
@@ -134,12 +135,83 @@ test('a potion revives a fallen friend and a herb does not', () => {
   world.hero.health = 10;
   Object.assign(world.party[1], { x: 30, health: 0 });
   world.bag = { herb: 1 };
-  run(world, 0.1, [{ type: COMMAND.EAT }]);
+  run(world, 0.1, [{ type: COMMAND.APPLY, item: 'herb' }]);
   assert.equal(world.party[1].health, 0);
   assert.ok(world.hero.health >= 20);
   world.bag.potion = 1;
-  run(world, 0.1, [{ type: COMMAND.EAT }]);
+  run(world, 0.1, [{ type: COMMAND.APPLY, item: 'potion' }]);
   assert.ok(world.party[1].health > 0);
+});
+
+test('an axe fells a tree sooner than a sword', () => {
+  const secondsToFell = (weapon) => {
+    const world = worldWith({ kind: 'pine' }, weapon);
+    let seconds = 0;
+    while (only(world).kind === 'pine' && seconds < 20) {
+      run(world, 0.1, [attackThing]);
+      seconds += 0.1;
+    }
+    return seconds;
+  };
+  assert.ok(secondsToFell('axe') * 2 < secondsToFell('sword'));
+});
+
+test('a weapon hurts a foe weak to it more', () => {
+  const lossFrom = (weapon) => {
+    const world = createWorld(openMap());
+    aloneWith(world, 'hero');
+    world.bag[weapon] = 1;
+    const foe = addFoe(world, 'rat', world.hero.x + 1, world.hero.y, {
+      health: 1e4, speed: 0, damage: 0, takes: { chop: 3 },
+    });
+    run(world, 0.2, [{ type: COMMAND.EQUIP, slot: 0, item: weapon }, steer({ attack: true, aimX: foe.x, aimY: foe.y })]);
+    return (1e4 - foe.health) / world.hero.damage;
+  };
+  assert.ok(lossFrom('axe') > lossFrom('sword') * 2);
+});
+
+test('worn armour softens a blow', () => {
+  const lossWith = (gear) => {
+    const world = createWorld(openMap());
+    const [hero] = aloneWith(world, 'hero');
+    wearGear(hero, gear);
+    addFoe(world, 'rat', hero.x + 0.5, hero.y, { speed: 0, damage: 5 });
+    run(world, 0.1);
+    return hero.maxHealth - hero.health;
+  };
+  assert.ok(lossWith({ offhand: 'shield' }) < lossWith({}));
+});
+
+test('putting on a hat returns the old one to the bag', () => {
+  const world = createWorld(openMap());
+  world.bag.crown = 1;
+  run(world, 0.1, [{ type: COMMAND.EQUIP, slot: 1, item: 'crown' }]);
+  assert.equal(world.party[1].gear.head, 'crown');
+  assert.deepEqual(world.bag, { helmet: 1 });
+});
+
+test('a bomb hurts foes where it is thrown and spares the party', () => {
+  const world = createWorld(openMap());
+  const [hero, guard] = aloneWith(world, 'hero', 'guard');
+  Object.assign(guard, { x: hero.x + 6, y: hero.y });
+  world.bag.bomb = 1;
+  const foe = addFoe(world, 'hollow', hero.x + 7, hero.y, { speed: 0, damage: 0 });
+  const before = guard.health;
+  run(world, 1, [steer({ aimX: foe.x, aimY: foe.y }), { type: COMMAND.APPLY, item: 'bomb' }]);
+  assert.ok(foe.health <= 0);
+  assert.equal(guard.health, before);
+  assert.deepEqual(world.bag, {});
+});
+
+test('a newly found supply takes the first free quick slot, and only once', () => {
+  const world = createWorld(openMap({ props: [{ kind: 'herb', x: 7, y: 10 }, { kind: 'herb', x: 7, y: 11 }] }));
+  aloneWith(world, 'hero');
+  const [first, second] = world.props.values();
+  run(world, 2, [{ type: COMMAND.USE, targetId: first.id }]);
+  assert.equal(world.quick[0], 'herb');
+  run(world, 2, [{ type: COMMAND.ASSIGN, index: 0, item: null }, { type: COMMAND.USE, targetId: second.id }]);
+  assert.equal(world.bag.herb, 2);
+  assert.equal(world.quick[0], null);
 });
 
 test('a nest whose brood is beaten closes and leaves its reward', () => {

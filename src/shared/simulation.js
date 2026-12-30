@@ -1,22 +1,25 @@
-import { advanceShots, arm, foeNear, hurt, isHostile, isStanding, loose, sees } from './combat.js';
+import { advanceShots, foeNear, isHostile, isStanding, loose, scorch, sees } from './combat.js';
 import { COMMAND, ORDER } from './commands.js';
-import { createCrowd, fillCrowd, forEachNear, spreadApart } from './crowd.js';
+import { createCrowd, fillCrowd, spreadApart } from './crowd.js';
 import { gatherDrops } from './drops.js';
 import { createFlow, spreadFlow } from './flow.js';
+import { arm, equip, unequip, wearGear } from './gear.js';
 import { pushOutOfSolids } from './grid.js';
 import { calmNests, CHASE_REACH, commandFoe, createNests, dropHerb, stirNest } from './horde.js';
-import { isFood, isWeapon, ITEMS, put, take } from './items.js';
+import { QUICK_SLOTS } from './items.js';
 import { BODY_RADIUS, PARTY } from './kinds.js';
-import { createMap } from './map.js';
+import { createMap, openSpotNear } from './map.js';
 import { campSpot, canHarm, commandCompanion, commandHero, rest, tendFallen } from './party.js';
 import { burn, setUpProps } from './props.js';
-import { isUsable, mend } from './uses.js';
+import { apply, assign } from './supplies.js';
+import { isUsable } from './uses.js';
 
 export const SLOW_PACE = 0.2;
 export const SLOW_SECONDS = 6;
 const LONGEST_STEP = 1 / 30;
 const FLOW_SECONDS = 0.25;
 const FOE_ROOM = 1.25;
+const PASS_ON_SECONDS = 1.2;
 const TURRET = Object.freeze({ reach: 13, pause: 0.7, damage: 2 });
 
 export function createWorld(map = createMap()) {
@@ -27,14 +30,17 @@ export function createWorld(map = createMap()) {
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, attack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
-    bag: {}, drops: [], time: 0, slowLeft: 0, sinceDefeat: 0, nextId: 1, nextPropId: 0,
+    bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, slowLeft: 0, sinceDefeat: 0, heroDown: 0, nextId: 1, nextPropId: 0,
   };
   setUpProps(world, map.props);
   world.party = PARTY.map((kind, slot) => ({
     ...kind, ...campSpot(world, slot), id: 1e6 + slot, maxHealth: kind.health, order: { type: ORDER.FOLLOW },
-    selected: slot > 0, vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: 0, revival: 0,
+    vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: 0, revival: 0,
   }));
-  for (const member of world.party) arm(member, member.weapon);
+  for (const member of world.party) {
+    arm(member, member.weapon);
+    wearGear(member, member.gear);
+  }
   [world.hero] = world.party;
   return world;
 }
@@ -52,7 +58,7 @@ export function step(world, seconds, commands = []) {
 }
 
 function obey(world, command) {
-  const chosen = world.party.filter((member) => member.selected && member !== world.hero);
+  const ordered = (command.slots ?? []).map((slot) => world.party[slot]).filter((member) => member && member !== world.hero && isStanding(member));
   const target = command.targetId === undefined ? null : thingById(world, command.targetId);
   switch (command.type) {
     case COMMAND.STEER:
@@ -61,22 +67,22 @@ function obey(world, command) {
     case COMMAND.USE:
       if (target && isUsable(target)) world.hero.errand = target;
       break;
-    case COMMAND.SELECT:
-      world.party.forEach((member, slot) => { member.selected = command.slots.includes(slot); });
+    case COMMAND.PLAY:
+      play(world, world.party[command.slot]);
       break;
     case COMMAND.GO:
-      sendTo(command, chosen);
+      sendTo(world, command, ordered);
       break;
     case COMMAND.STRIKE: {
       if (!target) break;
-      const able = chosen.filter((member) => canHarm(member, target));
+      const able = ordered.filter((member) => canHarm(member, target));
       for (const member of able) member.order = { type: ORDER.STRIKE, target };
-      sendTo({ x: target.x, y: target.y + 1 }, chosen.filter((member) => !able.includes(member)));
+      sendTo(world, { x: target.x, y: target.y + 1 }, ordered.filter((member) => !able.includes(member)));
       break;
     }
     case COMMAND.FETCH: {
-      if (!target || chosen.length === 0) break;
-      const nearest = chosen.reduce((best, member) => (gap(member, target) < gap(best, target) ? member : best));
+      if (!target || ordered.length === 0) break;
+      const nearest = ordered.reduce((best, member) => (gap(member, target) < gap(best, target) ? member : best));
       nearest.order = { type: ORDER.FETCH, target };
       break;
     }
@@ -86,8 +92,14 @@ function obey(world, command) {
     case COMMAND.EQUIP:
       equip(world, world.party[command.slot], command.item);
       break;
-    case COMMAND.EAT:
-      eat(world, command);
+    case COMMAND.UNEQUIP:
+      unequip(world, world.party[command.slot], command.place);
+      break;
+    case COMMAND.APPLY:
+      apply(world, command);
+      break;
+    case COMMAND.ASSIGN:
+      assign(world, command.index, command.item);
       break;
     case COMMAND.TOGGLE_SLOW:
       world.slowLeft = world.slowLeft > 0 ? 0 : SLOW_SECONDS;
@@ -101,45 +113,31 @@ function thingById(world, id) {
   return world.props.get(id) ?? [...world.foes, ...world.nests, ...world.folk].find((thing) => thing.id === id) ?? null;
 }
 
-function equip(world, member, weapon) {
-  if (!member.armed || !isWeapon(weapon) || !take(world.bag, weapon)) return;
-  put(world.bag, member.weapon);
-  arm(member, weapon);
+function play(world, member) {
+  if (!isStanding(member) || member === world.hero) return;
+  world.hero.errand = null;
+  world.hero = member;
+  member.order = { type: ORDER.FOLLOW };
+  member.gait = 1;
+  world.heroDown = 0;
+  world.flowAge = Infinity;
 }
 
-function eat(world, { item, slot }) {
-  const eater = slot === undefined ? neediest(world) : world.party[slot];
-  const food = item ?? bestFood(world, eater);
-  if (!food || eater.health === eater.maxHealth) return;
-  const { heals, revives } = ITEMS[food];
-  if ((!isStanding(eater) && !revives) || !take(world.bag, food)) return;
-  mend(world, eater, heals);
-}
-
-export function nextMeal(world) {
-  return bestFood(world, neediest(world));
-}
-
-function neediest({ party, bag }) {
-  const canRevive = Object.keys(bag).some((item) => ITEMS[item].revives);
-  const share = (member) => member.health / member.maxHealth;
-  const treatable = party.filter((member) => canRevive || isStanding(member));
-  return (treatable.length > 0 ? treatable : party).reduce((worst, member) => (share(member) < share(worst) ? member : worst));
-}
-
-function bestFood(world, eater) {
-  const missing = eater.maxHealth - eater.health;
-  const foods = Object.keys(world.bag).filter((item) => isFood(item) && (isStanding(eater) || ITEMS[item].revives));
-  const waste = (item) => Math.abs(ITEMS[item].heals - missing);
-  return foods.sort((a, b) => waste(a) - waste(b))[0] ?? null;
+function passOnControl(world, standing, dt) {
+  world.heroDown = isStanding(world.hero) ? 0 : world.heroDown + dt;
+  if (world.heroDown < PASS_ON_SECONDS || standing.length === 0) return;
+  play(world, standing.reduce((best, member) => (gap(member, world.hero) < gap(best, world.hero) ? member : best)));
 }
 
 function gap(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-function sendTo(place, members) {
-  members.forEach((member, i) => { member.order = { type: ORDER.HOLD, ...spotInGroup(place, i, members.length) }; });
+function sendTo(world, place, members) {
+  members.forEach((member, i) => {
+    const { x, y } = spotInGroup(place, i, members.length);
+    member.order = { type: ORDER.GO, ...openSpotNear(world.map.grid, x, y), stalled: 0, fromX: member.x, fromY: member.y };
+  });
 }
 
 function spotInGroup({ x, y }, index, count) {
@@ -157,6 +155,7 @@ function advance(world, dt) {
   fillCrowd(world.foeCrowd, [...world.foes, ...world.nests.filter((nest) => !nest.closed)]);
 
   for (const actor of [...party, ...world.foes]) cool(actor, dt);
+  passOnControl(world, standing, dt);
   commandHero(world, world.steering, dt);
   party.forEach((ally, slot) => {
     if (ally !== world.hero && isStanding(ally)) commandCompanion(world, ally, slot, dt);
@@ -169,9 +168,7 @@ function advance(world, dt) {
   spreadApart(world.partyCrowd, standing, (member) => member.size);
   for (const actor of [...standing, ...world.foes]) pushOutOfSolids(map.grid, actor, BODY_RADIUS);
   advanceShots(world, dt);
-  burn(world, dt, (x, y, reach, damage) => {
-    for (const crowd of [world.foeCrowd, world.partyCrowd]) forEachNear(crowd, x, y, reach, (body) => hurt(world, body, damage));
-  });
+  burn(world, dt, (...harmed) => scorch(world, ...harmed));
   gatherDrops(world, standing, dt);
   for (const member of party) rest(world, member, dt);
   for (const foe of world.foes) if (!isStanding(foe)) dropHerb(world, foe);

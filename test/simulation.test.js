@@ -30,20 +30,20 @@ test('companions keep up with the hero', () => {
 test('an ordered companion goes around a wall and stays there', () => {
   const world = createWorld(openMap({ walls: [[15, 0, 16, 16]] }));
   const [, guard] = aloneWith(world, 'hero', 'guard');
-  run(world, 9, [{ type: COMMAND.SELECT, slots: [1] }, { type: COMMAND.GO, x: 22, y: 5 }]);
+  run(world, 9, [{ type: COMMAND.GO, slots: [1], x: 22, y: 5 }]);
   assert.ok(distance(guard, { x: 22, y: 5 }) < 1);
 });
 
-test('only chosen companions take an order', () => {
+test('only the named companions take an order', () => {
   const world = createWorld(openMap());
-  run(world, FRAME, [{ type: COMMAND.SELECT, slots: [2] }, { type: COMMAND.GO, x: 20, y: 10 }]);
-  assert.deepEqual(world.party.map(({ order }) => order.type), [ORDER.FOLLOW, ORDER.FOLLOW, ORDER.HOLD, ORDER.FOLLOW, ORDER.FOLLOW]);
+  run(world, FRAME, [{ type: COMMAND.GO, slots: [2], x: 20, y: 10 }]);
+  assert.deepEqual(world.party.map(({ order }) => order.type), [ORDER.FOLLOW, ORDER.FOLLOW, ORDER.GO, ORDER.FOLLOW, ORDER.FOLLOW]);
 });
 
 test('a called companion returns to the hero', () => {
   const world = createWorld(openMap());
   const [, guard] = aloneWith(world, 'hero', 'guard');
-  run(world, 4, [{ type: COMMAND.GO, x: 22, y: 10 }]);
+  run(world, 4, [{ type: COMMAND.GO, slots: [1], x: 22, y: 10 }]);
   run(world, 5, [{ type: COMMAND.FOLLOW, slots: [1] }]);
   assert.ok(distance(guard, world.hero) < 4);
 });
@@ -52,7 +52,7 @@ test('a companion sent at a distant foe kills it and then returns', () => {
   const world = createWorld(openMap());
   const [, guard] = aloneWith(world, 'hero', 'guard');
   const foe = addFoe(world, 'rat', 25, 10, { speed: 0 });
-  run(world, 6, [{ type: COMMAND.STRIKE, targetId: foe.id }]);
+  run(world, 6, [{ type: COMMAND.STRIKE, slots: [1], targetId: foe.id }]);
   assert.equal(foe.health, 0);
   run(world, 5);
   assert.equal(guard.order.type, ORDER.FOLLOW);
@@ -101,14 +101,14 @@ test('a fully beaten party wakes at the camp and its nests go quiet', () => {
 });
 
 test('companions leave a sleeping nest alone until told to strike it', () => {
-  const world = createWorld(openMap({ width: 60, nests: [{ x: 18, y: 10, health: 60, brood: 0, pace: 1 }] }));
+  const world = createWorld(openMap({ width: 60, nests: [{ x: 18, y: 10, health: 60, brood: 1, pace: 1 }] }));
   aloneWith(world, 'hero', 'guard');
   const [nest] = world.nests;
   Object.assign(world.party[0], { x: 7, y: 10 });
   Object.assign(world.party[1], { x: 7.5, y: 10 });
   run(world, 2);
   assert.equal(nest.health, nest.maxHealth);
-  run(world, 6, [{ type: COMMAND.STRIKE, targetId: nest.id }]);
+  run(world, 6, [{ type: COMMAND.STRIKE, slots: [1], targetId: nest.id }]);
   assert.ok(nest.health < nest.maxHealth);
 });
 
@@ -158,13 +158,13 @@ test('slow motion ends by itself', () => {
 
 test('the party can walk from the camp to every nest', () => {
   const world = createWorld(createMap());
-  world.nests.forEach((nest) => { nest.left = 0; });
+  for (const nest of world.nests) Object.assign(nest, { closed: true, health: 0 });
   step(world, FRAME);
   for (const nest of world.nests) {
     const [, guard] = world.party;
     Object.assign(guard, { x: world.hero.x, y: world.hero.y, health: 1e6, maxHealth: 1e6, damage: 0 });
     guard.speed = 20;
-    run(world, 12, [{ type: COMMAND.SELECT, slots: [1] }, { type: COMMAND.GO, x: nest.x, y: nest.y }]);
+    run(world, 12, [{ type: COMMAND.GO, slots: [1], x: nest.x, y: nest.y }]);
     assert.ok(distance(guard, nest) < 4, `stopped at ${guard.x.toFixed(1)}, ${guard.y.toFixed(1)}`);
   }
 });

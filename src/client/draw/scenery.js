@@ -59,6 +59,10 @@ export function buildScenery(stage, props, effects) {
 
   return {
     add: place,
+    poseOf(prop) {
+      const { sprite, fullWidth } = views.get(prop);
+      return { x: sprite.x, y: sprite.y, stretch: sprite.scale.x / Math.abs(fullWidth) };
+    },
     change(prop) {
       dress(stage, prop, views.get(prop), flames);
     },
@@ -99,7 +103,9 @@ export function buildScenery(stage, props, effects) {
     animate(time, dt) {
       for (const { light, flame, seed, source } of flames) {
         const flicker = Math.sin(time * 9 + seed) * 0.05 + Math.sin(time * 23 + seed * 3) * 0.04;
-        light.alpha = source?.lit === false ? 0 : 0.92 + flicker * 1.5;
+        const lit = source?.lit !== false;
+        light.alpha = lit ? 0.92 + flicker * 1.5 : 0;
+        if (flame) flame.visible = lit;
         if (!flame) continue;
         flame.scale.y = flame.baseScale * (1 + flicker * 1.6);
         flame.skew.x = Math.sin(time * 5 + seed) * 0.09;
@@ -133,10 +139,17 @@ function buildProp(stage, prop, flames) {
   const view = { sprite, halfWidth, height, fullWidth: sprite.scale.x };
   if (!FLAT.has(kind)) view.shadow = castShadow(stage, x, y - 0.05, halfWidth * 1.9);
   if (LAMPS[kind]) {
-    view.lamp = { light: addLight(stage, x, y - 0.4, LAMPS[kind], WARM), seed: x, source: prop };
+    view.lamp = { light: addLight(stage, x, y - 0.4, LAMPS[kind], WARM), seed: x, source: prop, flame: createLampFlame(stage, prop, height) };
     flames.add(view.lamp);
   }
   return view;
+}
+
+function createLampFlame(stage, { x, y }, height) {
+  const flame = glyphSprite('fire', 0.38);
+  flame.baseScale = flame.scale.y;
+  put(stage, flame, x, y - height * 0.8, 1.1 + height);
+  return flame;
 }
 
 function dress(stage, prop, view, flames) {

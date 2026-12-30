@@ -35,6 +35,23 @@ export function bakeFan(bow, arrow, heading, turns) {
   return trim(result);
 }
 
+export function bakeBlocks(blocks, colours, { outline = 5, rim = INK } = {}) {
+  const canvas = createCanvas(DRAW_PX * 2, DRAW_PX * 2);
+  const ctx = context(canvas);
+  for (const [shade, x, y, width, height] of blocks) {
+    ctx.drawImage(bakeText('■', { family: FONT.SYMBOLS, colour: colours[shade] }), x, y, width, height);
+  }
+  return withOutline(trim(canvas), outline, rim);
+}
+
+export function bakeRim(shape, radius, colour) {
+  const rim = withOutline(shape, radius, colour);
+  const ctx = context(rim);
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.drawImage(shape, radius, radius);
+  return rim;
+}
+
 export function bakeEngraved(emoji, { line, fill, rim = INK, outline = 4, weight = 400, onlyBody = false }) {
   const character = emoji.replace(COLOUR_PRESENTATION, '');
   const canvas = drawGlyph(character, FONT.EMOJI_LINE, line, weight);

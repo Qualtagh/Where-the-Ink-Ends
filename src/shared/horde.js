@@ -11,6 +11,8 @@ import { hash } from './noise.js';
 
 export const CHASE_REACH = 60;
 const WAKE_REACH = 10;
+const VIGIL_SECONDS = 8;
+const HATCHLING_INTEREST = 7;
 const FORGET_REACH = 2;
 const PROWL = 0.55;
 const PROWL_SWAY = 0.7;
@@ -24,23 +26,23 @@ const CHARGE = Object.freeze({ from: 3, until: 7.5, brace: 0.5, seconds: 0.75, p
 
 export function createNests(map) {
   return map.nests.map((nest, index) => ({
-    ...nest, id: -1 - index, maxHealth: nest.health, size: 0.8, left: nest.brood, untilNext: 0, awake: false, hurt: 0,
+    ...nest, id: -1 - index, maxHealth: nest.health, size: 0.8, left: nest.brood, untilNext: 0, awake: false, provoked: false, vigil: 0, hurt: 0,
   }));
 }
 
 export function stirNest(world, nest, dt) {
   if (nest.closed) return;
   nest.hurt -= dt;
-  const spent = nest.left === 0 && nest.awake && !world.foes.some((foe) => foe.nest === nest);
+  const spent = nest.left === 0 && !world.foes.some((foe) => foe.nest === nest);
   if (!isStanding(nest) || spent) {
     closeNest(world, nest);
     return;
   }
   const watched = world.party.some((member) => isStanding(member) && Math.hypot(member.x - nest.x, member.y - nest.y) < WAKE_REACH);
-  if (watched && !nest.awake) {
-    nest.awake = true;
-    world.events.push({ type: EVENT.NEST_WOKE, nest });
-  }
+  nest.vigil = watched || nest.provoked ? VIGIL_SECONDS : nest.vigil - dt;
+  nest.provoked = false;
+  if (nest.vigil > 0 && !nest.awake) world.events.push({ type: EVENT.NEST_WOKE, nest });
+  nest.awake = nest.vigil > 0;
   if (!nest.awake) return;
   nest.untilNext -= dt;
   while (nest.untilNext <= 0 && nest.left > 0) {
@@ -55,7 +57,7 @@ export function calmNests(world) {
   for (const foe of world.foes) foe.nest.left += 1;
   world.foes = [];
   for (const nest of world.nests) {
-    if (!nest.closed) Object.assign(nest, { awake: false, untilNext: 0, health: nest.maxHealth });
+    if (!nest.closed) Object.assign(nest, { awake: false, vigil: 0, untilNext: 0, health: nest.maxHealth });
   }
 }
 
@@ -181,7 +183,7 @@ function hatch(world, nest) {
   const spot = openSpotNear(world.map.grid, nest.x + Math.cos(angle) * 1.8, nest.y + Math.sin(angle) * 1.4);
   const { health, patience } = FOES[kind];
   world.foes.push({
-    ...FOES[kind], ...spot, kind, id: world.nextId, nest, maxHealth: health, interest: patience,
+    ...FOES[kind], ...spot, kind, id: world.nextId, nest, maxHealth: health, interest: Math.max(patience, HATCHLING_INTEREST),
     vx: 0, vy: 0, aim: Math.PI, cooldown: FOE_PAUSE, swing: 0, hurt: 0,
   });
   world.nextId += 1;

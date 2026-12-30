@@ -3,7 +3,7 @@ import { forEachNear, nearestOf } from './crowd.js';
 import { clearLine, isSolid } from './grid.js';
 import { ATTACK, WEAPONS } from './items.js';
 import { HARM } from './materials.js';
-import { girthOf, harmProp, igniteAround, PROP_KINDS, propNear } from './props.js';
+import { blast, girthOf, harmProp, igniteAround, PROP_KINDS, propNear } from './props.js';
 
 export const CHEST = 0.55;
 const ARROW_SPEED = 22;
@@ -14,9 +14,16 @@ const TRUNK = 0.35;
 const SOLID_THING_REACH = 1.3;
 const FIREBALL_SPEED = 13;
 const FIREBALL_RADIUS = 2.1;
+const BOMB_SPEED = 11;
+const BOMB_REACH = 10;
+const BOMB_PAUSE = 0.6;
+const BITE_ARC = 1.2;
+const WEAK_SPOT_FACTOR = 1.5;
 const SWING_SECONDS = 0.18;
 const HURT_SECONDS = 0.1;
 const ELBOW_ROOM = 0.4;
+const BLADE_WIDTH = 0.1;
+const LARGEST_FOE = 1;
 
 export function isStanding(actor) {
   return actor.health > 0;
@@ -33,11 +40,6 @@ export function sees(world, from, target) {
   return clearLine(world.map.grid, from.x, from.y, from.x + (target.x - from.x) * share, from.y + (target.y - from.y) * share);
 }
 
-export function arm(member, weapon) {
-  const { reach, pause, damage } = WEAPONS[weapon];
-  Object.assign(member, { weapon, reach, pause, damage });
-}
-
 export function attack(world, actor, goal, target = null) {
   const angle = Math.atan2(goal.y - actor.y, goal.x - actor.x);
   const weapon = WEAPONS[actor.weapon];
@@ -46,18 +48,31 @@ export function attack(world, actor, goal, target = null) {
   actor.aim = angle;
   if (weapon.attack === ATTACK.ARROW) {
     for (let i = 0; i < weapon.arrows; i += 1) {
-      loose(world, actor, angle + (i - (weapon.arrows - 1) / 2) * ARROW_FAN, actor.damage, weapon.pierces);
+      loose(world, actor, angle + (i - (weapon.arrows - 1) / 2) * ARROW_FAN, powerOf(actor), weapon.pierces);
     }
     return;
   }
   if (weapon.attack === ATTACK.FIREBALL) {
-    throwFireball(world, actor, goal);
+    const shot = lob(world, actor, goal, { attack: ATTACK.FIREBALL, reach: actor.reach + 1, speed: FIREBALL_SPEED, damage: powerOf(actor) });
+    world.events.push({ type: EVENT.FIREBALL, shot });
     return;
   }
   world.events.push({ type: EVENT.SWING, attack: weapon.attack, x: actor.x, y: actor.y, angle, reach: actor.reach });
-  if (weapon.attack === ATTACK.SLASH) sweep(world, actor, angle, weapon.arc);
-  else if (target) strike(world, actor, target, weapon.harm);
-  if (weapon.attack === ATTACK.SLASH && (actor === world.hero || isProp(target))) hew(world, actor, angle, weapon, target);
+  if (weapon.attack === ATTACK.SLASH) {
+    sweep(world, actor, angle, weapon);
+    if (actor === world.hero || isProp(target)) hew(world, actor, angle, weapon, target);
+    return;
+  }
+  const victim = target ?? foeAhead(world, actor, angle);
+  if (victim) strike(world, actor, victim, weapon.harm);
+  else hew(world, actor, angle, { harm: weapon.harm, arc: BITE_ARC }, null);
+}
+
+export function throwBomb(world, actor, goal) {
+  actor.cooldown = BOMB_PAUSE;
+  actor.swing = SWING_SECONDS;
+  const shot = lob(world, actor, goal, { attack: ATTACK.BOMB, reach: BOMB_REACH, speed: BOMB_SPEED });
+  world.events.push({ type: EVENT.BOMB, shot });
 }
 
 export function loose(world, source, angle, damage, pierces = 0) {
@@ -69,19 +84,24 @@ export function loose(world, source, angle, damage, pierces = 0) {
   world.events.push({ type: EVENT.ARROW, shot });
 }
 
-export function hurt(world, target, damage) {
+export function hurt(world, target, damage, harm) {
   if (!isStanding(target)) return;
-  target.health = Math.max(0, target.health - damage);
+  const factor = target.takes?.[harm] ?? 1;
+  target.health = Math.max(0, target.health - damage * factor * (1 - (target.armour ?? 0)));
   target.hurt = HURT_SECONDS;
-  if (isStanding(target)) return;
-  if (target.brood === undefined) world.events.push({ type: EVENT.FELL, actor: target });
+  if (factor >= WEAK_SPOT_FACTOR) world.events.push({ type: EVENT.WEAK_SPOT, x: target.x, y: target.y });
+  if (isNest(target)) target.provoked = true;
+  else if (!isStanding(target)) world.events.push({ type: EVENT.FELL, actor: target });
 }
 
 export function advanceShots(world, dt) {
   world.shots = world.shots.filter((shot) => {
     shot.left -= dt;
-    const ended = shot.attack === ATTACK.ARROW ? flyArrow(world, shot, dt) : flyFireball(world, shot, dt);
-    return !ended;
+    if (shot.attack === ATTACK.ARROW) return !flyArrow(world, shot, dt);
+    glide(shot, dt);
+    if (shot.left > 0) return true;
+    land[shot.attack](world, shot);
+    return false;
   });
 }
 
@@ -89,13 +109,33 @@ export function foeNear(world, x, y, reach, accept) {
   return nearestOf(world.foeCrowd, x, y, reach, (foe) => isStanding(foe) && (!accept || accept(foe)));
 }
 
+export function scorch(world, x, y, reach, damage, harm) {
+  for (const crowd of [world.foeCrowd, world.partyCrowd]) scald(world, crowd, x, y, reach, damage, harm);
+}
+
+function scald(world, crowd, x, y, reach, damage, harm) {
+  forEachNear(crowd, x, y, reach, (body) => hurt(world, body, damage, harm));
+}
+
+function isNest(target) {
+  return target.brood !== undefined;
+}
+
+function powerOf(actor) {
+  return actor.damage * (1 + (actor.might ?? 0));
+}
+
+function foeAhead(world, actor, angle) {
+  return foeNear(world, actor.x, actor.y, actor.reach + ELBOW_ROOM, (foe) => turnBetween(angle, actor, foe) < BITE_ARC);
+}
+
 function isProp(target) {
   return target !== null && PROP_KINDS[target.kind] !== undefined;
 }
 
 function strike(world, actor, target, harm) {
-  if (isProp(target)) harmProp(world, target, harm, actor.damage);
-  else hurt(world, target, actor.damage);
+  if (isProp(target)) harmProp(world, target, harm, powerOf(actor));
+  else hurt(world, target, powerOf(actor), harm);
 }
 
 function flyArrow(world, shot, dt) {
@@ -115,7 +155,7 @@ function flyArrow(world, shot, dt) {
     Math.hypot(foe.x - shot.x, foe.y - shot.y) < foe.size + ARROW_REACH && !shot.struck.includes(foe.id)
   ));
   if (!target) return false;
-  hurt(world, target, shot.damage);
+  hurt(world, target, shot.damage, HARM.PIERCE);
   shot.struck.push(target.id);
   return shot.struck.length > shot.pierces;
 }
@@ -124,36 +164,41 @@ function stopsArrows(thing) {
   return thing.solid || PROP_KINDS[thing.kind].hit !== undefined;
 }
 
-function throwFireball(world, actor, goal) {
+function lob(world, actor, goal, { attack: kind, reach, speed, damage = 0 }) {
   const distance = Math.hypot(goal.x - actor.x, goal.y - actor.y);
-  const share = Math.min(1, (actor.reach + 1) / distance);
-  const seconds = Math.max(0.05, (distance * share) / FIREBALL_SPEED);
+  const share = Math.min(1, reach / Math.max(distance, 0.01));
+  const seconds = Math.max(0.05, (distance * share) / speed);
   const shot = {
-    id: world.nextId, attack: ATTACK.FIREBALL, x: actor.x, y: actor.y,
-    goalX: actor.x + (goal.x - actor.x) * share, goalY: actor.y + (goal.y - actor.y) * share, damage: actor.damage, left: seconds,
+    id: world.nextId, attack: kind, x: actor.x, y: actor.y,
+    goalX: actor.x + (goal.x - actor.x) * share, goalY: actor.y + (goal.y - actor.y) * share, damage, left: seconds, total: seconds,
   };
   world.nextId += 1;
   world.shots.push(shot);
-  world.events.push({ type: EVENT.FIREBALL, shot });
+  return shot;
 }
 
-function flyFireball(world, shot, dt) {
+function glide(shot, dt) {
   const part = Math.min(1, dt / Math.max(dt, shot.left + dt));
   shot.x += (shot.goalX - shot.x) * part;
   shot.y += (shot.goalY - shot.y) * part;
-  if (shot.left > 0) return false;
-  const { goalX: x, goalY: y } = shot;
-  forEachNear(world.foeCrowd, x, y, FIREBALL_RADIUS, (foe) => hurt(world, foe, shot.damage));
-  const hit = propNear(world, x, y, 1);
-  if (hit) harmProp(world, hit, HARM.FIRE, shot.damage);
-  igniteAround(world, x, y, FIREBALL_RADIUS);
-  world.events.push({ type: EVENT.BURST, x, y, size: 1 });
-  return true;
 }
 
-function sweep(world, actor, angle, arc) {
-  forEachNear(world.foeCrowd, actor.x, actor.y, actor.reach + ELBOW_ROOM, (foe) => {
-    if (turnBetween(angle, actor, foe) < arc) hurt(world, foe, actor.damage);
+const land = {
+  [ATTACK.FIREBALL](world, { goalX: x, goalY: y, damage }) {
+    scald(world, world.foeCrowd, x, y, FIREBALL_RADIUS, damage, HARM.FIRE);
+    const hit = propNear(world, x, y, 1);
+    if (hit) harmProp(world, hit, HARM.FIRE, damage);
+    igniteAround(world, x, y, FIREBALL_RADIUS);
+    world.events.push({ type: EVENT.BURST, x, y, size: 1 });
+  },
+  [ATTACK.BOMB](world, { goalX: x, goalY: y }) {
+    blast(world, { x, y }, (...harmed) => scald(world, world.foeCrowd, ...harmed));
+  },
+};
+
+function sweep(world, actor, angle, { arc, harm }) {
+  forEachNear(world.foeCrowd, actor.x, actor.y, actor.reach + LARGEST_FOE, (foe, distance) => {
+    if (distance < actor.reach + foe.size + BLADE_WIDTH && turnBetween(angle, actor, foe) < arc) hurt(world, foe, powerOf(actor), harm);
   });
 }
 
@@ -162,7 +207,7 @@ function hew(world, actor, angle, { harm, arc }, target) {
   const prop = isProp(target) ? target : propNear(world, actor.x, actor.y, reach + 0.6, (thing) => (
     Math.hypot(thing.x - actor.x, thing.y - actor.y) < reach + girthOf(thing) - 0.3 && turnBetween(angle, actor, thing) < arc
   ));
-  if (prop && isStanding(prop)) harmProp(world, prop, harm, actor.damage);
+  if (prop && isStanding(prop)) harmProp(world, prop, harm, powerOf(actor));
 }
 
 function turnBetween(angle, actor, target) {

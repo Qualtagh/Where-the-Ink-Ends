@@ -10,7 +10,11 @@ import { hash } from './noise.js';
 import { girthOf, materialOf, PROP_KINDS } from './props.js';
 import { isUsable, useThing } from './uses.js';
 
-const HOLD_REACH = 7;
+const POST_REACH = 7;
+const REJOIN_REACH = 2.4;
+const LEASH = 18;
+const PROGRESS = 0.6;
+const STALLED_SECONDS = 1.5;
 const FOLLOW_RING = 2.2;
 const STROLL = 0.45;
 const CATCH_UP = 1.35;
@@ -71,9 +75,14 @@ export function commandCompanion(world, ally, slot, dt) {
     return;
   }
   const spot = restingSpot(world, ally, slot);
-  const calm = ally.order.type === ORDER.FOLLOW && Math.hypot(world.hero.vx, world.hero.vy) < 1 && Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) < STROLL_REACH + 1.5;
+  if (hasPost(ally)) {
+    goTo(world, ally, spot, ARRIVED, dt);
+    if (ally.order.type === ORDER.GO) reachPost(world.hero, ally, dt);
+    return;
+  }
+  const calm = Math.hypot(world.hero.vx, world.hero.vy) < 1 && Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) < STROLL_REACH + 1.5;
   if (calm && ally.temper !== TEMPER.FOLLOW) ally.gait = STROLL;
-  if (ally.order.type === ORDER.FOLLOW && Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) > CATCH_UP_FROM) ally.gait = CATCH_UP;
+  if (Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) > CATCH_UP_FROM) ally.gait = CATCH_UP;
   goTo(world, ally, spot, ARRIVED, dt);
 }
 
@@ -101,7 +110,9 @@ export function tendFallen(world, dt) {
 
 export function rest(world, member, dt) {
   member.sinceHurt = member.hurt > 0 ? 0 : member.sinceHurt + dt;
-  if (!isStanding(member) || member.sinceHurt < REST_DELAY) return;
+  if (!isStanding(member)) return;
+  member.health = Math.min(member.maxHealth, member.health + member.mends * dt);
+  if (member.sinceHurt < REST_DELAY) return;
   member.health = Math.min(member.maxHealth, member.health + member.maxHealth * REST_RATE * dt);
 }
 
@@ -118,7 +129,28 @@ function wakeAtCamp(world) {
   });
 }
 
+function hasPost({ order }) {
+  return order.type === ORDER.GO || order.type === ORDER.STAY;
+}
+
+function reachPost(hero, ally, dt) {
+  const { order } = ally;
+  order.stalled += dt;
+  if (Math.hypot(ally.x - order.fromX, ally.y - order.fromY) > PROGRESS) Object.assign(order, { stalled: 0, fromX: ally.x, fromY: ally.y });
+  if (Math.hypot(order.x - ally.x, order.y - ally.y) > ARRIVED && order.stalled < STALLED_SECONDS) return;
+  ally.order = { type: ORDER.STAY, x: ally.x, y: ally.y, heroWasAway: false, heroWasNear: false };
+}
+
+function isReleased(hero, { order }) {
+  if (!isStanding(hero)) return false;
+  const away = Math.hypot(hero.x - order.x, hero.y - order.y);
+  order.heroWasAway ||= away > REJOIN_REACH;
+  order.heroWasNear ||= away <= LEASH;
+  return (order.heroWasNear && away > LEASH) || (order.heroWasAway && away <= REJOIN_REACH);
+}
+
 function obeyOrder(world, ally, dt) {
+  if (ally.order.type === ORDER.STAY && isReleased(world.hero, ally)) ally.order = { type: ORDER.FOLLOW };
   const { type, target } = ally.order;
   if (type === ORDER.STRIKE && isStanding(target) && canHarm(ally, target)) {
     fight(world, ally, target, dt);
@@ -149,10 +181,10 @@ function fallenFriend(world, ally) {
 }
 
 function chooseFoe(world, ally) {
-  const holding = ally.order.type === ORDER.HOLD;
-  const centre = holding ? ally.order : world.hero;
-  const outnumbered = !holding && countFoes(world, ally) > ally.nerve;
-  const limit = holding ? Math.max(HOLD_REACH, ally.reach) : outnumbered ? CLOSE_RANKS : ally.boldness;
+  const posted = hasPost(ally);
+  const centre = posted ? ally.order : world.hero;
+  const outnumbered = !posted && countFoes(world, ally) > ally.nerve;
+  const limit = posted ? Math.max(POST_REACH, ally.reach) : outnumbered ? CLOSE_RANKS : ally.boldness;
   if (Math.hypot(ally.x - centre.x, ally.y - centre.y) > limit + BREAK_AWAY) return null;
   return foeNear(world, ally.x, ally.y, limit + BREAK_AWAY, (foe) => (
     isHostile(foe) && !(foe.size > ally.biggestPrey)
@@ -194,7 +226,7 @@ function takeCover(world, ally, threat, dt) {
 }
 
 function restingSpot(world, ally, slot) {
-  if (ally.order.type === ORDER.HOLD) return ally.order;
+  if (hasPost(ally)) return ally.order;
   const { hero } = world;
   if (ally.temper === TEMPER.PATROL) return around(world, world.time * PATROL_TURN, PATROL_RING);
   if (ally.temper === TEMPER.ROAM) {
@@ -215,7 +247,7 @@ function goTo(world, ally, spot, near, dt) {
     stand(world, ally, dt);
     return;
   }
-  if (ally.order.type === ORDER.HOLD) travel(world, ally, spot, dt);
+  if (hasPost(ally)) travel(world, ally, spot, dt);
   else walkToward(world, ally, spot, world.heroFlow, dt);
   if (Math.hypot(ally.vx, ally.vy) > 0.5) ally.aim = Math.atan2(ally.vy, ally.vx);
 }

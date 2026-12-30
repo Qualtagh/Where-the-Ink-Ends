@@ -10,6 +10,7 @@ const SMALLEST_HALF_WIDTH = 0.5;
 const CLICKABLE_HEIGHT = 0.9;
 const PERSON_HEIGHT = 1.7;
 const NEAR_HERO = 2.4;
+const USABLE_MARGIN = 0.45;
 const DANGER_REACH = 9;
 
 export function foeAt(world, x, y) {
@@ -17,8 +18,23 @@ export function foeAt(world, x, y) {
 }
 
 export function usableAt(world, x, y) {
-  const person = world.folk.find((someone) => isOver(someone, PERSON_HEIGHT, x, y));
-  return person ?? frontmost(world, x, y, isUsable);
+  let best = null;
+  let bestDistance = Infinity;
+  const consider = (thing, height) => {
+    const distance = Math.hypot(thing.x - x, thing.y - height / 2 - y);
+    if (distance >= bestDistance || !isOver(thing, height, x, y, USABLE_MARGIN)) return;
+    best = thing;
+    bestDistance = distance;
+  };
+  for (const person of world.folk) consider(person, PERSON_HEIGHT);
+  forEachNear(world.propCrowd, x, y, TALLEST, (prop) => { if (isUsable(prop)) consider(prop, heightOf(prop)); });
+  return best;
+}
+
+export function usablesNear(world, x, y, reach) {
+  const found = world.folk.filter((person) => Math.hypot(person.x - x, person.y - y) < reach);
+  forEachNear(world.propCrowd, x, y, reach, (prop) => { if (isUsable(prop)) found.push(prop); });
+  return found;
 }
 
 export function usableNearHero(world) {
@@ -30,7 +46,11 @@ export function usableNearHero(world) {
 }
 
 export function propAt(world, x, y) {
-  return frontmost(world, x, y, () => true);
+  let front = null;
+  forEachNear(world.propCrowd, x, y, TALLEST, (prop) => {
+    if (isOver(prop, heightOf(prop), x, y) && !(front?.y > prop.y)) front = prop;
+  });
+  return front;
 }
 
 export function memberAt(world, x, y) {
@@ -44,17 +64,10 @@ export function inDanger(world) {
   ));
 }
 
-function frontmost(world, x, y, accept) {
-  let front = null;
-  forEachNear(world.propCrowd, x, y, TALLEST, (prop) => {
-    if (accept(prop) && isOver(prop, heightOf(prop), x, y) && !(front?.y > prop.y)) front = prop;
-  });
-  return front;
-}
-
-function isOver(thing, height, x, y) {
+function isOver(thing, height, x, y, margin = 0) {
   const drawnHeight = Math.max(1, height > 2 ? height * CLICKABLE_HEIGHT : height);
-  return Math.abs(thing.x - x) < Math.max(SMALLEST_HALF_WIDTH, height * 0.2) && y < thing.y + 0.2 && y > thing.y - drawnHeight;
+  return Math.abs(thing.x - x) < Math.max(SMALLEST_HALF_WIDTH, height * 0.2) + margin
+    && y < thing.y + 0.2 + margin && y > thing.y - drawnHeight - margin;
 }
 
 function closest(bodies, x, y, reachOf) {

@@ -1,23 +1,26 @@
 import { EVENT, ORDER } from '../../shared/commands.js';
-import { isWeapon, ITEMS } from '../../shared/items.js';
+import { isGear, ITEMS } from '../../shared/items.js';
 import { createEffects } from './effects.js';
 import { centre, createBar, createFigure } from './figures.js';
+import { createHighlights } from './highlights.js';
 import { buildScenery } from './scenery.js';
-import { castShadow, glyphSprite, scenerySprite } from './stage.js';
+import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
 
 const NEST_WIDTH = 3.4;
 const GROUND_LEVEL = -1;
-const CHOSEN_TINT = 0xe0b070;
+const GOLD = 0xe0b070;
+const LAMP = Object.freeze({ radius: 6.5, tint: 0xffcf96, strength: 0.6, lift: 0.9 });
 const BOW_POINTS = -Math.PI / 4;
 
 export function createView(stage, world) {
   const effects = createEffects(stage);
   const scenery = buildScenery(stage, world.props, effects);
-  const members = world.party.map((member) => ({ member, figure: createFigure(stage, member), ...createMarkers(stage) }));
+  const members = world.party.map((member) => ({ member, figure: createFigure(stage, member), flag: createFlag(stage) }));
+  const heroMark = createHeroMark(stage);
   const folk = world.folk.map((person) => createFigure(stage, person));
   const foes = new Map();
   const drops = new Map();
-  const pointer = createPointer(stage);
+  const highlight = createHighlights(stage, world, scenery);
   const turrets = world.turrets.map((turret) => createTurret(stage, turret));
   const nests = world.nests.map((nest) => createNest(stage, nest));
   let time = 0;
@@ -25,6 +28,8 @@ export function createView(stage, world) {
   const show = {
     [EVENT.ARROW]: ({ shot }) => effects.arrow(shot),
     [EVENT.FIREBALL]: ({ shot }) => effects.fireball(shot),
+    [EVENT.BOMB]: ({ shot }) => effects.bomb(shot),
+    [EVENT.WEAK_SPOT]: ({ x, y }) => effects.weakSpot(x, y),
     [EVENT.ARROW_STUCK]: ({ x, y, angle }) => effects.stick(x, y, angle),
     [EVENT.BURST]: ({ x, y, size }) => effects.burst(x, y, size),
     [EVENT.SWING]: (swing) => effects.swing(swing),
@@ -42,20 +47,19 @@ export function createView(stage, world) {
   };
 
   return {
-    update(dt, pointed) {
+    update(dt, pointed, revealing) {
       time += dt;
       for (const event of world.events) show[event.type](event);
       sync(foes, world.foes, (foe) => createFigure(stage, foe));
       sync(drops, world.drops, (drop) => createDrop(stage, drop));
       for (const drop of drops.values()) drop.update(time);
       for (const person of folk) person.update(time);
-      pointer(pointed, time);
+      highlight(dt, time, pointed, revealing);
+      heroMark(world.hero);
       for (const figure of foes.values()) figure.update(time);
-      for (const { member, figure, ring, flag } of members) {
+      for (const { member, figure, flag } of members) {
         figure.update(time);
-        ring.visible = member.selected && member !== world.hero;
-        ring.position.set(member.x, member.y);
-        flag.visible = member.order.type === ORDER.HOLD;
+        flag.visible = member.order.type === ORDER.GO;
         if (flag.visible) flag.position.set(member.order.x, member.order.y);
       }
       for (const turret of turrets) turret();
@@ -79,7 +83,7 @@ function sync(views, items, create) {
 
 function createDrop(stage, drop) {
   const sprite = scenerySprite(stage, drop.item, isPrecious(drop.item) ? 0.95 : 0.6);
-  const glow = isPrecious(drop.item) ? glyphSprite('ring', 1, { anchorY: 0.5, tint: CHOSEN_TINT }) : null;
+  const glow = isPrecious(drop.item) ? glyphSprite('circle', 1, { anchorY: 0.5, tint: GOLD }) : null;
   if (glow) {
     glow.zIndex = GROUND_LEVEL;
     stage.objects.addChild(glow);
@@ -102,30 +106,25 @@ function createDrop(stage, drop) {
 }
 
 function isPrecious(item) {
-  return isWeapon(item) || ITEMS[item].revives === true;
+  return isGear(item) || ITEMS[item].revives === true;
 }
 
-function createPointer(stage) {
-  const ring = glyphSprite('ring', 1, { anchorY: 0.5, tint: CHOSEN_TINT });
-  ring.zIndex = GROUND_LEVEL;
-  stage.objects.addChild(ring);
-  return (thing, time) => {
-    ring.alpha = thing ? 1 : 0;
-    if (!thing) return;
-    const width = 1.5 + Math.sin(time * 6) * 0.08;
-    ring.setSize(width, width * 0.5);
-    ring.position.set(thing.x, thing.y);
+function createHeroMark(stage) {
+  const circle = glyphSprite('circle', 1, { anchorY: 0.5, tint: GOLD, alpha: 0.9 });
+  circle.setSize(1.4, 0.68);
+  circle.zIndex = GROUND_LEVEL;
+  stage.objects.addChild(circle);
+  const lamp = addLight(stage, 0, 0, LAMP.radius, LAMP.tint, LAMP.strength);
+  return ({ x, y }) => {
+    circle.position.set(x, y);
+    lamp.position.set(x, y - LAMP.lift);
   };
 }
 
-function createMarkers(stage) {
-  const ring = glyphSprite('ring', 1, { anchorY: 0.5, tint: CHOSEN_TINT, alpha: 0.8 });
-  ring.setSize(1.25, 0.6);
-  ring.zIndex = GROUND_LEVEL;
-  stage.objects.addChild(ring);
+function createFlag(stage) {
   const flag = glyphSprite('flag', 0.6, { anchorX: 0.2 });
   stage.effects.addChild(flag);
-  return { ring, flag };
+  return flag;
 }
 
 function createTurret(stage, turret) {

@@ -6,6 +6,8 @@ import { addLight, glyphSprite } from './stage.js';
 
 const EMBER_COLOURS = Object.freeze([0xffe0a0, 0xffb45c, 0xf0803c]);
 const FIRE_LIGHT = 0xffa552;
+const WEAK_SPOT_TINT = 0xffe08a;
+const BOMB_ARC = 2.2;
 const LETTERS = 'aeiousrtnlk';
 const CROWDED = 700;
 const FALL = 13;
@@ -93,6 +95,28 @@ export function createEffects(stage) {
           untilEmber = 0.025;
           ember(flame.x, flame.y, angle + Math.PI + (Math.random() - 0.5) * 0.9, 2.5);
         },
+      });
+    },
+    bomb(shot) {
+      const sprite = glyphSprite('bomb', 0.6, { anchorY: 0.5 });
+      stage.effects.addChild(sprite);
+      flights.set(shot, {
+        sprite,
+        animate(dt) {
+          const share = shot.left / shot.total;
+          sprite.position.set(shot.x, shot.y - CHEST * share - Math.sin(share * Math.PI) * BOMB_ARC);
+          sprite.rotation += dt * 9;
+          ember(sprite.x, sprite.y - 0.3, Math.random() * Math.PI * 2, 1.5);
+        },
+      });
+    },
+    weakSpot(x, y) {
+      if (live.length > CROWDED) return;
+      const star = glyphSprite('spark', 0.9, { anchorY: 0.5, tint: WEAK_SPOT_TINT });
+      star.position.set(x, y - 0.8);
+      add(star, 0.22, (share) => {
+        star.rotation = share * 2;
+        star.alpha = share;
       });
     },
     stick(x, y, angle) {

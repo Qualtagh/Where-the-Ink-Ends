@@ -70,11 +70,69 @@ test('foes do not follow the party into the firelight', () => {
   assert.ok(foe.x > 11);
 });
 
-test('F calls a companion back from a distant post', () => {
-  const world = createWorld(openMap());
+function postedGuard(world, x) {
   const [, guard] = aloneWith(world, 'hero', 'guard');
-  run(world, 3, [{ type: COMMAND.GO, x: 25, y: 10 }]);
-  assert.equal(guard.order.type, ORDER.HOLD);
-  run(world, 6, [{ type: COMMAND.FOLLOW, slots: [1] }]);
-  assert.ok(distance(guard, world.hero) < 4);
+  run(world, 5, [{ type: COMMAND.GO, slots: [1], x, y: 10 }]);
+  return guard;
+}
+
+test('a companion waits where it was sent', () => {
+  const world = createWorld(openMap());
+  const guard = postedGuard(world, 20);
+  run(world, 5);
+  assert.equal(guard.order.type, ORDER.STAY);
+  assert.ok(Math.abs(guard.x - 20) < 1);
+});
+
+test('a waiting companion joins the hero who passes by', () => {
+  const world = createWorld(openMap());
+  const guard = postedGuard(world, 16);
+  run(world, 3, [steer({ moveX: 1 })]);
+  assert.equal(guard.order.type, ORDER.FOLLOW);
+});
+
+test('a companion sent to a spot beside the hero stays while he stands there', () => {
+  const world = createWorld(openMap());
+  const guard = postedGuard(world, world.hero.x + 1.5);
+  run(world, 2);
+  assert.equal(guard.order.type, ORDER.STAY);
+});
+
+test('a waiting companion follows once the hero is far away', () => {
+  const world = createWorld(openMap({ width: 90 }));
+  const guard = postedGuard(world, 1);
+  run(world, 6, [steer({ moveX: 1 })]);
+  assert.equal(guard.order.type, ORDER.FOLLOW);
+});
+
+test('a companion that cannot reach its goal waits as near as it got', () => {
+  const world = createWorld(openMap({ walls: [[15, 0, 16, 20]] }));
+  assert.equal(postedGuard(world, 25).order.type, ORDER.STAY);
+});
+
+test('the former hero follows the member the player switches to', () => {
+  const world = createWorld(openMap({ width: 80 }));
+  const [hero, guard] = aloneWith(world, 'hero', 'guard');
+  run(world, 5, [{ type: COMMAND.PLAY, slot: 1 }, steer({ moveX: 1 })]);
+  assert.equal(world.hero, guard);
+  assert.ok(guard.x > 20);
+  assert.ok(distance(hero, guard) < 8);
+});
+
+test('control passes to a standing member when the hero falls', () => {
+  const world = createWorld(openMap());
+  const [hero, guard] = aloneWith(world, 'hero', 'guard');
+  hero.health = 0;
+  run(world, 1.5);
+  assert.equal(world.hero, guard);
+});
+
+test('a nest shot from afar wakes and sends its brood', () => {
+  const world = createWorld(openMap({ width: 60, nests: [{ x: 20, y: 10, health: 60, brood: 5, pace: 0.1 }] }));
+  const [hero] = aloneWith(world, 'hero');
+  Object.assign(hero, { x: 7, y: 10 });
+  run(world, 1);
+  assert.equal(world.nests[0].awake, false);
+  run(world, 1.5, [steer({ attack: true })]);
+  assert.ok(world.foes.length > 0);
 });

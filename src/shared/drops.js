@@ -1,5 +1,5 @@
 import { EVENT } from './commands.js';
-import { put } from './items.js';
+import { isConsumable, put } from './items.js';
 
 const PICK_REACH = 1.2;
 const PULL_REACH = 3.2;
@@ -18,7 +18,15 @@ export function scatter(world, x, y, items = {}) {
 
 export function collect(world, item, count, x, y) {
   put(world.bag, item, count);
+  offerQuickSlot(world, item);
   world.events.push({ type: EVENT.PICKED, item, x, y });
+}
+
+function offerQuickSlot(world, item) {
+  if (!isConsumable(item) || world.offered.has(item)) return;
+  world.offered.add(item);
+  const free = world.quick.indexOf(null);
+  if (free !== -1 && !world.quick.includes(item)) world.quick[free] = item;
 }
 
 export function gatherDrops(world, standing, dt) {

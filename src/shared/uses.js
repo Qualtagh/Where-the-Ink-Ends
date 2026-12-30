@@ -7,8 +7,8 @@ const DOOR_KEEPS_CLEAR = 0.8;
 
 export const FOLK = Object.freeze({
   elder: {
-    words: [['nest', 'to', 'crossbow'], ['nest', 'nest', 'to', 'trident'], ['fire', 'to', 'pine'], ['pickaxe', 'to', 'brick'], ['herb', 'to', 'heart']],
-    gift: { herb: 4, milk: 1 },
+    words: [['nest', 'to', 'crossbow'], ['blightRat', 'to', 'cat'], ['blightScorpion', 'to', 'axe'], ['blightRhino', 'to', 'trident'], ['blightSpider', 'to', 'fire'], ['blightSkull', 'to', 'dog'], ['nest', 'nest', 'to', 'trident'], ['fire', 'to', 'pine'], ['pickaxe', 'to', 'brick'], ['herb', 'to', 'heart']],
+    gift: { herb: 4, milk: 1, strawHat: 1 },
   },
   cow: { gives: 'milk' },
 });

@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
 import { FONT } from './fonts.js';
-import { bakeColour, bakeEngraved, bakeFan, bakeGlow, bakeText } from './bake.js';
+import { bakeBlocks, bakeColour, bakeEngraved, bakeFan, bakeGlow, bakeRim, bakeText, context, createCanvas } from './bake.js';
 import { GRADE } from './colour.js';
 
 const LEAF = Object.freeze({
@@ -41,6 +41,11 @@ const vivid = (emoji) => colour(emoji, { grade: GRADE.VIVID, outline: 3 });
 const EXTRA_ARROW = Object.freeze({ family: FONT.SYMBOLS, colour: '#a39783', outline: 6 });
 const bakeQuiverBow = (bow) => bakeFan(bow, bakeText('➤', EXTRA_ARROW), -Math.PI / 4, [-1.05, -0.5, 0.5, 1.05]);
 
+const TABLE = Object.freeze([
+  ['side', 14, 62, 16, 62], ['side', 150, 62, 16, 62], ['side', 34, 62, 12, 44], ['side', 134, 62, 12, 44],
+  ['top', 0, 0, 180, 52], ['side', 0, 50, 180, 18],
+]);
+
 const RECIPES = Object.freeze({
   ...scenery('pine', '🌲', PINE),
   ...scenery('oak', '🌳', LEAF),
@@ -55,7 +60,8 @@ const RECIPES = Object.freeze({
   ...scenery('sign', '🪧', TIMBER),
   ...toned('bed', '🛏️'),
   ...toned('books', '📚'),
-  ...scenery('table', '📦', TIMBER),
+  table: () => bakeBlocks(TABLE, { top: '#8d6c4b', side: '#6d5138' }),
+  [dayName('table')]: () => bakeBlocks(TABLE, { top: '#d2ab7c', side: '#ab845a' }),
   ...toned('chair', '🪑'),
   ...toned('crate', '📦'),
   ...toned('barrel', '🛢️'),
@@ -82,7 +88,7 @@ const RECIPES = Object.freeze({
   ...toned('grandmother', '👵'),
   ...toned('cow', '🐄'),
   heart: vivid('❤️'),
-  bubble: () => bakeText('█', { family: FONT.SYMBOLS, colour: '#f6ecd6' }),
+  bubble: () => bakeText('■', { family: FONT.SYMBOLS, colour: '#f6ecd6' }),
   to: () => bakeText('→', { family: FONT.SANS, colour: '#5c4633' }),
   wait: () => bakeEngraved('⏳', { line: '#5c4633', fill: '#f6ecd6', outline: 0 }),
   ...toned('wand', '🪄'),
@@ -91,6 +97,15 @@ const RECIPES = Object.freeze({
   ...toned('robe', '👘'),
   ...toned('vest', '🥋'),
   ...toned('helmet', '🪖'),
+  ...toned('crown', '👑'),
+  ...toned('strawHat', '👒'),
+  ...toned('shirt', '👕'),
+  ...toned('hikingBoot', '🥾'),
+  ...toned('foot', '🦶'),
+  ...toned('shield', '🛡️'),
+  ...toned('ring', '💍'),
+  ...toned('beads', '📿'),
+  ...toned('bomb', '💣'),
   ...toned('bearded', '🧔'),
   ...toned('woman', '👩'),
   ...toned('youth', '🧑'),
@@ -104,11 +119,11 @@ const RECIPES = Object.freeze({
   blightCoat: engraved('🧥', BLIGHTED),
   blightBoot: engraved('👢', BLIGHTED),
   blightSword: engraved('🗡️', { ...BLIGHTED, onlyBody: true }),
-  block: () => bakeText('█', { family: FONT.SYMBOLS }),
+  block: () => bakeText('■', { family: FONT.SYMBOLS }),
   arrow: () => bakeText('➳', { family: FONT.SYMBOLS, colour: '#e8d9b4', outline: 6 }),
   nest: engraved('🕳️', { line: BLIGHTED.fill, fill: BLIGHTED.line }),
   flag: vivid('🚩'),
-  ring: () => bakeText('○', { family: FONT.SYMBOLS }),
+  circle: () => bakeText('○', { family: FONT.SYMBOLS }),
   slash: () => bakeText(')', { colour: '#f4ead2', outline: 5 }),
   scratch: () => bakeText('///', { colour: '#f4ead2', outline: 5 }),
   spark: () => bakeText('✦', { family: FONT.SYMBOLS }),
@@ -133,6 +148,27 @@ export function texture(name) {
     textures.set(name, textureOf(recipe()));
   }
   return textures.get(name);
+}
+
+const RIM = Object.freeze({ unit: 100, radius: 9, colour: '#ffd873', margin: 0.3 });
+
+export function rimTexture(parts) {
+  const key = `rim:${JSON.stringify(parts)}`;
+  const { unit, radius, colour, margin } = RIM;
+  const height = Math.max(...parts.map((part) => part.height - part.y)) + margin * 2;
+  const width = height * 2;
+  if (!textures.has(key)) {
+    const shape = createCanvas(width * unit, height * unit);
+    const ctx = context(shape);
+    for (const { name, x, y, height: tall, mirrored } of parts) {
+      const { resource } = texture(name).source;
+      const wide = (resource.width / resource.height) * tall;
+      ctx.setTransform(mirrored ? -unit : unit, 0, 0, unit, (width / 2 + x) * unit, (height - margin + y) * unit);
+      ctx.drawImage(resource, -wide / 2, -tall, wide, tall);
+    }
+    textures.set(key, textureOf(bakeRim(shape, radius, colour)));
+  }
+  return { texture: textures.get(key), unit, anchorY: ((height - margin) * unit + radius) / (height * unit + radius * 2) };
 }
 
 export function textureOf(canvas) {

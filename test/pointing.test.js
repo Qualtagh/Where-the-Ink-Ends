@@ -10,6 +10,12 @@ test('pointing at the crown of a tree finds the tree', () => {
   assert.equal(propAt(world, 17, 8.2), null);
 });
 
+test('a click slightly beside a small thing still finds it', () => {
+  const world = createWorld(openMap({ props: [{ kind: 'herb', x: 15, y: 10 }] }));
+  assert.equal(usableAt(world, 15.8, 9.8)?.kind, 'herb');
+  assert.equal(usableAt(world, 17, 9.8), null);
+});
+
 test('of two overlapping things the one in front is found', () => {
   const world = createWorld(openMap({ props: [{ kind: 'pine', x: 15, y: 11 }, { kind: 'oak', x: 15, y: 10 }] }));
   assert.equal(propAt(world, 15, 9.5).kind, 'pine');

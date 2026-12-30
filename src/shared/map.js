@@ -16,19 +16,19 @@ const RUIN = Object.freeze([
 ]);
 const TURRETS = Object.freeze([{ x: 34, y: 26.5 }, { x: 34, y: 34.5 }]);
 const NESTS = Object.freeze([
-  { x: 91, y: 22, health: 120, brood: 40, pace: 0.35, reward: { crossbow: 1, potion: 1 } },
-  { x: 97, y: 43, health: 280, brood: 90, pace: 0.2, reward: { trident: 1, potion: 3 } },
-  { x: 113, y: 29, health: 2600, brood: 500, pace: 0.035, reward: { potion: 5 } },
+  { x: 91, y: 22, health: 120, brood: 40, pace: 0.35, reward: { crossbow: 1, shield: 1, potion: 1, bomb: 3 } },
+  { x: 97, y: 43, health: 280, brood: 90, pace: 0.2, reward: { trident: 1, ring: 1, potion: 3, bomb: 5 } },
+  { x: 113, y: 29, health: 2600, brood: 500, pace: 0.035, reward: { crown: 1, potion: 5 } },
 ]);
 const FURNITURE = Object.freeze([
   ['bed', 15.5, 22.4], ['books', 17.4, 21.4, { words: ['pine', 'cat', 'woman', 'to', 'a', 'to', 'wait'] }], ['table', 20.4, 23.2], ['candle', 20.4, 22.55],
   ['chair', 21.8, 23.8], ['barrel', 22.2, 21.5], ['crate', 15, 25.2], ['vase', 19.1, 21.4],
-  ['crate', 24.8, 26.4], ['barrel', 25.7, 26.7], ['stump', 25.6, 31.8], ['stump', 29.3, 32.3],
+  ['crate', 24.8, 26.4, { holds: { hikingBoot: 1 } }], ['barrel', 25.7, 26.7], ['stump', 25.6, 31.8], ['stump', 29.3, 32.3],
   ['tent', 22.6, 33.5], ['sign', 32.2, 28.3, { words: ['to', 'nest', 'blightRat'] }], ['lantern', 19.6, 27.6], ['lantern', 36.2, 29],
   ['lantern', 36.2, 32.6], ['rock', 45.5, 22], ['rock', 46.8, 37], ['lantern', 61, 29], ['crate', 60.6, 22.2],
   ['vase', 61.9, 21.6], ['grave', 77.4, 27, { words: ['bearded', 'to', 'k'] }], ['grave', 78.8, 28.2, { words: ['woman', 'to', 'e'] }],
-  ['grave', 80.1, 26.6, { words: ['dog', 'to', 'r'] }], ['chest', 16.9, 24.6, { holds: { axe: 1, potion: 1 } }],
-  ['chest', 60.6, 23.6, { holds: { pickaxe: 1, potion: 2 } }], ['sign', 74.5, 28.6, { words: ['nest', 'nest', 'to', 'nest', 'blightSkull', 'blightSkull'] }], ['rock', 88, 34],
+  ['grave', 80.1, 26.6, { words: ['dog', 'to', 'r'] }], ['chest', 16.9, 24.6, { holds: { axe: 1, potion: 1, bomb: 2 } }],
+  ['chest', 60.6, 23.6, { holds: { pickaxe: 1, beads: 1, potion: 2 } }], ['sign', 74.5, 28.6, { words: ['nest', 'nest', 'to', 'nest', 'blightSkull', 'blightSkull'] }], ['rock', 88, 34],
 ]);
 const CLEARINGS = Object.freeze([
   { x: 18, y: 23, radius: 8.5 }, { x: 27, y: 31, radius: 8.5 }, { x: 36, y: 30.5, radius: 7 }, { x: 60.5, y: 23, radius: 5 },

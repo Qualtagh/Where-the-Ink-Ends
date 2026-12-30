@@ -24,14 +24,14 @@ export const PROP_KINDS = Object.freeze({
   tent: { height: 2.3, material: MATERIAL.CLOTH, health: 12, reach: 0.95, yields: { cloth: 2 }, use: USE.REST },
   bed: { height: 1.35, material: MATERIAL.CLOTH, health: 10, reach: 0.8, yields: { cloth: 1, wood: 1 }, use: USE.SLEEP },
   books: { height: 0.75, material: MATERIAL.PAPER, health: 2, hit: 0.35, use: USE.READ },
-  table: { height: 1.1, material: MATERIAL.WOOD, health: 6, reach: 0.4, yields: { wood: 1 } },
+  table: { height: 0.95, material: MATERIAL.WOOD, health: 6, reach: 0.4, yields: { wood: 1 } },
   chair: { height: 1.05, material: MATERIAL.WOOD, health: 4, hit: 0.35, yields: { wood: 1 } },
   crate: { height: 0.95, material: MATERIAL.WOOD, health: 5, reach: 0.35, yields: { wood: 1, herb: 1 } },
   barrel: { height: 1.05, material: MATERIAL.OIL, health: 6, reach: 0.35 },
   vase: { height: 0.8, material: MATERIAL.PORCELAIN, health: 1, hit: 0.35, yields: { potion: 1 } },
   chest: { height: 0.85, material: MATERIAL.WOOD, health: 10, reach: 0.35, use: USE.OPEN },
   lantern: { height: 0.8, material: MATERIAL.PAPER, health: 1, hit: 0.3, use: USE.LIGHT },
-  candle: { height: 0.55, material: MATERIAL.IRON, health: 1, use: USE.LIGHT },
+  candle: { height: 0.75, material: MATERIAL.IRON, health: 1, use: USE.LIGHT },
   door: { height: 1.35, material: MATERIAL.WOOD, health: 10, yields: { wood: 1 }, use: USE.DOOR },
   turret: { height: 1.8, material: MATERIAL.IRON, health: 1, reach: 0.4 },
 });
@@ -41,7 +41,7 @@ const SPREAD_REACH = 2.1;
 const SCORCH_REACH = 0.9;
 const SCORCH_PAUSE = 0.5;
 const SCORCH_DAMAGE = 1;
-const BLAST = Object.freeze({ reach: 3.2, damage: 14, breaks: 9 });
+const BLAST = Object.freeze({ reach: 3.2, damage: 18, breaks: 14 });
 
 export function setUpProps(world, placed) {
   world.props = new Map();
@@ -108,7 +108,7 @@ export function burn(world, dt, scorch) {
     prop.scorchesIn -= dt;
     if (prop.scorchesIn <= 0) {
       prop.scorchesIn += SCORCH_PAUSE;
-      scorch(prop.x, prop.y, SCORCH_REACH, SCORCH_DAMAGE);
+      scorch(prop.x, prop.y, SCORCH_REACH, SCORCH_DAMAGE, HARM.FIRE);
     }
     const spreading = prop.spreadsIn > 0;
     prop.spreadsIn -= dt;
@@ -169,11 +169,11 @@ function breakProp(world, prop, harm) {
   if (remains) addProp(world, { kind: remains, x: prop.x, y: prop.y });
 }
 
-function blast(world, { x, y }, scorch) {
+export function blast(world, { x, y }, scorch) {
   world.events.push({ type: EVENT.BURST, x, y, size: 1.7 });
-  scorch(x, y, BLAST.reach, BLAST.damage);
+  scorch(x, y, BLAST.reach, BLAST.damage, HARM.CRUSH);
   const near = [];
   forEachNear(world.propCrowd, x, y, BLAST.reach, (prop) => near.push(prop));
-  for (const prop of near) if (prop.health > 0) harmProp(world, prop, HARM.MINE, BLAST.breaks);
+  for (const prop of near) if (prop.health > 0) harmProp(world, prop, HARM.CRUSH, BLAST.breaks);
   igniteAround(world, x, y, BLAST.reach, 3);
 }
