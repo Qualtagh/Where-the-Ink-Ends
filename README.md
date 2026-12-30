@@ -35,12 +35,13 @@ Open the printed URL in Chrome.
 | WASD or arrows | walk |
 | Left mouse button | use the thing under the cursor (the cursor becomes a hand), otherwise attack; attack only while enemies are near or Shift is held |
 | E | use the nearest thing |
+| Alt, held | outline everything that can be used |
+| 1–0 | use what is in that quick slot: eat, drink, throw a bomb at the cursor, or put on gear |
 | Mouse wheel | change weapon |
-| H | eat or drink; a potion also revives the fallen |
-| I or Tab | bag |
-| Right mouse button, click | send the chosen companions to a place, at an enemy, or to use or destroy a thing; on the hero, call them back |
-| Right mouse button, hold | choose a companion from a wheel |
-| 1–4, Q | choose one companion, or all |
+| I | inventory; drag things onto the body or into a quick slot |
+| Click a portrait, or Tab | play as that character, or the next one |
+| Right mouse button, click | send everyone else to a place, at an enemy, or to use or destroy a thing; on oneself, call them back |
+| Right mouse button, hold | send one companion there: release over its portrait |
 | F | call everyone back |
 | Space | slow motion on or off |
 | Sun or moon in the corner | day or night |

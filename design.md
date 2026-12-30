@@ -40,6 +40,11 @@ The world is a written manuscript, so things are what they are written as. A bli
 - One bag without a limit, shared by the party. Things on the ground are picked up by walking near them.
 - Companions act by temperament when they have no order. The guard and the scribe follow, she at a distance from foes; the dog circles and protects; the cat goes its own way and hunts small prey. Each has its own daring, retreats when badly hurt, and leaves a fight when the hero leaves.
 - Foes act by kind: rats are brave only in a pack, spiders come from the side, rhinos charge, hollow ones hardly ever give up. They lose interest instead of stopping at a line, and none of them bears the light of the campfire.
+- The player can be any member of the party, animals included. The others then act by temperament. When the played one falls, control passes to the nearest one standing.
+- An order to go somewhere ends on arrival. The companion waits there, joins the hero who passes by, and comes after a hero who walks far away.
+- People wear gear on the head, body and feet, a weapon and a shield, and a charm; animals wear only a charm. Gear softens blows, strengthens attacks or quickens steps.
+- Every kind of foe has weaknesses: rats to claws, spiders to fire and blades, scorpions to axes and pickaxes, rhinos to the trident, hollow ones to the dog and to axes. Melee does more harm than shooting, because it takes more risk.
+- A nest wakes when it is hit, from any distance.
 - Everything is made of a material, which decides what cuts, burns, breaks or explodes it.
 - Winning a fight brings something that changes the next one.
 - People speak in small pictures, not sentences.

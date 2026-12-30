@@ -33,6 +33,9 @@ Everything the player can see should be usable or destructible in a way that fit
 | Cow | gives milk every 45 seconds | feed, lead, ride |
 | Wood, stone, cloth | collected | crafting and building |
 
+| Bomb | thrown at the cursor; breaks stone and brick; spares the party | set as a trap |
+| Gear | worn, seen on the figure | more of it, made by crafting; bows should need both hands |
+
 ## Known gaps
 
 - Blighted creatures ignore walls and things in their way: they walk around and never break them.
