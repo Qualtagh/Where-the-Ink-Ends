@@ -13,6 +13,9 @@ const COVERING_ALPHA = 0.4;
 const COVERED_BODY = 1.2;
 const FADE_RATE = 8;
 const SHAKE_SECONDS = 0.25;
+const TREMBLE_SECONDS = 0.8;
+const TREMBLE_WIDTH = 0.09;
+const DUST = 0.6;
 const COVERS = new Set(['pine', 'oak', 'deadTree', 'tent']);
 const TOPPLES = new Set(['pine', 'oak', 'deadTree', 'sign']);
 const DRAWN_ELSEWHERE = new Set(['turret']);
@@ -36,6 +39,7 @@ export function buildScenery(stage, { props, chambers, map: { grid } }, effects)
   const covers = new Set();
   const views = new Map();
   const shaking = new Map();
+  const trembling = new Map();
   const tiles = new Map();
   const roofs = new Map();
   const fading = new Map();
@@ -107,6 +111,11 @@ export function buildScenery(stage, { props, chambers, map: { grid } }, effects)
     change(prop) {
       if (views.has(prop)) dress(stage, prop, views.get(prop), flames);
     },
+    tremble(tile) {
+      if (!views.has(tile)) return;
+      trembling.set(tile, TREMBLE_SECONDS);
+      effects.dissolve(tile.x, tile.y + 0.5, DUST);
+    },
     shake(prop) {
       if (views.get(prop)?.sprite) shaking.set(prop, SHAKE_SECONDS);
     },
@@ -155,6 +164,13 @@ export function buildScenery(stage, { props, chambers, map: { grid } }, effects)
         if (!flame) continue;
         flame.scale.y = flame.baseScale * (1 + flicker * 1.6);
         flame.skew.x = Math.sin(time * 5 + seed) * 0.09;
+      }
+      for (const [tile, left] of trembling) {
+        const sprites = views.get(tile)?.sprites ?? [];
+        const sway = left > dt ? Math.sin(left * 55) * TREMBLE_WIDTH * (left / TREMBLE_SECONDS) : 0;
+        for (const sprite of sprites) sprite.pivot.x = sway / sprite.scale.x;
+        if (left > dt) trembling.set(tile, left - dt);
+        else trembling.delete(tile);
       }
       for (const [prop, left] of shaking) {
         const { sprite } = views.get(prop);
