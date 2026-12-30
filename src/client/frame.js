@@ -70,10 +70,6 @@ export function dressPage() {
         { glyphs: ['⁕'], count: 60, inset: 29, size: 5 },
       ],
     }),
-    ring: tools.wreath({
-      width: 236, height: 236, tone: TONE.GOLD,
-      rings: [{ glyphs: ['❧', '⁕'], count: 44, inset: 14, size: 15, turn: Math.PI / 2 }],
-    }),
   };
   for (const [name, canvas] of Object.entries(images)) document.documentElement.style.setProperty(`--${name}`, `url(${canvas.toDataURL()})`);
 }

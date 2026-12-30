@@ -127,7 +127,6 @@ const RECIPES = Object.freeze({
   block: () => bakeText('■', { family: FONT.SYMBOLS }),
   arrow: () => bakeText('➳', { family: FONT.SYMBOLS, colour: '#e8d9b4', outline: 6 }),
   nest: engraved('🕳️', { line: BLIGHTED.fill, fill: BLIGHTED.line }),
-  flag: vivid('🚩'),
   eye: vivid('👁️'),
   bell: vivid('🔔'),
   gazeMark: () => bakeText('•'),

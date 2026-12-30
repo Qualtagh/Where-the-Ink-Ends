@@ -35,15 +35,16 @@ The world is a written manuscript, so things are what they are written as. A bli
 - A fallen party member can be revived by another. When everyone falls, the party wakes at its last resting place, keeps its belongings, and time has passed at the frontier.
 - The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. People use weapons. Animals fight as animals do: they bite and scratch.
 - Space turns slow motion on and off. It also ends by itself after a few seconds. It never stops time completely.
-- Shooting and giving orders are separate inputs. One click never does both.
-- Point and click, as in Diablo: the left button or a finger walks to a place, uses a chest, a herb or a person, and fights a foe until it falls. A foe is always chosen over a thing beside it, so a fight is never interrupted by a door.
-- Holding Shift, or the swords button on a touch screen, keeps the hero in place and attacks where the player points. That is also how things are broken.
+- With a mouse, the left button does what fits the thing under it: it uses a chest, a herb or a person, and attacks otherwise. Near enemies it always attacks, so a fight is never interrupted by a door. WASD walks.
+- With a finger, a touch walks to a place, uses a thing, or fights a foe until it falls. A thing the weapon can break is broken.
+- The hero can attack foes within reach by oneself. This is on at first with a finger and off with a mouse. It spares sentries and nests that suspect nothing.
+- The right mouse button is kept free for a second action, such as a strong blow or a raised shield.
 - Every action the game needs can be done with fingers alone. Buttons that only fingers need are shown only on touch screens.
 - One bag without a limit, shared by the party. Things on the ground are picked up by walking near them.
 - Companions act by temperament when they have no order. The guard and the scribe follow, she at a distance from foes; the dog circles and protects; the cat goes its own way and hunts small prey. Each has its own daring, retreats when badly hurt, and leaves a fight when the hero leaves.
 - Foes act by kind: rats are brave only in a pack, spiders come from the side, rhinos charge, hollow ones hardly ever give up. Rhinos and hollow ones break through a wall or a door when the way around is long or there is none; the others need an opening. They lose interest instead of stopping at a line, and none of them bears the light of the campfire.
 - The player can be any member of the party, animals included. The others then act by temperament. When the played one falls, control passes to the nearest one standing.
-- An order to go somewhere ends on arrival. The companion waits there, joins the hero who passes by, and comes after a hero who walks far away.
+- Companions take no orders to go or strike: the player switches to the one who should do it. The horn has the others wait where they stand, or calls them back. While they wait, the one the player leaves waits too, so the party can be placed one by one. A waiting companion joins the hero who comes back to it, and comes after a hero who walks far away.
 - People wear gear on the head, body and feet, a weapon and a shield, and a charm; animals wear only a charm. Gear softens blows, strengthens attacks or quickens steps.
 - A foe has a weakness or a resistance only where it makes plain sense: a cat is deadly to rats, and arrows mostly slip between a skeleton's bones. Melee does more harm than shooting, because it takes more risk.
 - Companions come to help whoever is under attack nearby, even from a post, and then return to it.
@@ -51,7 +52,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 - A nest wakes when it is hit, from any distance.
 - A sentry sees ahead of it and hears footsteps close by, and walls and rocks block its sight. Its gaze is drawn on the ground, and an eye above it opens as it grows suspicious. Then it calls the others nearby. An explosion alarms them too.
 - Sneaking is slower, silent and lets one hide in ferns. The whole party sneaks together, close behind the hero. An alarm ends it.
-- A blow against a sentry that suspects nothing does five times the harm. Companions leave such a sentry alone until told to strike.
+- A blow against a sentry that suspects nothing does five times the harm. Companions leave such a sentry alone.
 - Sentries that lose the party go back to their posts, so a failed attempt can be repeated.
 - A chamber of a cave is covered by rock until someone from the party steps into it. Its things and dwellers appear only then.
 - A secret door is told apart from the cliff by slightly different marks. It opens when the right candles burn. The picture of the right candles hangs in the outpost, so one place helps with the other. A pickaxe is a slower way in.

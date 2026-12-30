@@ -159,7 +159,6 @@ button {
 
 .face canvas,
 .icon canvas,
-.choice canvas,
 .ghost canvas {
   display: block;
   width: 100%;
@@ -322,7 +321,7 @@ button {
 .actions {
   flex-wrap: wrap;
   gap: 1px 8px;
-  width: 206px;
+  width: 250px;
 }
 
 .actions::before,
@@ -517,94 +516,8 @@ button {
   paint-order: stroke fill;
 }
 
-.touchButtons,
 .fullScreen {
   display: none;
-}
-
-.touchButtons {
-  position: absolute;
-  bottom: calc(100% + 12px);
-  left: 0;
-  gap: 10px;
-}
-
-.heldButton {
-  box-sizing: border-box;
-  width: 64px;
-  height: 64px;
-  background: var(--leather), radial-gradient(#6b4a33, #1a0d08);
-  border: 8px solid transparent;
-  border-image: var(--portrait-frame) 28 / 14px round;
-  border-radius: 6px;
-  box-shadow: 0 2px 8px #000a;
-  color: var(--gold);
-  font-size: 32px;
-  line-height: 1;
-}
-
-.heldButton.held {
-  background: var(--leather), radial-gradient(#a87c48, #3a2112);
-  border-image: var(--playing-frame) 36 / 18px round;
-  color: var(--bright-gold);
-}
-
-.wheel {
-  position: fixed;
-  z-index: 3;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-}
-
-.ring {
-  position: absolute;
-  width: 236px;
-  height: 236px;
-  background: var(--ring) center / 100%;
-  translate: -50% -50%;
-}
-
-.choice {
-  position: absolute;
-  box-sizing: border-box;
-  display: grid;
-  place-items: center;
-  width: 70px;
-  height: 70px;
-  background: var(--leather), radial-gradient(#6b4a33, #1a0d08);
-  border: 8px solid transparent;
-  border-image: var(--portrait-frame) 28 / 14px round;
-  border-radius: 6px;
-  box-shadow: 0 2px 8px #000a;
-  color: var(--gold);
-  font-size: 34px;
-  line-height: 1;
-  translate: -50% -50%;
-}
-
-.choice.highlighted {
-  z-index: 1;
-  background: var(--leather), radial-gradient(#a87c48, #3a2112);
-  border-image: var(--playing-frame) 36 / 18px round;
-  color: var(--bright-gold);
-  scale: 1.15;
-}
-
-.name {
-  display: none;
-  position: absolute;
-  top: calc(100% + 2px);
-  padding: 0 7px;
-  background: #1a0d08;
-  border: 1px solid var(--gold);
-  border-radius: 3px;
-  color: var(--parchment);
-  font: 13px/18px "Noto Sans";
-}
-
-.highlighted .name {
-  display: block;
 }
 
 .tooltip {
@@ -675,7 +588,7 @@ button {
   width: 36px;
   z-index: 4;
   color: #fff6dc;
-  font: 700 28px/36px "Noto Sans Symbols 2", "Noto Emoji";
+  font: 28px/36px "Noto Sans Symbols 2";
   text-align: center;
   -webkit-text-stroke: 6px #1a0f08;
   paint-order: stroke fill;
@@ -706,10 +619,6 @@ button {
 }
 
 @media (pointer: coarse) {
-  .touchButtons {
-    display: flex;
-  }
-
   .fullScreen {
     display: block;
   }
@@ -798,6 +707,7 @@ button {
     height: 19px;
     font-size: 11px;
     line-height: 17px;
+    pointer-events: none;
   }
 
   .inventory {
@@ -841,15 +751,11 @@ button {
     gap: 3px;
   }
 
-  .heldButton {
-    width: 56px;
-    height: 56px;
-  }
 }
 
 @media (max-width: 620px) and (orientation: portrait) {
   body {
-    --slot: min(44px, (100vw - 80px) / 7);
+    --slot: min(44px, (100vw - 84px) / 8);
     --stored: min(44px, (100vw - 62px) / 8, (100dvh - 420px) / 6);
     --card: min(44px, (100vw - 140px) / 5);
   }
@@ -860,7 +766,7 @@ button {
   }
 
   .actions {
-    width: calc(var(--slot) * 2 + 3px + var(--edge) * 2);
+    width: calc(var(--slot) * 3 + 6px + var(--edge) * 2);
   }
 
   .inventory {
@@ -895,7 +801,7 @@ button {
 
 @media (max-height: 500px) and (orientation: landscape) {
   body {
-    --slot: min(44px, (100vw - 250px) / 14);
+    --slot: min(44px, (100vw - 100px) / 15);
     --stored: min(44px, (100dvh - 122px) / 6);
     --card: min(44px, (100dvh - 82px) / 5 - 14px);
   }
@@ -910,12 +816,6 @@ button {
 
   .actions {
     flex-wrap: nowrap;
-  }
-
-  .touchButtons {
-    right: calc(100% + 8px);
-    bottom: 0;
-    left: auto;
   }
 
   .wearer {

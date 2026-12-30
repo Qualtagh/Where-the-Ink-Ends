@@ -4,7 +4,7 @@ An open-world 2D game in the browser, drawn entirely with emoji and characters. 
 
 The player leads a small party in real time and chooses how to play: sneak, fight hordes, explore caves, or settle down and build. The full direction is in [design.md](design.md), and loose ideas are in [mechanic-ideas.md](mechanic-ideas.md). What can be done with each thing, and what is still missing, is in [todo.md](todo.md).
 
-The code today is the new core: a camp, a party with a will of its own that takes orders, things that can be used or destroyed, one shared bag, a ruined fort whose sentries can be slipped past or felled one by one, a cave with a secret door, and three nests in the blighted land to the east, each leaving a reward that helps against the next. The milestones in the design list what comes next.
+The code today is the new core: a camp, a party with a will of its own, things that can be used or destroyed, one shared bag, a ruined fort whose sentries can be slipped past or felled one by one, a cave with a secret door, and three nests in the blighted land to the east, each leaving a reward that helps against the next. The milestones in the design list what comes next.
 
 ## Platform
 
@@ -32,31 +32,32 @@ Open the printed URL in Chrome or Firefox.
 
 | Input | Action |
 | --- | --- |
-| Left mouse button | walk to the place, use the thing or fight the foe under the cursor; hold on the ground to keep walking |
-| Shift, held | stand still and attack where the button is pressed |
 | WASD or arrows | walk |
+| Left mouse button | use the thing under the cursor (the cursor becomes a hand), otherwise attack; attack only while enemies are near or Shift is held |
 | E | use the nearest thing |
 | Alt, held | outline everything that can be used |
-| 1–0 | use what is in that quick slot: eat, drink, throw a bomb at the cursor, or put on gear; clicking a bomb takes it in hand for the next click |
+| 1–0 | use what is in that quick slot: eat, drink, throw a bomb at the cursor, or put on gear |
 | Mouse wheel | change weapon |
 | I | inventory; drag things onto the body or into a quick slot |
 | Click a portrait | play as that character, and show their gear in the inventory |
 | Tab, Shift+Tab | play as the next or the previous character |
-| Right mouse button, click | send everyone else to a place, at an enemy, or to use or destroy a thing; on oneself, call them back |
-| Right mouse button, hold | send one companion there: release over its portrait |
-| F | call everyone back |
+| F | have the others wait where they stand, or call them back |
+| R | attack foes within reach by oneself, on or off |
 | C | sneak or walk |
 | Space | slow motion on or off |
 | Sun or moon in the corner | day or night |
 
-With a finger, a touch does what the left button does. A phone or tablet also shows these:
+On a touch screen:
 
 | Touch | Action |
 | --- | --- |
-| Crossed swords, held | stand still and attack where the other finger touches, like Shift |
-| Flag, held | touches give orders like the right mouse button: a tap sends everyone else, a hold picks one companion |
-| Bomb in a quick slot | takes it in hand; the next touch on the field throws it |
+| The ground | walk there; hold to keep walking |
+| A foe | fight it until it falls |
+| A thing | use it, or break it if the weapon in hand can |
+| A bomb in a quick slot | take it in hand; the next touch on the field throws it |
 | Frame in the corner | full screen |
+
+Attacking by oneself starts on with a touch screen and off with a mouse, and the browser remembers a change.
 
 The server listens on port 4173. Set `PORT` or pass `--port` to use another port.
 

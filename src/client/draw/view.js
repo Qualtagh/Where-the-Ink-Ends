@@ -17,7 +17,7 @@ const BOW_POINTS = -Math.PI / 4;
 export function createView(stage, world) {
   const effects = createEffects(stage);
   const scenery = buildScenery(stage, world, effects);
-  const members = world.party.map((member) => ({ member, figure: createFigure(stage, member), flag: createFlag(stage) }));
+  const members = world.party.map((member) => ({ member, figure: createFigure(stage, member) }));
   const heroMark = createHeroMark(stage);
   const goalMark = createGoalMark(stage);
   const folk = world.folk.map((person) => createFigure(stage, person));
@@ -66,10 +66,8 @@ export function createView(stage, world) {
       heroMark(world.hero);
       goalMark(world.hero, time);
       for (const figure of foes.values()) figure.update(time);
-      for (const { member, figure, flag } of members) {
+      for (const { figure } of members) {
         figure.update(time, world.sneaking);
-        flag.visible = member !== world.hero && member.order.type === ORDER.GO;
-        if (flag.visible) flag.position.set(member.order.x, member.order.y);
       }
       for (const turret of turrets) turret();
       for (const nest of nests) nest(time);
@@ -143,12 +141,6 @@ function createGoalMark(stage) {
     circle.setSize(width, width * 0.5);
     circle.position.set(x, y);
   };
-}
-
-function createFlag(stage) {
-  const flag = glyphSprite('flag', 0.6, { anchorX: 0.2 });
-  stage.effects.addChild(flag);
-  return flag;
 }
 
 function createTurret(stage, turret) {

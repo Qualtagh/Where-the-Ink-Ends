@@ -66,7 +66,8 @@ test('a fire goes on burning after reopening', () => {
   const layout = { props: [{ kind: 'pine', x: 20, y: 10 }] };
   const world = createWorld(openMap(layout));
   const [pine] = world.props.values();
-  run(world, 6, [{ type: COMMAND.STRIKE, slots: [2], targetId: pine.id }]);
+  ignite(world, pine);
+  run(world, 1);
   assert.equal(pine.burning, true);
   const reopened = reopen(world, layout);
   run(reopened, 10);
@@ -80,32 +81,32 @@ test('companions keep out of a fire that was burning before reopening', () => {
   const reopened = reopen(world, layout);
   const [, guard] = aloneWith(reopened, 'hero', 'guard');
   Object.assign(guard, { x: 9, y: 10 });
-  run(reopened, 2, [{ type: COMMAND.GO, slots: [1], x: 16, y: 10 }]);
+  guard.order = { type: ORDER.STAY, x: 16, y: 10 };
+  run(reopened, 2);
   assert.equal(guard.health, guard.maxHealth);
   run(reopened, 6);
   assert.ok(reopened.map.grid.hot.every((count) => count === 0));
 });
 
-test('a companion sent at a foe still goes for it after reopening', () => {
+test('the hero goes on fighting the chosen foe after reopening', () => {
   const layout = { nests: [{ ...NEST, x: 38, brood: 0 }] };
   const world = createWorld(openMap(layout));
-  aloneWith(world, 'hero', 'guard');
+  aloneWith(world, 'hero');
   const foe = addFoe(world, 'rat', 25, 10, { speed: 0, nest: world.nests[0] });
-  run(world, 0.5, [{ type: COMMAND.STRIKE, slots: [1], targetId: foe.id }]);
+  run(world, 0.2, [{ type: COMMAND.FIGHT, targetId: foe.id }]);
   const reopened = reopen(world, layout);
-  assert.equal(reopened.party[1].order.target, reopened.foes[0]);
+  assert.equal(reopened.hero.order.target, reopened.foes[0]);
   run(reopened, 6);
   assert.equal(reopened.foes.length, 0);
 });
 
-test('an order whose target is gone turns into following', () => {
+test('an order whose target is gone is dropped', () => {
   const layout = { props: [{ kind: 'herb', x: 16, y: 10 }] };
   const world = createWorld(openMap(layout));
   const [herb] = world.props.values();
-  run(world, FRAME, [{ type: COMMAND.FETCH, slots: [1], targetId: herb.id }]);
+  run(world, FRAME, [{ type: COMMAND.USE, targetId: herb.id }]);
   world.props.delete(herb.id);
-  const reopened = reopen(world, layout);
-  assert.equal(reopened.party[1].order.type, ORDER.FOLLOW);
+  assert.equal(reopen(world, layout).hero.order.type, ORDER.FOLLOW);
 });
 
 test('a closed nest stays closed', () => {

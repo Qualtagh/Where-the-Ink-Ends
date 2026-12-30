@@ -1,4 +1,4 @@
-import { attack, foeNear, isHostile, isStanding, sees } from './combat.js';
+import { attack, foeNear, isHostile, isStanding, LARGEST_FOE, sees } from './combat.js';
 import { ORDER } from './commands.js';
 import { forEachNear } from './crowd.js';
 import { pathToCool } from './flow.js';
@@ -54,6 +54,11 @@ export function commandHero(world, steering, dt) {
     hero.order = { type: ORDER.FOLLOW };
     return;
   }
+  moveHero(world, hero, steering, dt);
+  if (steering.autoAttack && !steering.attack && hero.order.type !== ORDER.STRIKE) attackNearest(world, hero);
+}
+
+function moveHero(world, hero, steering, dt) {
   const steered = steering.moveX !== 0 || steering.moveY !== 0;
   if (!steered && !steering.attack && pursueOwnGoal(world, hero, dt)) return;
   hero.order = { type: ORDER.FOLLOW };
@@ -62,14 +67,22 @@ export function commandHero(world, steering, dt) {
     const goal = { x: steering.aimX, y: steering.aimY };
     face(hero, goal);
     if (hero.cooldown <= 0) attack(world, hero, goal);
-  } else if (steered) faceAhead(hero);
+  } else if (steering.aiming) face(hero, { x: steering.aimX, y: steering.aimY });
+  else if (steered) faceAhead(hero);
+}
+
+function attackNearest(world, hero) {
+  const foe = foeNear(world, hero.x, hero.y, hero.reach + LARGEST_FOE, (other) => isHostile(other) && isWithinReach(world, hero, other));
+  if (!foe) return;
+  face(hero, foe);
+  if (hero.cooldown <= 0) attack(world, hero, foe, foe);
 }
 
 function pursueOwnGoal(world, hero, dt) {
   const { type, target } = hero.order;
   if (type === ORDER.FETCH) return runErrand(world, hero, target, dt);
   if (type === ORDER.STRIKE) {
-    if (!isStanding(target) || target.gone) return false;
+    if (!isStanding(target) || target.gone || !canHarm(hero, target)) return false;
     face(hero, target);
     if (closeIn(world, hero, target, dt)) return true;
     stand(world, hero, dt);
@@ -85,7 +98,7 @@ function pursueOwnGoal(world, hero, dt) {
 export function commandCompanion(world, ally, slot, dt) {
   ally.gait = usualGait(world);
   if (fleeHeat(world, ally, dt)) return;
-  if (obeyOrder(world, ally, dt)) return;
+  if (hasPost(ally) && isReleased(world.hero, ally)) ally.order = { type: ORDER.FOLLOW };
   const patient = fallenFriend(world, ally);
   if (patient) {
     goTo(world, ally, patient, REVIVE_REACH * 0.7, dt);
@@ -104,7 +117,6 @@ export function commandCompanion(world, ally, slot, dt) {
   const spot = restingSpot(world, ally, slot);
   if (hasPost(ally)) {
     goTo(world, ally, spot, ARRIVED, dt);
-    if (ally.order.type === ORDER.GO) reachPost(ally, dt);
     return;
   }
   if (world.sneaking) {
@@ -165,7 +177,7 @@ function wakeAtCamp(world) {
 }
 
 function hasPost({ order }) {
-  return order.type === ORDER.GO || order.type === ORDER.STAY;
+  return order.type === ORDER.STAY;
 }
 
 function isJourneyOver(member, dt) {
@@ -175,9 +187,8 @@ function isJourneyOver(member, dt) {
   return Math.hypot(order.x - member.x, order.y - member.y) <= ARRIVED || order.stalled >= STALLED_SECONDS;
 }
 
-function reachPost(ally, dt) {
-  if (!isJourneyOver(ally, dt)) return;
-  ally.order = { type: ORDER.STAY, x: ally.x, y: ally.y, heroWasAway: false, heroWasNear: false };
+export function postAt({ x, y }) {
+  return { type: ORDER.STAY, x, y, heroWasAway: false, heroWasNear: false };
 }
 
 function isReleased(hero, { order }) {
@@ -186,18 +197,6 @@ function isReleased(hero, { order }) {
   order.heroWasAway ||= away > REJOIN_REACH;
   order.heroWasNear ||= away <= LEASH;
   return (order.heroWasNear && away > LEASH) || (order.heroWasAway && away <= REJOIN_REACH);
-}
-
-function obeyOrder(world, ally, dt) {
-  if (ally.order.type === ORDER.STAY && isReleased(world.hero, ally)) ally.order = { type: ORDER.FOLLOW };
-  const { type, target } = ally.order;
-  if (type === ORDER.STRIKE && isStanding(target) && canHarm(ally, target)) {
-    fight(world, ally, target, dt);
-    return true;
-  }
-  if (type === ORDER.FETCH && runErrand(world, ally, target, dt)) return true;
-  if (type === ORDER.STRIKE || type === ORDER.FETCH) ally.order = { type: ORDER.FOLLOW };
-  return false;
 }
 
 function runErrand(world, actor, thing, dt) {
@@ -256,11 +255,14 @@ function countFoes(world, ally) {
   return count;
 }
 
-function closeIn(world, actor, foe, dt) {
+function isWithinReach(world, actor, foe) {
   const distance = Math.hypot(foe.x - actor.x, foe.y - actor.y);
-  const inSight = sees(world, actor, foe);
-  if (inSight && distance <= actor.reach + (foe.solid ? girthOf(foe) : foe.size)) return false;
-  if (!inSight || !coolLine(world.map.grid, actor.x, actor.y, foe.x, foe.y)) travel(world, actor, foe, dt);
+  return distance <= actor.reach + (foe.solid ? girthOf(foe) : foe.size) && sees(world, actor, foe);
+}
+
+function closeIn(world, actor, foe, dt) {
+  if (isWithinReach(world, actor, foe)) return false;
+  if (!sees(world, actor, foe) || !coolLine(world.map.grid, actor.x, actor.y, foe.x, foe.y)) travel(world, actor, foe, dt);
   else walkAroundCorners(world, actor, foe.x - actor.x, foe.y - actor.y, dt);
   return true;
 }

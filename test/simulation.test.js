@@ -30,35 +30,21 @@ test('companions keep up with the hero', () => {
   assert.ok(world.party.every((member) => distance(member, world.hero) < 8));
 });
 
-test('an ordered companion goes around a wall and stays there', () => {
+test('a companion goes around a wall to its post', () => {
   const world = createWorld(openMap({ walls: [[15, 0, 16, 16]] }));
   const [, guard] = aloneWith(world, 'hero', 'guard');
-  run(world, 9, [{ type: COMMAND.GO, slots: [1], x: 22, y: 5 }]);
+  guard.order = { type: ORDER.STAY, x: 22, y: 5 };
+  run(world, 9);
   assert.ok(distance(guard, { x: 22, y: 5 }) < 1);
-});
-
-test('only the named companions take an order', () => {
-  const world = createWorld(openMap());
-  run(world, FRAME, [{ type: COMMAND.GO, slots: [2], x: 20, y: 10 }]);
-  assert.deepEqual(world.party.map(({ order }) => order.type), [ORDER.FOLLOW, ORDER.FOLLOW, ORDER.GO, ORDER.FOLLOW, ORDER.FOLLOW]);
 });
 
 test('a called companion returns to the hero', () => {
   const world = createWorld(openMap());
   const [, guard] = aloneWith(world, 'hero', 'guard');
-  run(world, 4, [{ type: COMMAND.GO, slots: [1], x: 22, y: 10 }]);
+  Object.assign(guard, { x: 22, y: 10 });
+  run(world, 1, [{ type: COMMAND.WAIT, slots: [1] }]);
+  assert.ok(distance(guard, { x: 22, y: 10 }) < 1);
   run(world, 5, [{ type: COMMAND.FOLLOW, slots: [1] }]);
-  assert.ok(distance(guard, world.hero) < 4);
-});
-
-test('a companion sent at a distant foe kills it and then returns', () => {
-  const world = createWorld(openMap());
-  const [, guard] = aloneWith(world, 'hero', 'guard');
-  const foe = addFoe(world, 'rat', 25, 10, { speed: 0 });
-  run(world, 6, [{ type: COMMAND.STRIKE, slots: [1], targetId: foe.id }]);
-  assert.equal(foe.health, 0);
-  run(world, 5);
-  assert.equal(guard.order.type, ORDER.FOLLOW);
   assert.ok(distance(guard, world.hero) < 4);
 });
 
@@ -103,7 +89,7 @@ test('a fully beaten party wakes at the camp and its nests go quiet', () => {
   assert.equal(world.nests[0].awake, false);
 });
 
-test('companions leave a sleeping nest alone until told to strike it', () => {
+test('companions leave a sleeping nest alone', () => {
   const world = createWorld(openMap({ width: 60, nests: [{ x: 18, y: 10, health: 60, brood: 1, pace: 1 }] }));
   aloneWith(world, 'hero', 'guard');
   const [nest] = world.nests;
@@ -111,8 +97,6 @@ test('companions leave a sleeping nest alone until told to strike it', () => {
   Object.assign(world.party[1], { x: 7.5, y: 10 });
   run(world, 2);
   assert.equal(nest.health, nest.maxHealth);
-  run(world, 6, [{ type: COMMAND.STRIKE, slots: [1], targetId: nest.id }]);
-  assert.ok(nest.health < nest.maxHealth);
 });
 
 test('a nest wakes when the party comes near and hatches no more than its brood', () => {
@@ -167,7 +151,8 @@ test('the party can walk from the camp to every nest', () => {
     const [, guard] = world.party;
     Object.assign(guard, { x: world.hero.x, y: world.hero.y, health: 1e6, maxHealth: 1e6, damage: 0 });
     guard.speed = 20;
-    run(world, 12, [{ type: COMMAND.GO, slots: [1], x: nest.x, y: nest.y }]);
+    guard.order = { type: ORDER.STAY, x: nest.x, y: nest.y, heroWasAway: false, heroWasNear: false };
+    run(world, 12);
     assert.ok(distance(guard, nest) < 4, `stopped at ${guard.x.toFixed(1)}, ${guard.y.toFixed(1)}`);
   }
 });
