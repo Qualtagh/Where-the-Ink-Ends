@@ -14,6 +14,10 @@ const USABLE_MARGIN = 0.45;
 const FOOT_REACH = 0.8;
 const DANGER_REACH = 9;
 
+function peopleOf({ folk, strangers }) {
+  return [...folk, ...strangers].filter(isUsable);
+}
+
 export function foeAt(world, x, y) {
   return closest([...world.foes, ...world.nests].filter(isStanding), x, y + BODY_LIFT, (foe) => foe.size + FOE_REACH);
 }
@@ -27,13 +31,13 @@ export function usableAt(world, x, y) {
     best = thing;
     bestDistance = distance;
   };
-  for (const person of world.folk) consider(person, PERSON_HEIGHT);
+  for (const person of peopleOf(world)) consider(person, PERSON_HEIGHT);
   forEachNear(world.propCrowd, x, y, TALLEST, (prop) => { if (isUsable(prop)) consider(prop, heightOf(prop)); });
   return best;
 }
 
 export function usablesNear(world, x, y, reach) {
-  const found = world.folk.filter((person) => Math.hypot(person.x - x, person.y - y) < reach);
+  const found = peopleOf(world).filter((person) => Math.hypot(person.x - x, person.y - y) < reach);
   forEachNear(world.propCrowd, x, y, reach, (prop) => { if (isUsable(prop)) found.push(prop); });
   return found;
 }
@@ -41,7 +45,7 @@ export function usablesNear(world, x, y, reach) {
 export function usableNearHero(world) {
   const { x, y } = world.hero;
   const prop = nearestOf(world.propCrowd, x, y, NEAR_HERO, isUsable);
-  const person = closest(world.folk, x, y, () => NEAR_HERO);
+  const person = closest(peopleOf(world), x, y, () => NEAR_HERO);
   if (!prop || !person) return prop ?? person;
   return Math.hypot(prop.x - x, prop.y - y) < Math.hypot(person.x - x, person.y - y) ? prop : person;
 }

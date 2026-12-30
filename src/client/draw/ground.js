@@ -38,6 +38,10 @@ const TEXT = Object.freeze({
     marks: 'aeionrstlcu.,', weight: 0.8,
     night: { ink: [150, 144, 130], tone: [19, 18, 18] }, day: { ink: [168, 160, 148], tone: [236, 231, 221] },
   },
+  [TERRAIN.BLANK]: {
+    marks: ' ', weight: 0,
+    night: { ink: [0, 0, 0], tone: [12, 12, 14] }, day: { ink: [0, 0, 0], tone: [247, 243, 235] },
+  },
 });
 const SHADE_CONTRAST = Object.freeze({ night: 1, day: 0.22 });
 
@@ -73,6 +77,10 @@ export function paintChunk(cells, unit, time) {
   return canvas;
 }
 
+export function toneOf(terrain, time) {
+  return `#${TEXT[terrain][time].tone.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+}
+
 function readCell(column, row, left, top) {
   const x = (column + 0.5) * CELL_WIDTH;
   const y = (row + 0.5) * CELL_HEIGHT;
@@ -84,7 +92,7 @@ function readCell(column, row, left, top) {
     chance: hash(column, row),
     driftX: (hash(column + 0.5, row) - 0.5) * 0.32,
     driftY: (hash(column, row + 0.5) - 0.5) * 0.4,
-    shade: 0.72 + noise(x * 0.45, y * 0.45) * 0.4 + hash(row, column) * 0.22,
+    shade: terrain === TERRAIN.BLANK ? 1 : 0.72 + noise(x * 0.45, y * 0.45) * 0.4 + hash(row, column) * 0.22,
     faded: terrain === TERRAIN.BLIGHT ? blightAt(x, y) : 0,
   };
 }

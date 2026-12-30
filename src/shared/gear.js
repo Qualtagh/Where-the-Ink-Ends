@@ -1,4 +1,4 @@
-import { isGear, ITEMS, PLACE, put, take, WEAPONS } from './items.js';
+import { isGear, isWeapon, ITEMS, PLACE, put, take, WEAPONS } from './items.js';
 
 export function arm(member, weapon) {
   const { reach, pause, damage } = WEAPONS[weapon];
@@ -33,7 +33,7 @@ export function equip(world, member, item) {
   if (!isGear(item) || !canWear(member, item) || !take(world.bag, item)) return;
   const { place } = ITEMS[item];
   const replaced = place === PLACE.HAND ? member.weapon : member.gear[place];
-  if (replaced) put(world.bag, replaced);
+  if (ITEMS[replaced]) put(world.bag, replaced);
   const { weapon, gear } = outfitWith(member, item);
   arm(member, weapon);
   wearGear(member, gear);
@@ -49,4 +49,9 @@ export function unequip(world, member, place) {
 function qualitiesOf(gear) {
   const total = (quality) => Object.values(gear).reduce((sum, item) => sum + (ITEMS[item][quality] ?? 0), 0);
   return { armour: total('armour'), might: total('might'), haste: total('haste'), mends: total('mends') };
+}
+
+export function handToUnarmed(world, item) {
+  const unarmed = world.party.find((member) => canWear(member, item) && !isWeapon(member.weapon));
+  if (unarmed) equip(world, unarmed, item);
 }

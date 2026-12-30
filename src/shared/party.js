@@ -163,7 +163,7 @@ export function rest(world, member, dt) {
   member.health = Math.min(member.maxHealth, member.health + member.maxHealth * REST_RATE * dt);
 }
 
-export function campSpot(world, slot) {
+function campSpot(world, slot) {
   const { camp } = world.map;
   return { x: camp.x + (slot - 2) * 1.3, y: camp.y + (slot % 2) * 0.9 };
 }

@@ -6,7 +6,7 @@ import { isInside } from '../src/shared/plan.js';
 import { CAVE } from '../src/shared/cave.js';
 import { OUTPOST } from '../src/shared/outpost.js';
 import { createWorld, SLOW_SECONDS, step } from '../src/shared/simulation.js';
-import { addFoe, aloneWith, distance, FRAME, openMap, run, steer } from './field.js';
+import { addFoe, aloneWith, distance, FRAME, openMap, run, steer, wholeParty } from './field.js';
 
 test('the hero does not walk through a wall', () => {
   const world = createWorld(openMap({ walls: [[8, 0, 9, 20]] }));
@@ -143,8 +143,13 @@ test('slow motion ends by itself', () => {
   assert.equal(world.slowLeft, 0);
 });
 
+function worldAtCamp() {
+  const map = createMap();
+  return createWorld({ ...map, party: wholeParty(map.camp) });
+}
+
 test('the party can walk from the camp to every nest', () => {
-  const world = createWorld(createMap());
+  const world = worldAtCamp();
   for (const nest of world.nests) Object.assign(nest, { closed: true, health: 0 });
   step(world, FRAME);
   for (const nest of world.nests) {
@@ -158,7 +163,7 @@ test('the party can walk from the camp to every nest', () => {
 });
 
 function heroOnRealMap() {
-  const world = createWorld(createMap());
+  const world = worldAtCamp();
   const [hero] = aloneWith(world, 'hero');
   Object.assign(hero, { speed: 20, health: 1e6, maxHealth: 1e6 });
   const useThing = (thing, seconds) => run(world, seconds, [{ type: COMMAND.USE, targetId: thing.id }]);
@@ -189,4 +194,13 @@ test('lighting the candles as the outpost shows them opens the way to the secret
   run(world, 0.1, [steer({})]);
   useThing(secretChest, 3);
   assert.equal(world.bag.amulet, 1);
+});
+
+test('the prisoner of the outpost can be freed from the camp', () => {
+  const { world, useThing, thingsIn } = heroOnRealMap();
+  world.strangers = createWorld(createMap()).strangers.filter(({ kind }) => kind === 'guard');
+  const doors = thingsIn(OUTPOST, 'door').sort((a, b) => a.y - b.y);
+  for (const door of doors) useThing(door, 5);
+  run(world, 2, [{ type: COMMAND.WALK, x: 64.5, y: 42.5 }]);
+  assert.ok(world.party.some(({ kind }) => kind === 'guard'));
 });

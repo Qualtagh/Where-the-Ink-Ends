@@ -1,5 +1,6 @@
 import { EVENT, ORDER } from '../../shared/commands.js';
 import { isGear, ITEMS } from '../../shared/items.js';
+import { createBlank } from './blank.js';
 import { createEffects } from './effects.js';
 import { centre, createBar, createFigure, heightOf } from './figures.js';
 import { createHighlights } from './highlights.js';
@@ -17,7 +18,8 @@ const BOW_POINTS = -Math.PI / 4;
 export function createView(stage, world) {
   const effects = createEffects(stage);
   const scenery = buildScenery(stage, world, effects);
-  const members = world.party.map((member) => ({ member, figure: createFigure(stage, member) }));
+  const blank = createBlank(stage, world, effects);
+  const members = new Map();
   const heroMark = createHeroMark(stage);
   const goalMark = createGoalMark(stage);
   const folk = world.folk.map((person) => createFigure(stage, person));
@@ -45,6 +47,9 @@ export function createView(stage, world) {
     [EVENT.PROP_BROKE]: ({ prop, harm }) => scenery.remove(prop, harm),
     [EVENT.PROP_CHANGED]: ({ prop }) => scenery.change(prop),
     [EVENT.PROP_ADDED]: ({ prop }) => scenery.add(prop),
+    [EVENT.PROP_ERASED]: ({ prop }) => scenery.erase(prop),
+    [EVENT.ERASED]: ({ cells }) => blank.spread(cells),
+    [EVENT.JOINED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),
     [EVENT.PICKED]: ({ item, x, y }) => effects.rise(item, x, y),
     [EVENT.HEALED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),
     [EVENT.SPOKE]: ({ source, line }) => effects.speak(source, line),
@@ -67,13 +72,13 @@ export function createView(stage, world) {
       heroMark(world.hero);
       goalMark(world.hero, time);
       for (const figure of foes.values()) figure.update(time);
-      for (const { figure } of members) {
-        figure.update(time, world.sneaking);
-      }
+      sync(members, [...world.party, ...world.strangers.filter(({ unseen }) => !unseen)], (member) => createFigure(stage, member));
+      for (const [member, figure] of members) figure.update(time, world.sneaking && world.party.includes(member));
       for (const turret of turrets) turret();
       for (const nest of nests) nest(time);
       scenery.animate(time, dt);
       scenery.uncover(world.party, dt);
+      blank.update(dt);
       effects.update(dt, world.shots);
     },
   };

@@ -13,6 +13,7 @@ export const USE = Object.freeze({
 export const PROP_KINDS = Object.freeze({
   pine: { height: 3.5, material: MATERIAL.TREE, health: 12, reach: 0.3, yields: { wood: 2 }, remains: 'stump' },
   oak: { height: 3.1, material: MATERIAL.TREE, health: 15, reach: 0.3, yields: { wood: 3 }, remains: 'stump' },
+  cart: { height: 1.5, material: MATERIAL.WOOD, health: 10, reach: 0.7, yields: { wood: 3 }, use: USE.OPEN },
   deadTree: { height: 2.7, material: MATERIAL.DEAD_TREE, health: 8, reach: 0.3, yields: { wood: 1 }, remains: 'stump' },
   fern: { height: 0.8, material: MATERIAL.PLANT, health: 1, hides: true },
   herb: { height: 0.55, material: MATERIAL.PLANT, health: 1, yields: { herb: 1 }, use: USE.GATHER },
@@ -65,6 +66,17 @@ export function addProps(world, placed) {
 export function clearProps(world, isUnwanted) {
   for (const prop of [...world.props.values()].filter(isUnwanted)) {
     forget(world, prop);
+  }
+  indexProps(world);
+}
+
+export function eraseProps(world, isErased) {
+  const erased = [...world.props.values()].filter(isErased);
+  if (erased.length === 0) return;
+  for (const prop of erased) {
+    prop.health = 0;
+    forget(world, prop);
+    world.events.push({ type: EVENT.PROP_ERASED, prop });
   }
   indexProps(world);
 }

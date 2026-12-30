@@ -20,6 +20,7 @@ It offers several ways to play, and the player picks one by going somewhere or s
 
 The world is a written manuscript, so things are what they are written as. A blight is erasing it from the farthest edges inward.
 
+- The hero wakes alone on a road that is being erased from behind. The blank stays a few steps away and harms nobody, but it closes the way back. This is the only linear part: the road ends at a crossing, and from there everything is open.
 - The heartland is safe enough for a peaceful life. Danger grows with distance, so where the player goes sets the difficulty.
 - The war at the frontier goes on without the player, as in Space Rangers. Regions change hands, and either side can win.
 - News from the front reaches the player inside the world, through travellers, notices and refugees.
@@ -33,7 +34,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 
 - One lasting, saved world. No separate runs.
 - A fallen party member can be revived by another. When everyone falls, the party wakes at its last resting place, keeps its belongings, and time has passed at the frontier.
-- The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. People use weapons. Animals fight as animals do: they bite and scratch.
+- The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. Each is won in its own way: the dog by company or food, the cat by milk, the prisoner of the outpost by opening the door, the scribe by opening the secret door. None is needed to go on, and they can be found in any order. People use weapons. Animals fight as animals do: they bite and scratch.
 - Space turns slow motion on and off. It also ends by itself after a few seconds. It never stops time completely.
 - With a mouse, the left button does what fits the thing under it: it uses a chest, a herb or a person, and attacks otherwise. Near enemies it always attacks, so a fight is never interrupted by a door. WASD walks.
 - With a finger, a touch walks to a place, uses a thing, or fights a foe until it falls. A thing the weapon can break is broken.
@@ -53,6 +54,9 @@ The world is a written manuscript, so things are what they are written as. A bli
 - A sentry sees ahead of it and hears footsteps close by, and walls and rocks block its sight. Its gaze is drawn on the ground, and an eye above it opens as it grows suspicious. Then it calls the others nearby. An explosion alarms them too.
 - Sneaking is slower, silent and lets one hide in ferns. The whole party sneaks together, close behind the hero. An alarm ends it.
 - A blow against a sentry that suspects nothing does five times the harm. One that has begun to notice is no longer surprised, and a sentry that sees another fall raises the alarm. Companions leave a sentry that suspects nothing alone.
+- Vermin call only the few beside them, not a whole garrison.
+- The first foes and the first nest can be beaten by the hero alone.
+- Whoever has empty hands takes up the first weapon found.
 - Fighting a garrison in the open is allowed but has a price. An alarmed hollow sentry raises a shield, which stops most of a blow, and hits harder. A party in its first gear will likely lose; one with rewards from the nests can win and pays in wounds.
 - Sentries that lose the party go back to their posts, so a failed attempt can be repeated.
 - A chamber of a cave is covered by rock until someone from the party steps into it. Its things and dwellers appear only then.

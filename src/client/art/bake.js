@@ -46,6 +46,15 @@ export function bakeBlocks(blocks, colours, { outline = 5, rim = INK } = {}) {
   return withOutline(trim(canvas), outline, rim);
 }
 
+export function bakeOnWheels(body, wheel, places) {
+  const size = body.height * 0.85;
+  const result = createCanvas(body.width, body.height + size * 0.5);
+  const ctx = context(result);
+  ctx.drawImage(body, 0, 0);
+  for (const place of places) ctx.drawImage(wheel, body.width * place - size * 0.25, result.height - size, size, size);
+  return trim(result);
+}
+
 export function bakeRim(shape, radius, colour) {
   const rim = withOutline(shape, radius, colour);
   const ctx = context(rim);

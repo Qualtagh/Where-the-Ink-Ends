@@ -16,9 +16,10 @@ export function createStage(app) {
   const pixelsPerUnit = Math.min(56, Math.ceil(unitFor(app.screen)) * app.renderer.resolution);
   const ground = createGroundLayer(pixelsPerUnit);
   const world = new Container();
+  const blank = new Container();
   const shadows = new Container();
   const objects = new Container({ sortableChildren: true });
-  world.addChild(ground.night, ground.day, shadows, objects);
+  world.addChild(ground.night, ground.day, blank, shadows, objects);
   const lights = new Container();
   const lightMap = RenderTexture.create({ width: 16, height: 16, dynamic: true });
   const lightOverlay = new Sprite({ texture: lightMap, blendMode: 'multiply' });
@@ -39,7 +40,7 @@ export function createStage(app) {
     for (const { listener } of daylightListeners) listener(1 - darkness);
   };
   const stage = {
-    objects, shadows, effects, lights, unit: 1, x: 0, y: 0,
+    objects, blank, shadows, effects, lights, unit: 1, x: 0, y: 0,
     onDaylight(owner, listener) {
       daylightListeners.push({ owner, listener });
       if (darkness >= 0) listener(1 - darkness);
@@ -57,7 +58,7 @@ export function createStage(app) {
         layer.position.set(width / 2 - this.x * this.unit, height / 2 - this.y * this.unit);
       }
       ground.show(this.x - halfWidth, this.y - halfHeight, this.x + halfWidth, this.y + halfHeight);
-      for (const layer of [objects, shadows, lights]) {
+      for (const layer of [objects, blank, shadows, lights]) {
         for (const item of layer.children) {
           item.visible = Math.abs(item.x - this.x) < halfWidth + UNSEEN_MARGIN && Math.abs(item.y - this.y) < halfHeight + UNSEEN_MARGIN;
         }

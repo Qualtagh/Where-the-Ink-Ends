@@ -1,21 +1,23 @@
 import { advanceShots, foeNear, isHostile, isStanding, loose, scorch, sees } from './combat.js';
 import { COMMAND, ORDER } from './commands.js';
+import { advanceFront, FRONT } from './erasure.js';
 import { explore } from './chambers.js';
 import { createCrowd, fillCrowd, spreadApart } from './crowd.js';
 import { gatherDrops } from './drops.js';
 import { createFlow, spreadFlow } from './flow.js';
-import { arm, equip, unequip, wearGear } from './gear.js';
+import { equip, unequip } from './gear.js';
 import { pushOutOfSolids } from './grid.js';
 import { calmFoes, CHASE_REACH, commandFoe, createNests, dropHerb, stirNest } from './horde.js';
 import { QUICK_SLOTS } from './items.js';
-import { BODY_RADIUS, PARTY } from './kinds.js';
+import { BODY_RADIUS } from './kinds.js';
 import { createMap, openSpotNear } from './map.js';
-import { campSpot, commandCompanion, commandHero, postAt, rest, tendFallen } from './party.js';
+import { commandCompanion, commandHero, postAt, rest, tendFallen } from './party.js';
 import { settle } from './places.js';
 import { burn, setUpProps } from './props.js';
+import { createMember, leaveStranger, meetStrangers } from './strangers.js';
 import { apply, assign } from './supplies.js';
 import { isUsable } from './uses.js';
-import { hide, witnessFall } from './watch.js';
+import { hide, postSentry, witnessFall } from './watch.js';
 
 export const SLOW_PACE = 0.2;
 export const SLOW_SECONDS = 6;
@@ -33,17 +35,13 @@ export function createWorld(map = createMap()) {
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, autoAttack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
-    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0,
+    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start,
   };
   setUpProps(world, map.props);
-  world.party = PARTY.map((kind, slot) => ({
-    ...kind, ...campSpot(world, slot), id: 1e6 + slot, maxHealth: kind.health, order: { type: ORDER.FOLLOW },
-    vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: Infinity, revival: 0,
-  }));
-  for (const member of world.party) {
-    arm(member, member.weapon);
-    wearGear(member, member.gear);
-  }
+  world.party = map.party.map(createMember);
+  world.strangers = [];
+  for (const stranger of map.strangers) leaveStranger(world, stranger);
+  for (const stray of map.strays) postSentry(world, stray);
   for (const place of map.places) settle(world, place);
   [world.hero] = world.party;
   return world;
@@ -113,7 +111,7 @@ function obey(world, command) {
 }
 
 export function thingById(world, id) {
-  return world.props.get(id) ?? [...world.foes, ...world.nests, ...world.folk].find((thing) => thing.id === id) ?? null;
+  return world.props.get(id) ?? [...world.foes, ...world.nests, ...world.folk, ...world.strangers].find((thing) => thing.id === id) ?? null;
 }
 
 function play(world, member) {
@@ -167,6 +165,8 @@ function advance(world, dt) {
   advanceShots(world, dt);
   burn(world, dt, (...harmed) => scorch(world, ...harmed));
   gatherDrops(world, standing, dt);
+  meetStrangers(world, dt);
+  if (map.isErased) advanceFront(world, dt);
   for (const member of party) rest(world, member, dt);
   for (const foe of world.foes.filter((each) => !isStanding(each))) {
     dropHerb(world, foe);

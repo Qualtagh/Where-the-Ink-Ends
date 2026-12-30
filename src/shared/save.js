@@ -1,5 +1,6 @@
 import { ORDER } from './commands.js';
 import { restoreChambers } from './chambers.js';
+import { blankBehind, FRONT } from './erasure.js';
 import { arm, wearGear } from './gear.js';
 import { FOES, PARTY } from './kinds.js';
 import { createMap } from './map.js';
@@ -10,10 +11,10 @@ import { createWorld, thingById } from './simulation.js';
 const VERSION = 1;
 
 const WORLD_FACTS = Object.freeze([
-  'time', 'night', 'slowLeft', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'nextSentryId', 'sneaking', 'places', 'bag', 'quick', 'drops', 'shots',
+  'time', 'night', 'slowLeft', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'nextSentryId', 'sneaking', 'front', 'places', 'bag', 'quick', 'drops', 'shots',
 ]);
 const BODY_FACTS = Object.freeze(['id', 'kind', 'x', 'y', 'vx', 'vy', 'aim', 'health', 'cooldown', 'swing', 'hurt']);
-const MEMBER_FACTS = Object.freeze([...BODY_FACTS, 'weapon', 'gear', 'sinceHurt', 'revival']);
+const MEMBER_FACTS = Object.freeze([...BODY_FACTS, 'weapon', 'gear', 'sinceHurt', 'revival', 'trust', 'unseen']);
 const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'courageAge', 'brave', 'awake', 'notice', 'provoked', 'patience', 'post', 'gear', 'armour', 'damage']);
 const NEST_FACTS = Object.freeze(['id', 'health', 'left', 'untilNext', 'awake', 'provoked', 'vigil', 'hurt', 'closed']);
 const FOLK_FACTS = Object.freeze(['id', 'told', 'fullAt']);
@@ -25,9 +26,8 @@ export function writeSave(world) {
     ...pick(world, WORLD_FACTS),
     offered: [...world.offered],
     props: [...world.props.values()].map(({ maxHealth, ...prop }) => prop),
-    party: world.party.map((member) => ({
-      ...pick(member, MEMBER_FACTS), order: writeOrder(member.order),
-    })),
+    party: world.party.map(writeMember),
+    strangers: world.strangers.map(writeMember),
     heroId: world.hero.id,
     foes: world.foes.map((foe) => ({ ...pick(foe, FOE_FACTS), nestId: foe.nest?.id })),
     foundChambers: world.chambers.filter(({ found }) => found).map(({ name }) => name),
@@ -42,6 +42,9 @@ export function readSave(text, map = createMap()) {
   if (saved.version !== VERSION) throw new Error(`Unknown save version: ${saved.version}`);
   const world = createWorld({ ...map, props: [], places: [] });
   Object.assign(world, pick(saved, WORLD_FACTS), { offered: new Set(saved.offered) });
+  // Worlds from before the road was written begin with it already erased.
+  world.front = saved.front ?? FRONT.end;
+  if (map.isErased) blankBehind(map.grid, world.front);
   restoreProps(world, saved.props);
   restoreById(world.nests, saved.nests);
   restoreById(world.folk, saved.folk);
@@ -49,6 +52,7 @@ export function readSave(text, map = createMap()) {
   world.foes = saved.foes.map(({ nestId, ...foe }) => ({
     ...FOES[foe.kind], ...foe, maxHealth: FOES[foe.kind].health, nest: world.nests.find(({ id }) => id === nestId),
   }));
+  world.strangers = (saved.strangers ?? []).map((member) => readMember(world, member));
   world.party = saved.party.map((member) => readMember(world, member));
   world.hero = world.party.find(({ id }) => id === saved.heroId);
   for (const place of map.places) {
@@ -56,6 +60,10 @@ export function readSave(text, map = createMap()) {
     else settleLater(world, place);
   }
   return world;
+}
+
+function writeMember(member) {
+  return { ...pick(member, MEMBER_FACTS), order: writeOrder(member.order) };
 }
 
 function readMember(world, { order, ...facts }) {

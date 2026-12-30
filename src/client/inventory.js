@@ -134,5 +134,6 @@ function drawFigure(canvas, parts) {
 }
 
 function itemAt({ weapon, gear }, place) {
-  return (place === PLACE.HAND ? weapon : gear[place]) ?? null;
+  if (place === PLACE.HAND) return ITEMS[weapon] ? weapon : null;
+  return gear[place] ?? null;
 }
