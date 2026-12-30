@@ -1,0 +1,26 @@
+import { addChambers } from './chambers.js';
+import { ORDER } from './commands.js';
+import { hasTileWithin, isInside } from './plan.js';
+import { addProps, clearProps } from './props.js';
+import { postSentry } from './watch.js';
+
+const ROOM_AROUND = 1.5;
+
+export function settle(world, place) {
+  world.places.push(place.name);
+  addProps(world, place.props);
+  addChambers(world, place);
+  for (const sentry of place.sentries) postSentry(world, sentry);
+}
+
+// A world saved before the place was added to the map has other things standing on its ground.
+export function settleLater(world, place) {
+  const { plan } = place;
+  const { camp } = world.map;
+  clearProps(world, (prop) => hasTileWithin(plan, prop, ROOM_AROUND));
+  const inTheWay = ({ x, y }) => isInside(plan, x, y);
+  for (const body of [...world.party, ...world.drops]) if (inTheWay(body)) Object.assign(body, { x: camp.x, y: camp.y });
+  for (const member of world.party) if (member.order.x !== undefined && inTheWay(member.order)) member.order = { type: ORDER.FOLLOW };
+  for (const foe of world.foes) if (inTheWay(foe) && foe.nest) Object.assign(foe, { x: foe.nest.x, y: foe.nest.y });
+  settle(world, place);
+}

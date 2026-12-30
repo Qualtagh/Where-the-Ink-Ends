@@ -19,6 +19,7 @@ const BOMB_REACH = 10;
 const BOMB_PAUSE = 0.6;
 const BITE_ARC = 1.2;
 const WEAK_SPOT_FACTOR = 1.5;
+const SURPRISE_FACTOR = 5;
 const SWING_SECONDS = 0.18;
 const HURT_SECONDS = 0.1;
 const ELBOW_ROOM = 0.4;
@@ -31,6 +32,10 @@ export function isStanding(actor) {
 
 export function isHostile(foe) {
   return foe.awake !== false;
+}
+
+export function isOffGuard(foe) {
+  return foe.post !== undefined && !foe.awake;
 }
 
 export function sees(world, from, target) {
@@ -86,12 +91,13 @@ export function loose(world, source, angle, damage, pierces = 0) {
 
 export function hurt(world, target, damage, harm) {
   if (!isStanding(target)) return;
-  const factor = target.takes?.[harm] ?? 1;
+  const offGuard = isOffGuard(target);
+  const factor = (target.takes?.[harm] ?? 1) * (offGuard ? SURPRISE_FACTOR : 1);
   target.health = Math.max(0, target.health - damage * factor * (1 - (target.armour ?? 0)));
   target.hurt = HURT_SECONDS;
   if (factor >= WEAK_SPOT_FACTOR) world.events.push({ type: EVENT.WEAK_SPOT, x: target.x, y: target.y });
-  if (isNest(target)) target.provoked = true;
-  else if (!isStanding(target)) world.events.push({ type: EVENT.FELL, actor: target });
+  if (isNest(target) || offGuard) target.provoked = true;
+  if (!isNest(target) && !isStanding(target)) world.events.push({ type: EVENT.FELL, actor: target });
 }
 
 export function advanceShots(world, dt) {

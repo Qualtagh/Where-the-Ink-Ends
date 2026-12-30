@@ -11,6 +11,7 @@ import { face, fleeHeat, stand, travel, walkAroundCorners, walkToward } from './
 import { hash } from './noise.js';
 import { girthOf, materialOf, PROP_KINDS } from './props.js';
 import { isUsable, useThing } from './uses.js';
+import { SNEAK_PACE } from './watch.js';
 
 const POST_REACH = 7;
 const REJOIN_REACH = 2.4;
@@ -18,6 +19,7 @@ const LEASH = 18;
 const PROGRESS = 0.6;
 const STALLED_SECONDS = 1.5;
 const FOLLOW_RING = 2.2;
+const SNEAK_RING = 1.3;
 const STROLL = 0.45;
 const CATCH_UP = 1.35;
 const CATCH_UP_FROM = 4.5;
@@ -47,6 +49,7 @@ const WAKE_DELAY = 3;
 
 export function commandHero(world, steering, dt) {
   const { hero } = world;
+  hero.gait = usualGait(world);
   if (!isStanding(hero)) {
     hero.errand = null;
     return;
@@ -63,7 +66,7 @@ export function commandHero(world, steering, dt) {
 }
 
 export function commandCompanion(world, ally, slot, dt) {
-  ally.gait = 1;
+  ally.gait = usualGait(world);
   if (fleeHeat(world, ally, dt)) return;
   if (obeyOrder(world, ally, dt)) return;
   const patient = fallenFriend(world, ally);
@@ -87,10 +90,18 @@ export function commandCompanion(world, ally, slot, dt) {
     if (ally.order.type === ORDER.GO) reachPost(world.hero, ally, dt);
     return;
   }
+  if (world.sneaking) {
+    goTo(world, ally, spot, ARRIVED, dt);
+    return;
+  }
   const calm = Math.hypot(world.hero.vx, world.hero.vy) < 1 && Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) < STROLL_REACH + 1.5;
   if (calm && ally.temper !== TEMPER.FOLLOW) ally.gait = STROLL;
   if (Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) > CATCH_UP_FROM) ally.gait = CATCH_UP;
   goTo(world, ally, spot, ARRIVED, dt);
+}
+
+function usualGait({ sneaking }) {
+  return sneaking ? SNEAK_PACE : 1;
 }
 
 export function canHarm(actor, target) {
@@ -260,13 +271,18 @@ function takeCover(world, ally, threat, dt) {
 function restingSpot(world, ally, slot) {
   if (hasPost(ally)) return ally.order;
   const { hero } = world;
+  if (world.sneaking) return ringSpot(hero, slot, SNEAK_RING);
   if (ally.temper === TEMPER.PATROL) return around(world, world.time * PATROL_TURN, PATROL_RING);
   if (ally.temper === TEMPER.ROAM) {
     const turn = Math.floor(world.time / ROAM_SECONDS);
     return around(world, hash(turn, slot) * Math.PI * 2, 1.5 + hash(slot, turn) * (ROAM_REACH - 1.5));
   }
+  return ringSpot(hero, slot, FOLLOW_RING);
+}
+
+function ringSpot(hero, slot, radius) {
   const angle = slot * 1.7 + 2.2;
-  return { x: hero.x + Math.cos(angle) * FOLLOW_RING, y: hero.y + Math.sin(angle) * FOLLOW_RING * 0.8 };
+  return { x: hero.x + Math.cos(angle) * radius, y: hero.y + Math.sin(angle) * radius * 0.8 };
 }
 
 function around(world, angle, distance) {

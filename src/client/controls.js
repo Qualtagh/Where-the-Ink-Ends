@@ -36,6 +36,7 @@ export function createControls(canvas, stage, world) {
   const callEveryoneBack = () => send({ type: COMMAND.FOLLOW, slots: companions() });
   const press = {
     Space: () => send({ type: COMMAND.TOGGLE_SLOW }),
+    KeyC: () => send({ type: COMMAND.TOGGLE_SNEAK }),
     KeyF: callEveryoneBack,
     Tab({ shiftKey }) {
       const slot = nextStanding(world, heroSlot(), shiftKey ? -1 : 1);

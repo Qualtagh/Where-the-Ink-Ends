@@ -1,0 +1,117 @@
+import { isOffGuard, isStanding, sees } from './combat.js';
+import { EVENT } from './commands.js';
+import { forEachNear } from './crowd.js';
+import { FOES } from './kinds.js';
+import { face, stand, travel } from './motion.js';
+import { PROP_KINDS, propNear } from './props.js';
+
+export const WATCH = Object.freeze({ reach: 8, halfAngle: 0.6 });
+export const SNEAK_PACE = 0.5;
+const HEARING = 3.6;
+const AUDIBLE_SPEED = 1;
+const HIDDEN_REACH = 1.3;
+const COVER_REACH = 0.85;
+const NOTICE_SECONDS = Object.freeze({ near: 0.3, far: 1.5, heard: 0.9 });
+const FORGET_SECONDS = 3;
+const SUSPICIOUS = 0.2;
+const SHOUT_REACH = 14;
+const ALERT_SECONDS = 8;
+const PATROL_PACE = 0.55;
+const LOOK_SECONDS = 2.4;
+const LOOK_SWAY = 0.9;
+const LOOK_RATE = 1.3;
+const AT_POST = 0.5;
+const FIRST_ID = 4e6;
+
+export function postSentry(world, { kind, route, facing = 0, watch = WATCH.reach }) {
+  const [[x, y]] = route;
+  const { health } = FOES[kind];
+  world.foes.push({
+    ...FOES[kind], kind, x, y, id: FIRST_ID + world.nextSentryId, maxHealth: health, patience: ALERT_SECONDS, interest: 0, awake: false, notice: 0,
+    provoked: false, post: { route, facing, watch, leg: 0, looked: 0 }, vx: 0, vy: 0, aim: facing, cooldown: 0, swing: 0, hurt: 0,
+  });
+  world.nextSentryId += 1;
+}
+
+export function hide(world) {
+  for (const member of world.party) {
+    member.hidden = world.sneaking && isStanding(member)
+      && propNear(world, member.x, member.y, COVER_REACH, ({ kind }) => PROP_KINDS[kind].hides === true) !== null;
+  }
+}
+
+export function keepWatch(world, foe, dt) {
+  const suspect = mostSuspicious(world, foe);
+  foe.notice = Math.max(0, foe.notice + (suspect ? dt / suspect.seconds : -dt / FORGET_SECONDS));
+  if (foe.provoked || foe.notice >= 1) {
+    raiseAlarm(world, foe);
+    return;
+  }
+  foe.gait = PATROL_PACE;
+  if (suspect && foe.notice > SUSPICIOUS) {
+    face(foe, suspect.member);
+    stand(world, foe, dt);
+  } else patrol(world, foe, dt);
+}
+
+export function standDown(foe) {
+  Object.assign(foe, { awake: false, notice: 0, provoked: false, interest: 0 });
+}
+
+export function returnToPost(foe) {
+  const [[x, y]] = foe.post.route;
+  standDown(foe);
+  Object.assign(foe, { x, y, health: foe.maxHealth, vx: 0, vy: 0, aim: foe.post.facing });
+  Object.assign(foe.post, { leg: 0, looked: 0 });
+}
+
+function raiseAlarm(world, foe) {
+  forEachNear(world.foeCrowd, foe.x, foe.y, SHOUT_REACH, (other) => { if (isOffGuard(other)) alert(other); });
+  alert(foe);
+  world.sneaking = false;
+  world.events.push({ type: EVENT.ALARM, foe });
+}
+
+function alert(foe) {
+  Object.assign(foe, { awake: true, notice: 1, provoked: false, interest: foe.patience });
+}
+
+function mostSuspicious(world, foe) {
+  let best = null;
+  for (const member of world.party) {
+    const seconds = isStanding(member) ? secondsToNotice(world, foe, member) : Infinity;
+    if (seconds < (best?.seconds ?? Infinity)) best = { member, seconds };
+  }
+  return best;
+}
+
+function secondsToNotice(world, foe, member) {
+  const distance = Math.hypot(member.x - foe.x, member.y - foe.y);
+  const { near, far, heard } = NOTICE_SECONDS;
+  if (isInView(world, foe, member, distance)) return near + (far - near) * (distance / foe.post.watch);
+  const audible = !world.sneaking && Math.hypot(member.vx, member.vy) > AUDIBLE_SPEED;
+  return audible && distance < HEARING ? heard : Infinity;
+}
+
+function isInView(world, foe, member, distance) {
+  const reach = member.hidden ? HIDDEN_REACH : foe.post.watch;
+  if (distance > reach) return false;
+  const turn = Math.atan2(member.y - foe.y, member.x - foe.x) - foe.aim;
+  return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < WATCH.halfAngle && sees(world, foe, member);
+}
+
+function patrol(world, foe, dt) {
+  const { post } = foe;
+  const [x, y] = post.route[post.leg];
+  if (Math.hypot(x - foe.x, y - foe.y) > AT_POST) {
+    travel(world, foe, { x, y }, dt);
+    foe.aim = Math.atan2(foe.vy, foe.vx);
+    post.looked = 0;
+    return;
+  }
+  stand(world, foe, dt);
+  if (post.looked === 0) post.gaze = post.route.length > 1 ? foe.aim : post.facing;
+  post.looked += dt;
+  foe.aim = post.gaze + Math.sin(post.looked * LOOK_RATE) * LOOK_SWAY;
+  if (post.route.length > 1 && post.looked > LOOK_SECONDS) Object.assign(post, { leg: (post.leg + 1) % post.route.length, looked: 0 });
+}

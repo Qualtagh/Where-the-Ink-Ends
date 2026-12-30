@@ -47,6 +47,12 @@ The world is a written manuscript, so things are what they are written as. A bli
 - Companions come to help whoever is under attack nearby, even from a post, and then return to it.
 - Attack, defence and speed are shown on one scale for everyone, so a dog visibly outruns a person: green for one's own, gold for what gear adds, red for what is lost.
 - A nest wakes when it is hit, from any distance.
+- A sentry sees ahead of it and hears footsteps close by, and walls and rocks block its sight. Its gaze is drawn on the ground, and an eye above it opens as it grows suspicious. Then it calls the others nearby. An explosion alarms them too.
+- Sneaking is slower, silent and lets one hide in ferns. The whole party sneaks together, close behind the hero. An alarm ends it.
+- A blow against a sentry that suspects nothing does five times the harm. Companions leave such a sentry alone until told to strike.
+- Sentries that lose the party go back to their posts, so a failed attempt can be repeated.
+- A chamber of a cave is covered by rock until someone from the party steps into it. Its things and dwellers appear only then.
+- A secret door is told apart from the cliff by slightly different marks. It opens when the right candles burn. The picture of the right candles hangs in the outpost, so one place helps with the other. A pickaxe is a slower way in.
 - Everything is made of a material, which decides what cuts, burns, breaks or explodes it.
 - Winning a fight brings something that changes the next one.
 - People speak in small pictures, not sentences.
@@ -85,6 +91,6 @@ Simple and light, never silly. Individual jokes are welcome; the overall look is
 
 1. Done: a look prototype, one scene to judge the style.
 2. Done: the new core with the horde target above, and a static build.
-3. A small playable region: a camp, a stealth outpost, a cave with a secret door, and a blighted place that brings a horde when the player enters it.
+3. Done: a small playable region: a camp, a stealth outpost, a cave with a secret door, and a blighted place that brings a horde when the player enters it.
 4. Skills, crafting, turrets, quests. Done early: saves.
 5. The wider world: the frontier war, news and story.

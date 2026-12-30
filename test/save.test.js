@@ -120,6 +120,62 @@ test('a closed nest stays closed', () => {
   assert.equal(reopened.foes.length, 0);
 });
 
+const ROOM = [{ column: 20, row: 9 }, { column: 20, row: 10 }];
+const GUARDED = Object.freeze({
+  name: 'fort',
+  plan: { left: 18, top: 8, rows: ['#####', '#...#', '#....', '#####'] },
+  props: [{ kind: 'wall', x: 18.5, y: 9.5, column: 18, row: 9 }, { kind: 'chest', x: 20.5, y: 10.5, holds: {} }],
+  sentries: [{ kind: 'hollow', route: [[30, 5], [34, 5]] }],
+  chambers: [{ cells: ROOM, dwellers: [] }],
+});
+
+test('a sentry keeps its round and its suspicion', () => {
+  const layout = { places: [GUARDED] };
+  const world = createWorld(openMap(layout));
+  run(world, 4, [{ type: COMMAND.TOGGLE_SNEAK }]);
+  world.foes[0].notice = 0.5;
+  const reopened = reopen(world, layout);
+  assert.equal(reopened.sneaking, true);
+  assert.equal(reopened.foes.length, 1);
+  for (const each of [world, reopened]) run(each, 3);
+  assert.ok(distance(reopened.foes[0], world.foes[0]) < 0.3);
+  assert.equal(reopened.foes[0].awake, false);
+});
+
+test('a felled sentry stays felled and a found chamber stays open', () => {
+  const layout = { places: [GUARDED] };
+  const world = createWorld(openMap(layout));
+  aloneWith(world, 'hero');
+  Object.assign(world.hero, { x: 20.5, y: 9.5 });
+  world.foes[0].health = 0;
+  run(world, FRAME);
+  const reopened = reopen(world, layout);
+  assert.equal(reopened.foes.length, 0);
+  assert.equal(reopened.chambers[0].found, true);
+  assert.ok([...reopened.props.values()].every(({ unseen }) => !unseen));
+});
+
+test('a chamber not yet found is still hidden after reopening', () => {
+  const layout = { places: [GUARDED] };
+  const reopened = reopen(createWorld(openMap(layout)), layout);
+  assert.equal(reopened.chambers[0].found, false);
+  assert.equal([...reopened.props.values()].find(({ kind }) => kind === 'chest').unseen, true);
+});
+
+test('a place added to the map after the save is built where trees and people stood', () => {
+  const world = createWorld(openMap({ places: [], props: [{ kind: 'pine', x: 20, y: 10 }, { kind: 'pine', x: 30, y: 15 }] }));
+  aloneWith(world, 'hero');
+  Object.assign(world.hero, { x: 18.5, y: 9.5 });
+  const old = JSON.parse(writeSave(world));
+  for (const fact of ['places', 'foundChambers', 'nextSentryId', 'sneaking']) delete old[fact];
+  const reopened = readSave(JSON.stringify(old), openMap({ places: [GUARDED] }));
+  assert.deepEqual([...reopened.props.values()].map(({ kind }) => kind).sort(), ['chest', 'pine', 'wall']);
+  assert.ok(!isSolid(reopened.map.grid, reopened.hero.x, reopened.hero.y));
+  run(reopened, 1);
+  assert.deepEqual(reopened.foes.map(({ kind, id }) => [kind, Number.isInteger(id)]), [['hollow', true]]);
+  assert.deepEqual(reopen(reopened, { places: [GUARDED] }).foes.length, 1);
+});
+
 test('a nest added to the map after the save is there on reopening', () => {
   const world = createWorld(openMap({ nests: [NEST] }));
   const reopened = reopen(world, { nests: [NEST, { ...NEST, x: 35 }] });

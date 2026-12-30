@@ -1,8 +1,11 @@
+import { CAVE, CAVE_PLACE } from './cave.js';
 import { cellCentre, createGrid, isSolid } from './grid.js';
 import { hash, noise } from './noise.js';
+import { OUTPOST, OUTPOST_PLACE } from './outpost.js';
+import { isInside, tileAt } from './plan.js';
 
 export const TERRAIN = Object.freeze({
-  GRASS: 'grass', FOREST: 'forest', DIRT: 'dirt', WATER: 'water', PLANK: 'plank', BLIGHT: 'blight',
+  GRASS: 'grass', FOREST: 'forest', DIRT: 'dirt', WATER: 'water', PLANK: 'plank', BLIGHT: 'blight', CAVE: 'cave',
 });
 
 export const FIELD = Object.freeze({ width: 128, height: 60 });
@@ -32,8 +35,10 @@ const FURNITURE = Object.freeze([
 ]);
 const CLEARINGS = Object.freeze([
   { x: 18, y: 23, radius: 8.5 }, { x: 27, y: 31, radius: 8.5 }, { x: 36, y: 30.5, radius: 7 }, { x: 60.5, y: 23, radius: 5 },
+  { x: 70.5, y: 44, radius: 14 }, { x: 69.5, y: 18, radius: 4 },
   ...NESTS.map(({ x, y }) => ({ x, y, radius: 5 })),
 ]);
+const TRAILS = Object.freeze([{ x: 66.5, from: 31, to: 38 }, { x: 69.5, from: 17, to: 30 }]);
 const INHABITANTS = Object.freeze([{ kind: 'elder', x: 24.9, y: 29.6 }, { kind: 'cow', x: 20.6, y: 31.2 }]);
 
 export function createMap() {
@@ -47,7 +52,7 @@ export function createMap() {
     if (terrainAt(x, y) === TERRAIN.WATER) grid.slow[cell] = 1;
   }
   return {
-    ...FIELD, grid, props, turrets: TURRETS, nests: NESTS, folk: INHABITANTS, fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 },
+    ...FIELD, grid, props, turrets: TURRETS, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE], fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 },
   };
 }
 
@@ -63,11 +68,12 @@ export function openSpotNear(grid, x, y) {
 
 export function terrainAt(x, y) {
   if (insideHouse(x, y)) return TERRAIN.PLANK;
+  if (isInside(CAVE, x, y)) return TERRAIN.CAVE;
   const stream = Math.abs(x - streamX(y));
   if (stream < 2.6 && Math.abs(y - pathY(x)) < 1.25) return TERRAIN.PLANK;
   if (stream < 1.7 + noise(x * 0.8, y * 0.8) * 0.7) return TERRAIN.WATER;
   if (blightAt(x, y) > 0) return TERRAIN.BLIGHT;
-  if (onPath(x, y)) return TERRAIN.DIRT;
+  if (isInside(OUTPOST, x, y) || onPath(x, y)) return TERRAIN.DIRT;
   return forestAt(x, y) > 0.5 ? TERRAIN.FOREST : TERRAIN.GRASS;
 }
 
@@ -81,18 +87,14 @@ export function streamX(y) {
 
 function wallTiles() {
   const { left, top, right, bottom, doorX } = HOUSE;
-  const tiles = RUIN.map(([x, y]) => wallTile(x, y, true));
+  const tiles = RUIN.map(([column, row]) => tileAt('wall', { column, row }, { ruined: true }));
   for (let y = top; y <= bottom; y += 1) {
     for (let x = left; x <= right; x += 1) {
       const edge = x === left || x === right || y === top || y === bottom;
-      if (edge && !(x === doorX && y === bottom)) tiles.push(wallTile(x, y, false));
+      if (edge && !(x === doorX && y === bottom)) tiles.push(tileAt('wall', { column: x, row: y }));
     }
   }
   return tiles;
-}
-
-function wallTile(column, row, ruined) {
-  return { kind: 'wall', x: column + 0.5, y: row + 0.5, column, row, ruined };
 }
 
 function placeProps() {
@@ -141,5 +143,6 @@ function onPath(x, y) {
   const wobble = (noise(x * 1.3, y * 1.3) - 0.5) * 0.9;
   if (Math.hypot(x - CAMPFIRE.x, (y - CAMPFIRE.y) * 1.3) < 3.4 + wobble) return true;
   if (x > HOUSE.doorX && Math.abs(y - pathY(x)) < 1 + wobble) return true;
+  if (TRAILS.some((trail) => Math.abs(x - trail.x) < 0.9 + wobble && y > trail.from && y < trail.to)) return true;
   return Math.abs(x - HOUSE.doorX - 0.5) < 0.9 + wobble && y > HOUSE.bottom && y < 31.5;
 }

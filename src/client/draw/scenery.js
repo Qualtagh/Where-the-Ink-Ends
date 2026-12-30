@@ -3,6 +3,7 @@ import { HARM } from '../../shared/materials.js';
 import { hash } from '../../shared/noise.js';
 import { heightOf } from '../../shared/props.js';
 import { mixHex } from '../art/colour.js';
+import { texture } from '../art/library.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
 
 const WARM = 0xffa552;
@@ -17,23 +18,32 @@ const FLAT = new Set(['fern', 'herb', 'mushroom', 'candle', 'door']);
 const LAMPS = Object.freeze({ lantern: 5.5, candle: 7.5 });
 const NARROW_DOOR = 0.45;
 const OPENED_TINT = 0x9a8f80;
-const WALL_CAP = Object.freeze({ night: '#3b2d24', day: '#b4926f' });
-const WALL_CAP_EDGE = Object.freeze({ night: '#5a4636', day: '#947352' });
-const WALL_FACE = Object.freeze({ night: '#b8a898', day: '#ffffff' });
+const ROOF_FADE_SECONDS = 0.7;
+const BRICKWORK = Object.freeze({
+  cap: { night: '#3b2d24', day: '#b4926f' }, edge: { night: '#5a4636', day: '#947352' }, marks: [['#', 0.4]],
+  face: 'brick', faceTint: { night: '#b8a898', day: '#ffffff' },
+});
+const CLIFF = Object.freeze({
+  cap: { night: '#27241f', day: '#8d8475' }, edge: { night: '#4b463f', day: '#6b6357' }, marks: [['^', 0.24], ['^', 0.16], [',', 0.16], ['.', 0.08]],
+  face: 'block', faceTint: { night: '#1c1916', day: '#9f9686' }, crags: ['/', '^', '\\'],
+});
+const TILES = Object.freeze({ wall: BRICKWORK, cliff: CLIFF, secretDoor: { ...CLIFF, crags: ['(', '·', ')'] } });
 
-export function buildScenery(stage, props, effects) {
+export function buildScenery(stage, { props, chambers }, effects) {
   const flames = new Set();
   const covers = new Set();
   const views = new Map();
   const shaking = new Map();
-  const walls = new Map();
+  const tiles = new Map();
+  const roofs = new Map();
+  const fading = new Map();
 
-  const placeWall = (prop) => {
-    views.set(prop, { sprites: buildWall(stage, prop, walls.has(keyOf(prop.column, prop.row + 1))) });
+  const placeTile = (prop) => {
+    views.set(prop, { sprites: buildTile(stage, prop, tiles.has(keyOf(prop.column, prop.row + 1))) });
   };
   const place = (prop) => {
-    if (DRAWN_ELSEWHERE.has(prop.kind)) return;
-    if (prop.kind === 'wall') placeWall(prop);
+    if (DRAWN_ELSEWHERE.has(prop.kind) || prop.unseen) return;
+    if (TILES[prop.kind]) placeTile(prop);
     else {
       const view = buildProp(stage, prop, flames);
       views.set(prop, view);
@@ -52,19 +62,25 @@ export function buildScenery(stage, props, effects) {
     view.shadow?.destroy();
   };
 
-  for (const prop of props.values()) if (prop.kind === 'wall') walls.set(keyOf(prop.column, prop.row), prop);
+  for (const prop of props.values()) if (TILES[prop.kind]) tiles.set(keyOf(prop.column, prop.row), prop);
   for (const prop of props.values()) place(prop);
+  for (const chamber of chambers) if (!chamber.found) roofs.set(chamber, chamber.cells.flatMap((cell) => buildCap(stage, cell, CLIFF)));
   buildCampfire(stage, flames);
   const ripples = buildRipples(stage);
 
   return {
     add: place,
+    reveal(chamber, found) {
+      for (const prop of found) place(prop);
+      fading.set(roofs.get(chamber), ROOF_FADE_SECONDS);
+      roofs.delete(chamber);
+    },
     poseOf(prop) {
       const { sprite, fullWidth } = views.get(prop);
       return { x: sprite.x, y: sprite.y, stretch: sprite.scale.x / Math.abs(fullWidth) };
     },
     change(prop) {
-      dress(stage, prop, views.get(prop), flames);
+      if (views.has(prop)) dress(stage, prop, views.get(prop), flames);
     },
     shake(prop) {
       if (views.get(prop)?.sprite) shaking.set(prop, SHAKE_SECONDS);
@@ -75,13 +91,13 @@ export function buildScenery(stage, props, effects) {
       views.delete(prop);
       shaking.delete(prop);
       clear(view);
-      if (prop.kind === 'wall') {
+      if (TILES[prop.kind]) {
         for (const sprite of view.sprites) sprite.destroy();
-        walls.delete(keyOf(prop.column, prop.row));
-        const above = walls.get(keyOf(prop.column, prop.row - 1));
+        tiles.delete(keyOf(prop.column, prop.row));
+        const above = tiles.get(keyOf(prop.column, prop.row - 1));
         if (above) {
           for (const sprite of views.get(above).sprites) sprite.destroy();
-          placeWall(above);
+          placeTile(above);
         }
         effects.dissolve(prop.x, prop.y + 0.5, 1);
       } else if (TOPPLES.has(prop.kind) && harm !== HARM.FIRE) effects.topple(view.sprite);
@@ -105,7 +121,7 @@ export function buildScenery(stage, props, effects) {
         const flicker = Math.sin(time * 9 + seed) * 0.05 + Math.sin(time * 23 + seed * 3) * 0.04;
         const lit = source?.lit !== false;
         light.alpha = lit ? 0.92 + flicker * 1.5 : 0;
-        if (flame) flame.visible = lit;
+        if (flame) flame.renderable = lit;
         if (!flame) continue;
         flame.scale.y = flame.baseScale * (1 + flicker * 1.6);
         flame.skew.x = Math.sin(time * 5 + seed) * 0.09;
@@ -115,6 +131,14 @@ export function buildScenery(stage, props, effects) {
         sprite.rotation = left > dt ? Math.sin(left * 60) * 0.05 * (left / SHAKE_SECONDS) : 0;
         if (left > dt) shaking.set(prop, left - dt);
         else shaking.delete(prop);
+      }
+      for (const [roof, left] of fading) {
+        for (const sprite of roof) sprite.alpha = Math.max(0, left - dt) / ROOF_FADE_SECONDS;
+        if (left > dt) fading.set(roof, left - dt);
+        else {
+          for (const sprite of roof) sprite.destroy();
+          fading.delete(roof);
+        }
       }
       for (const ripple of ripples) {
         const phase = time * 0.5 + ripple.seed;
@@ -158,6 +182,7 @@ function dress(stage, prop, view, flames) {
     view.sprite.position.set(prop.x - (prop.solid ? 0 : 0.38), prop.y + 0.62);
     view.sprite.zIndex = view.sprite.y;
   }
+  if (prop.kind === 'candle') view.sprite.texture = texture(prop.lit ? 'candle' : 'snuffedCandle');
   if (prop.opened) view.sprite.tint = OPENED_TINT;
   if (!prop.burning || view.blaze) return;
   const flame = glyphSprite('fire', Math.min(2.2, view.height * 0.75));
@@ -167,31 +192,41 @@ function dress(stage, prop, view, flames) {
   flames.add(view.blaze);
 }
 
-function buildWall(stage, { column, row, ruined }, coveredBelow) {
-  const sprites = [];
+function buildTile(stage, { kind, column, row, ruined }, coveredBelow) {
+  const look = TILES[kind];
+  const sprites = buildCap(stage, { column, row }, look);
+  if (coveredBelow) return sprites;
   const add = (sprite, x, y, raise) => {
     put(stage, sprite, x, y, raise);
     sprites.push(sprite);
   };
-  if (!coveredBelow) {
-    const face = glyphSprite('brick', 1);
-    face.setSize(1.01, 1);
-    tintByTime(stage, face, WALL_FACE);
-    add(face, column + 0.5, row + 1);
-    const windowed = [HOUSE.doorX - 2, HOUSE.doorX + 2, HOUSE.left + 2, HOUSE.right - 2].includes(column);
-    if (!ruined && row === HOUSE.bottom && windowed) add(glyphSprite('window', 0.72), column + 0.5, row + 0.88, 0.2);
-  }
-  const lift = 1;
+  const face = glyphSprite(look.face, 1);
+  face.setSize(1.01, 1);
+  tintByTime(stage, face, look.faceTint);
+  add(face, column + 0.5, row + 1);
+  look.crags?.forEach((crag, i) => {
+    const mark = glyphSprite(crag, 0.3 + hash(column, i) * 0.2, { anchorY: 0.5 });
+    tintByTime(stage, mark, look.edge);
+    add(mark, column + 0.2 + i * 0.3, row + 0.35 + hash(row + i, column) * 0.35, 0.6);
+  });
+  const windowed = [HOUSE.doorX - 2, HOUSE.doorX + 2, HOUSE.left + 2, HOUSE.right - 2].includes(column);
+  if (kind === 'wall' && !ruined && row === HOUSE.bottom && windowed) add(glyphSprite('window', 0.72), column + 0.5, row + 0.88, 0.2);
+  return sprites;
+}
+
+function buildCap(stage, { column, row }, look) {
   const cap = glyphSprite('block', 1);
   cap.setSize(1.01, 1.01);
-  tintByTime(stage, cap, WALL_CAP);
-  add(cap, column + 0.5, row + 1 - lift, lift + 0.01);
-  for (let mark = 0; mark < 4; mark += 1) {
-    const stone = glyphSprite('#', 0.4, { anchorY: 0.5 });
-    tintByTime(stage, stone, WALL_CAP_EDGE);
-    add(stone, column + 0.26 + (mark % 2) * 0.48, row - 0.74 + Math.floor(mark / 2) * 0.48, lift + 0.8);
-  }
-  return sprites;
+  tintByTime(stage, cap, look.cap);
+  put(stage, cap, column + 0.5, row, 1.01);
+  const marks = [0, 1, 2, 3].map((place) => {
+    const [glyph, height] = look.marks[Math.floor(hash(column * 4 + place, row) * look.marks.length)];
+    const mark = glyphSprite(glyph, height, { anchorY: 0.5 });
+    tintByTime(stage, mark, look.edge);
+    put(stage, mark, column + 0.26 + (place % 2) * 0.48, row - 0.74 + Math.floor(place / 2) * 0.48, 1.8);
+    return mark;
+  });
+  return [cap, ...marks];
 }
 
 function buildCampfire(stage, flames) {

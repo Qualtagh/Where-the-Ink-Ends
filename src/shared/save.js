@@ -1,18 +1,20 @@
 import { ORDER } from './commands.js';
+import { restoreChambers } from './chambers.js';
 import { arm, wearGear } from './gear.js';
 import { FOES, PARTY } from './kinds.js';
 import { createMap } from './map.js';
+import { settleLater } from './places.js';
 import { restoreProps } from './props.js';
 import { createWorld, thingById } from './simulation.js';
 
 const VERSION = 1;
 
 const WORLD_FACTS = Object.freeze([
-  'time', 'night', 'slowLeft', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'bag', 'quick', 'drops', 'shots',
+  'time', 'night', 'slowLeft', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'nextSentryId', 'sneaking', 'places', 'bag', 'quick', 'drops', 'shots',
 ]);
 const BODY_FACTS = Object.freeze(['id', 'kind', 'x', 'y', 'vx', 'vy', 'aim', 'health', 'cooldown', 'swing', 'hurt']);
 const MEMBER_FACTS = Object.freeze([...BODY_FACTS, 'weapon', 'gear', 'sinceHurt', 'revival']);
-const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'courageAge', 'brave']);
+const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'courageAge', 'brave', 'awake', 'notice', 'provoked', 'patience', 'post']);
 const NEST_FACTS = Object.freeze(['id', 'health', 'left', 'untilNext', 'awake', 'provoked', 'vigil', 'hurt', 'closed']);
 const FOLK_FACTS = Object.freeze(['id', 'told', 'fullAt']);
 const TURRET_FACTS = Object.freeze(['aim', 'cooldown']);
@@ -27,7 +29,8 @@ export function writeSave(world) {
       ...pick(member, MEMBER_FACTS), order: writeOrder(member.order), errandId: member.errand?.id,
     })),
     heroId: world.hero.id,
-    foes: world.foes.map((foe) => ({ ...pick(foe, FOE_FACTS), nestId: foe.nest.id })),
+    foes: world.foes.map((foe) => ({ ...pick(foe, FOE_FACTS), nestId: foe.nest?.id })),
+    foundChambers: world.chambers.filter(({ found }) => found).map(({ name }) => name),
     nests: world.nests.map((nest) => pick(nest, NEST_FACTS)),
     folk: world.folk.map((person) => pick(person, FOLK_FACTS)),
     turrets: world.turrets.map((turret) => pick(turret, TURRET_FACTS)),
@@ -37,7 +40,7 @@ export function writeSave(world) {
 export function readSave(text, map = createMap()) {
   const saved = JSON.parse(text);
   if (saved.version !== VERSION) throw new Error(`Unknown save version: ${saved.version}`);
-  const world = createWorld({ ...map, props: [] });
+  const world = createWorld({ ...map, props: [], places: [] });
   Object.assign(world, pick(saved, WORLD_FACTS), { offered: new Set(saved.offered) });
   restoreProps(world, saved.props);
   restoreById(world.nests, saved.nests);
@@ -48,6 +51,10 @@ export function readSave(text, map = createMap()) {
   }));
   world.party = saved.party.map((member) => readMember(world, member));
   world.hero = world.party.find(({ id }) => id === saved.heroId);
+  for (const place of map.places) {
+    if (world.places.includes(place.name)) restoreChambers(world, place, saved.foundChambers);
+    else settleLater(world, place);
+  }
   return world;
 }
 
@@ -79,5 +86,5 @@ function restoreById(things, saved) {
 }
 
 function pick(source, names) {
-  return Object.fromEntries(names.map((name) => [name, source[name]]));
+  return Object.fromEntries(names.filter((name) => source[name] !== undefined).map((name) => [name, source[name]]));
 }

@@ -1,4 +1,4 @@
-import { isStanding, hurt, sees } from './combat.js';
+import { hurt, isOffGuard, isStanding, sees } from './combat.js';
 import { EVENT } from './commands.js';
 import { forEachNear } from './crowd.js';
 import { scatter } from './drops.js';
@@ -9,6 +9,7 @@ import { openSpotNear } from './map.js';
 import { face, stand, walk, walkAroundCorners, walkToward } from './motion.js';
 import { hash } from './noise.js';
 import { batter, solidPropAt } from './props.js';
+import { keepWatch, returnToPost, standDown } from './watch.js';
 
 export const CHASE_REACH = 60;
 const WAKE_REACH = 10;
@@ -54,15 +55,20 @@ export function stirNest(world, nest, dt) {
   if (nest.left === 0) nest.untilNext = 0;
 }
 
-export function calmNests(world) {
-  for (const foe of world.foes) foe.nest.left += 1;
-  world.foes = [];
+export function calmFoes(world) {
+  for (const { nest } of world.foes) if (nest) nest.left += 1;
+  world.foes = world.foes.filter(({ post }) => post);
+  world.foes.forEach(returnToPost);
   for (const nest of world.nests) {
     if (!nest.closed) Object.assign(nest, { awake: false, vigil: 0, untilNext: 0, health: nest.maxHealth });
   }
 }
 
 export function commandFoe(world, foe, dt) {
+  if (isOffGuard(foe)) {
+    keepWatch(world, foe, dt);
+    return;
+  }
   foe.gait = 1;
   if (foe.charge > 0) {
     charge(world, foe, dt);
@@ -74,7 +80,8 @@ export function commandFoe(world, foe, dt) {
   const reachable = flow.costs[cellAt(world.map.grid, foe.x, foe.y)] !== UNREACHED;
   foe.interest = reachable && distance < foe.sight ? foe.patience : foe.interest - dt;
   if (!prey || foe.interest <= 0) {
-    prowlHome(world, foe, dt);
+    if (foe.post) standDown(foe);
+    else prowlHome(world, foe, dt);
     return;
   }
   if (distance < FOE_REACH + foe.size) {

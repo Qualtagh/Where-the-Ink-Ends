@@ -38,6 +38,8 @@ const isBow = (weapon) => WEAPONS[weapon]?.attack === ATTACK.ARROW;
 const GLOW = Object.freeze({
   blighted: { radius: 2, tint: 0xd8d0bc, strength: 0.75 },
 });
+const CROUCH = 0.86;
+const HIDDEN_ALPHA = 0.5;
 const HURT_TINT = 0xe05a44;
 const BAR_WIDTH = 0.9;
 const BAR_HEIGHT = 0.1;
@@ -71,6 +73,7 @@ function footwear(name, leg, foot) {
 
 export function createFigure(stage, actor) {
   const looks = LOOKS[actor.kind];
+  let crouch = 1;
   const root = new Container();
   const body = new Container();
   root.addChild(body);
@@ -106,7 +109,7 @@ export function createFigure(stage, actor) {
   const seed = actor.id * 1.7;
 
   return {
-    update(time) {
+    update(time, sneaking = false) {
       if (worn !== actor.gear) dress();
       const standing = actor.health > 0;
       const moving = standing && Math.hypot(actor.vx, actor.vy) > 0.4;
@@ -118,10 +121,12 @@ export function createFigure(stage, actor) {
       shadow.position.set(actor.x, actor.y);
       light?.position.set(actor.x, actor.y - looks.height * 0.5);
       const mirrored = Math.cos(actor.aim) > 0 ? -1 : 1;
-      body.scale.set(mirrored, 1 + (moving || !standing ? 0 : Math.sin(time * 2.4 + seed) * 0.015));
+      crouch += ((sneaking && standing ? CROUCH : 1) - crouch) * 0.2;
+      body.scale.set(mirrored, crouch + (moving || !standing ? 0 : Math.sin(time * 2.4 + seed) * 0.015));
       body.y = -Math.abs(stride) * 0.09;
       body.rotation = standing ? stride * 0.05 : Math.PI / 2;
       body.alpha = standing ? 1 : 0.7;
+      root.alpha = actor.hidden ? HIDDEN_ALPHA : 1;
       body.tint = actor.hurt > 0 ? HURT_TINT : 0xffffff;
       boots.forEach((boot, i) => { boot.y = -Math.max(0, i === 0 ? stride : -stride) * 0.16; });
       if (weapon) {
