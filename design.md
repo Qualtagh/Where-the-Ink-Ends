@@ -1,0 +1,69 @@
+# Design
+
+The decisions the game is built on. Unsorted inspiration lives in [mechanic-ideas.md](mechanic-ideas.md); where the two disagree, this file wins. Entries marked *(default)* are proposals the user has not confirmed yet.
+
+## The game
+
+An open-world 2D game in real time, drawn with characters and emoji. What a glyph looks like is what it does: fire burns, water douses, a key opens a lock.
+
+It offers several ways to play, and the player picks one by going somewhere or starting something. The game never forces a switch to intense action.
+
+- **Tactics and stealth**, like Commandos: place party members, sneak, strike together.
+- **Horde battles**, like Alien Shooter.
+- **Tower defence**: build turrets and walls.
+- **Role-playing**, like Diablo: stats, loot and skill trees.
+- **Dungeon crawling**: travel as a party, loot buildings and caves, solve puzzles, find secret doors.
+- **Settling**, like Dwarf Fortress and Stardew Valley: build a place to stay, farm, craft, live quietly.
+- **Automation**: later stages only. Factories, programmable allies, possibly a small language model.
+
+## The world
+
+The world is a written manuscript, so things are what they are written as. A blight is erasing it from the farthest edges inward. *(default)*
+
+- The heartland is safe enough for a peaceful life. Danger grows with distance, so where the player goes sets the difficulty.
+- The war at the frontier goes on without the player, as in Space Rangers. Regions change hands, and either side can win.
+- News from the front reaches the player inside the world, through travellers, notices and refugees.
+- The player's fights, supplies and buildings change the odds.
+- The end of the war changes the world but does not end the game. If the blight wins, the heartland holds and can fight back. *(default)*
+- The war advances only while the game is being played. *(default)*
+- Day and night change light, sight and who is about. Night does not trigger attacks on the player's home. *(default)*
+
+## Playing
+
+- One lasting, saved world. No separate runs.
+- A fallen party member can be revived by another. When everyone falls, the party wakes at its last resting place, keeps its belongings, and time has passed at the frontier. *(default)*
+- Space turns slow motion on and off. It also ends by itself after a few seconds. It never stops time completely.
+- Shooting and giving orders are separate inputs. One click never does both.
+- Skills are a classic tree, visible in full from the start. Levels give points, which the player spends whenever they like; nothing pops up. Some branches open through discoveries in the world. *(default)*
+- A new player can start playing at once: no long introduction, no required tutorial, no long conversations.
+
+## Avoid
+
+- Habit-forming mobile design: a choice of three upgrades at each level, daily bonuses, frequent clicking for its own sake.
+- Console style: key hints along the bottom of the screen, arcade scoring.
+- Anything the player must study before starting.
+
+## Look
+
+Simple and light, never silly. Individual jokes are welcome; the overall look is serious.
+
+- Every picture comes from a font. A line is made of characters. Larger or altered pictures are computed from glyphs when loading or on first use. No drawn shapes.
+- All glyphs are graded into one shared palette, with one outline weight and a consistent scale per kind of object.
+- The ground is dense, dark, muted text. Bright colour is kept for what matters: danger, magic, fire, loot.
+- Scenery uses single-colour Noto Emoji, tinted. Colour emoji are for things the player acts on.
+- Characters are assembled from emoji parts and symbols rather than plain smiley faces.
+
+## Technical direction
+
+- Windows and Chrome only.
+- 60 frames per second with 500 active enemies.
+- The simulation is separate from drawing and changes only through commands. This keeps co-op for a small party over WebRTC possible: one player's machine runs the world and the others send commands. Slow motion then applies to everyone.
+- The game is a static site and needs no game server, so it can be published on GitHub Pages from this repository.
+
+## Milestones
+
+1. Look prototype: one scene to judge the style.
+2. New core: the horde target above, and a static build.
+3. A small playable region: a camp, a stealth outpost, a cave with a secret door, and a blighted place that brings a horde when the player enters it.
+4. Skills, crafting, turrets, quests, saves.
+5. The wider world: the frontier war, news and story.
