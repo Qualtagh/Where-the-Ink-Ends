@@ -30,7 +30,7 @@ export function createWorld(map = createMap()) {
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, attack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
-    bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, slowLeft: 0, sinceDefeat: 0, heroDown: 0, nextId: 1, nextPropId: 0,
+    bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, slowLeft: 0, sinceDefeat: 0, heroDown: 0, nextId: 1, nextPropId: 0,
   };
   setUpProps(world, map.props);
   world.party = PARTY.map((kind, slot) => ({
@@ -103,6 +103,9 @@ function obey(world, command) {
       break;
     case COMMAND.TOGGLE_SLOW:
       world.slowLeft = world.slowLeft > 0 ? 0 : SLOW_SECONDS;
+      break;
+    case COMMAND.TOGGLE_NIGHT:
+      world.night = !world.night;
       break;
     default:
       throw new Error(`Unknown command: ${command.type}`);

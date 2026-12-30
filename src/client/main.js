@@ -25,7 +25,7 @@ const world = createWorld();
 const stage = createStage(app);
 const view = createView(stage, world);
 const controls = createControls(canvas, stage, world);
-const panel = createPanel(world, stage, controls);
+const panel = createPanel(world, controls);
 stage.follow(world.hero, 0);
 
 app.ticker.add((ticker) => {
@@ -33,6 +33,6 @@ app.ticker.add((ticker) => {
   step(world, seconds, controls.read());
   view.update(seconds * (world.slowLeft > 0 ? SLOW_PACE : 1), controls.pointed(), controls.revealing());
   stage.follow(world.hero, seconds);
-  stage.drawLight(seconds);
+  stage.drawLight(world.night, seconds);
   panel.update();
 });
