@@ -1,0 +1,112 @@
+import { FONT } from '../../shared/constants.js';
+import { GRADE, gradePixels, hexToRgb, INK } from './colour.js';
+import { enclosedArea, inkBounds } from './silhouette.js';
+
+const DRAW_PX = 160;
+const MARGIN = 48;
+const OUTLINE_STEPS = 20;
+const COLOUR_PRESENTATION = /\ufe0f/g;
+
+export async function loadFonts() {
+  await Promise.all(Object.values(FONT).map((family) => document.fonts.load(`${DRAW_PX}px "${family}"`, 'A🔥')));
+}
+
+export function bakeColour(character, { grade = GRADE.MUTED, outline = 5 } = {}) {
+  const canvas = drawGlyph(character, FONT.EMOJI, '#000');
+  repaint(canvas, (data) => gradePixels(data, grade));
+  return withOutline(trim(canvas), outline);
+}
+
+export function bakeEngraved(emoji, { line, fill, outline = 4, weight = 400 }) {
+  const character = emoji.replace(COLOUR_PRESENTATION, '');
+  const canvas = drawGlyph(character, FONT.EMOJI_LINE, line, weight);
+  const backing = drawGlyph(character, FONT.EMOJI_LINE, line, weight);
+  const rgb = hexToRgb(fill);
+  repaint(backing, (data, width, height) => {
+    const inside = enclosedArea(alphaOf(data), width, height);
+    for (let i = 0; i < inside.length; i += 1) {
+      data.set(rgb, i * 4);
+      data[i * 4 + 3] = inside[i] ? 255 : 0;
+    }
+  });
+  context(backing).drawImage(canvas, 0, 0);
+  return withOutline(trim(backing), outline);
+}
+
+export function bakeText(character, { colour = '#ffffff', family = FONT.SANS, outline = 0 } = {}) {
+  return withOutline(trim(drawGlyph(character, family, colour)), outline);
+}
+
+export function bakeGlow(size = 256) {
+  const disc = bakeText('●', { family: FONT.SYMBOLS });
+  const canvas = createCanvas(size, size);
+  const ctx = context(canvas);
+  for (let ring = 1; ring <= 40; ring += 1) {
+    const reach = size * (1 - ring / 41) * 0.96;
+    ctx.globalAlpha = 0.045;
+    ctx.drawImage(disc, (size - reach) / 2, (size - reach) / 2, reach, reach);
+  }
+  return canvas;
+}
+
+export function createCanvas(width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(width);
+  canvas.height = Math.ceil(height);
+  return canvas;
+}
+
+export function context(canvas) {
+  return canvas.getContext('2d', { willReadFrequently: true });
+}
+
+function drawGlyph(character, family, colour, weight = 400) {
+  const canvas = createCanvas(DRAW_PX * 1.4 + MARGIN * 2, DRAW_PX * 1.4 + MARGIN * 2);
+  const ctx = context(canvas);
+  ctx.font = `${weight} ${DRAW_PX}px "${family}"`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = colour;
+  ctx.fillText(character, canvas.width / 2, canvas.height / 2);
+  return canvas;
+}
+
+function repaint(canvas, change) {
+  const ctx = context(canvas);
+  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  change(image.data, canvas.width, canvas.height);
+  ctx.putImageData(image, 0, 0);
+}
+
+function trim(canvas) {
+  const { data } = context(canvas).getImageData(0, 0, canvas.width, canvas.height);
+  const bounds = inkBounds(alphaOf(data), canvas.width, canvas.height);
+  if (!bounds) throw new Error('A glyph is missing from its font');
+  const result = createCanvas(bounds.width, bounds.height);
+  context(result).drawImage(canvas, -bounds.left, -bounds.top);
+  return result;
+}
+
+function withOutline(canvas, radius) {
+  if (radius === 0) return canvas;
+  const result = createCanvas(canvas.width + radius * 2, canvas.height + radius * 2);
+  const stamp = createCanvas(canvas.width, canvas.height);
+  const stampCtx = context(stamp);
+  stampCtx.drawImage(canvas, 0, 0);
+  stampCtx.globalCompositeOperation = 'source-in';
+  stampCtx.fillStyle = INK;
+  stampCtx.fillRect(0, 0, stamp.width, stamp.height);
+  const ctx = context(result);
+  for (let step = 0; step < OUTLINE_STEPS; step += 1) {
+    const angle = (step / OUTLINE_STEPS) * Math.PI * 2;
+    ctx.drawImage(stamp, radius + Math.cos(angle) * radius, radius + Math.sin(angle) * radius);
+  }
+  ctx.drawImage(canvas, radius, radius);
+  return result;
+}
+
+function alphaOf(data) {
+  const alpha = new Uint8Array(data.length / 4);
+  for (let i = 0; i < alpha.length; i += 1) alpha[i] = data[i * 4 + 3];
+  return alpha;
+}
