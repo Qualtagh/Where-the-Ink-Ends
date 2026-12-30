@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND, ORDER } from '../src/shared/commands.js';
+import { setSolid } from '../src/shared/props.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { addFoe, aloneWith, distance, openMap, run, steer } from './field.js';
 
@@ -145,4 +146,46 @@ test('a nest shot from afar wakes and sends its brood', () => {
   assert.equal(world.nests[0].awake, false);
   run(world, 1.5, [steer({ attack: true })]);
   assert.ok(world.foes.length > 0);
+});
+
+function wallAcross(x, height, kind = 'wall') {
+  return Array.from({ length: height }, (_, y) => ({ kind: y === 10 ? kind : 'wall', x: x + 0.5, y: y + 0.5 }));
+}
+
+function besiegedHero(kind, props) {
+  const world = createWorld(openMap({ props }));
+  const [hero] = aloneWith(world, 'hero');
+  Object.assign(hero, { x: 8, y: 10.5, health: 1e6 });
+  const foe = addFoe(world, kind, 17, 10.5);
+  return { world, hero, foe };
+}
+
+test('a hollow one breaks through a wall that shuts it out', () => {
+  const { world, hero, foe } = besiegedHero('hollow', wallAcross(12, 20));
+  run(world, 10);
+  assert.ok(world.props.size < 20);
+  assert.ok(distance(foe, hero) < 2);
+});
+
+test('a rhino breaks down a closed door', () => {
+  const { world, hero, foe } = besiegedHero('rhino', wallAcross(12, 20, 'door'));
+  const [door] = [...world.props.values()].filter(({ kind }) => kind === 'door');
+  setSolid(world, door, true);
+  run(world, 10);
+  assert.equal(world.props.has(door.id), false);
+  assert.ok(distance(foe, hero) < 2);
+});
+
+test('a foe walks around a short wall instead of breaking it', () => {
+  const { world, hero, foe } = besiegedHero('hollow', wallAcross(12, 20).slice(9, 12));
+  run(world, 8);
+  assert.equal(world.props.size, 3);
+  assert.ok([...world.props.values()].every(({ health, maxHealth }) => health === maxHealth));
+  assert.ok(distance(foe, hero) < 2);
+});
+
+test('a rat does not break a wall', () => {
+  const { world } = besiegedHero('rat', wallAcross(12, 20));
+  run(world, 8);
+  assert.ok([...world.props.values()].every(({ health, maxHealth }) => health === maxHealth));
 });

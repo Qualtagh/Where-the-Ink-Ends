@@ -3,7 +3,7 @@ export const CELL = 0.5;
 export function createGrid(width, height) {
   const columns = Math.ceil(width / CELL);
   const rows = Math.ceil(height / CELL);
-  return { width, height, columns, rows, solid: new Uint8Array(columns * rows), slow: new Uint8Array(columns * rows) };
+  return { width, height, columns, rows, solid: new Uint8Array(columns * rows), tough: new Uint16Array(columns * rows), slow: new Uint8Array(columns * rows) };
 }
 
 export function cellAt(grid, x, y) {
@@ -17,10 +17,16 @@ export function cellCentre(grid, cell) {
   return { x: (column + 0.5) * CELL, y: ((cell - column) / grid.columns + 0.5) * CELL };
 }
 
-export function fillCells(grid, layer, left, top, right, bottom, change = 1) {
+export function cellsWithin(grid, left, top, right, bottom) {
+  const cells = [];
   for (let y = top + CELL / 2; y < bottom; y += CELL) {
-    for (let x = left + CELL / 2; x < right; x += CELL) layer[cellAt(grid, x, y)] += change;
+    for (let x = left + CELL / 2; x < right; x += CELL) cells.push(cellAt(grid, x, y));
   }
+  return cells;
+}
+
+export function fillCells(grid, layer, left, top, right, bottom, change = 1) {
+  for (const cell of cellsWithin(grid, left, top, right, bottom)) layer[cell] += change;
 }
 
 export function isSolid(grid, x, y) {

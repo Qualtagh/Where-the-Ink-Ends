@@ -1,7 +1,8 @@
 import { EVENT } from './commands.js';
 import { createCrowd, fillCrowd, forEachNear, nearestOf } from './crowd.js';
 import { scatter } from './drops.js';
-import { fillCells } from './grid.js';
+import { TOUGHEST } from './flow.js';
+import { cellCentre, cellsWithin } from './grid.js';
 import { HARM, MATERIAL, wear } from './materials.js';
 import { hash } from './noise.js';
 
@@ -41,6 +42,9 @@ const SPREAD_REACH = 2.1;
 const SCORCH_REACH = 0.9;
 const SCORCH_PAUSE = 0.5;
 const SCORCH_DAMAGE = 1;
+const BATTERING = HARM.CRUSH;
+const TOUGHNESS = 2;
+const WIDEST_REACH = 1.3;
 const BLAST = Object.freeze({ reach: 3.2, damage: 18, breaks: 14 });
 
 export function setUpProps(world, placed) {
@@ -60,6 +64,15 @@ export function addProp(world, spot) {
 
 export function propNear(world, x, y, reach, accept) {
   return nearestOf(world.propCrowd, x, y, reach, accept);
+}
+
+export function solidPropAt(world, cell) {
+  const { x, y } = cellCentre(world.map.grid, cell);
+  return propNear(world, x, y, WIDEST_REACH, (prop) => prop.solid && cellsUnder(world, prop).includes(cell));
+}
+
+export function batter(world, prop, damage) {
+  harmProp(world, prop, BATTERING, damage);
 }
 
 export function materialOf(prop) {
@@ -131,8 +144,23 @@ export function removeProp(world, prop, harm) {
 export function setSolid(world, prop, solid) {
   if (prop.solid === solid) return;
   prop.solid = solid;
+  const { grid } = world.map;
+  const change = solid ? 1 : -1;
+  const toughness = toughnessOf(prop);
+  for (const cell of cellsUnder(world, prop)) {
+    grid.solid[cell] += change;
+    grid.tough[cell] += change * toughness;
+  }
+}
+
+function toughnessOf(prop) {
+  const factor = wear(materialOf(prop), BATTERING);
+  return factor > 0 ? Math.min(TOUGHEST + 1, Math.ceil((prop.maxHealth / factor) * TOUGHNESS)) : TOUGHEST + 1;
+}
+
+function cellsUnder(world, prop) {
   const { left, top, right, bottom } = footprint(prop);
-  fillCells(world.map.grid, world.map.grid.solid, left, top, right, bottom, solid ? 1 : -1);
+  return cellsWithin(world.map.grid, left, top, right, bottom);
 }
 
 function enter(world, spot) {

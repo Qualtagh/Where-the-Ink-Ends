@@ -3,7 +3,8 @@ import { cellAt, cellCentre } from './grid.js';
 const STRAIGHT = 2;
 const DIAGONAL = 3;
 const SLOW_FACTOR = 2;
-const BUCKETS = DIAGONAL * SLOW_FACTOR + 1;
+export const TOUGHEST = 120;
+const BUCKETS = DIAGONAL * SLOW_FACTOR + TOUGHEST + 1;
 const LOOK_AHEAD = 3;
 export const UNREACHED = 65535;
 
@@ -12,8 +13,8 @@ const STEPS = Object.freeze([
   [1, 1, DIAGONAL], [1, -1, DIAGONAL], [-1, 1, DIAGONAL], [-1, -1, DIAGONAL],
 ]);
 
-export function createFlow(grid) {
-  return { costs: new Uint16Array(grid.solid.length).fill(UNREACHED) };
+export function createFlow(grid, { breaches = false } = {}) {
+  return { breaches, costs: new Uint16Array(grid.solid.length).fill(UNREACHED) };
 }
 
 export function spreadFlow(grid, flow, goals, reach = Infinity) {
@@ -35,8 +36,8 @@ export function spreadFlow(grid, flow, goals, reach = Infinity) {
       waiting -= 1;
       if (costs[cell] !== cost) continue;
       const pace = grid.slow[cell] === 1 ? SLOW_FACTOR : 1;
-      forEachOpenNeighbour(grid, cell, (next, step) => {
-        const reached = cost + step * pace;
+      forEachNeighbour(grid, flow, cell, (next, step) => {
+        const reached = cost + step * pace + (grid.solid[next] === 0 ? 0 : grid.tough[next]);
         if (reached >= costs[next]) return;
         costs[next] = reached;
         buckets[reached % BUCKETS].push(next);
@@ -58,15 +59,25 @@ export function flowTarget(grid, flow, x, y) {
   return moved ? cellCentre(grid, cell) : null;
 }
 
-function cheapestNeighbour(grid, { costs }, cell) {
+export function barrierAhead(grid, flow, x, y) {
+  let cell = cellAt(grid, x, y);
+  for (let i = 0; i < LOOK_AHEAD; i += 1) {
+    cell = cheapestNeighbour(grid, flow, cell);
+    if (grid.solid[cell] !== 0) return cell;
+  }
+  return null;
+}
+
+function cheapestNeighbour(grid, flow, cell) {
+  const { costs } = flow;
   let best = cell;
-  forEachOpenNeighbour(grid, cell, (next) => {
+  forEachNeighbour(grid, flow, cell, (next) => {
     if (costs[next] < costs[best]) best = next;
   });
   return best;
 }
 
-function forEachOpenNeighbour({ columns, rows, solid }, cell, visit) {
+function forEachNeighbour({ columns, rows, solid, tough }, { breaches }, cell, visit) {
   const column = cell % columns;
   const row = (cell - column) / columns;
   for (let i = 0; i < STEPS.length; i += 1) {
@@ -75,7 +86,7 @@ function forEachOpenNeighbour({ columns, rows, solid }, cell, visit) {
     const nextRow = row + dy;
     if (nextColumn < 0 || nextRow < 0 || nextColumn >= columns || nextRow >= rows) continue;
     const next = nextRow * columns + nextColumn;
-    if (solid[next] !== 0) continue;
+    if (solid[next] !== 0 && !(breaches && tough[next] > 0 && tough[next] <= TOUGHEST)) continue;
     if (dx !== 0 && dy !== 0 && (solid[row * columns + nextColumn] !== 0 || solid[nextRow * columns + column] !== 0)) continue;
     visit(next, step);
   }

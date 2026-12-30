@@ -1,13 +1,14 @@
-import { isStanding, hurt } from './combat.js';
+import { isStanding, hurt, sees } from './combat.js';
 import { EVENT } from './commands.js';
 import { forEachNear } from './crowd.js';
 import { scatter } from './drops.js';
 import { FOE_ORDER, FOE_PAUSE, FOE_REACH, FOES } from './kinds.js';
-import { UNREACHED } from './flow.js';
-import { cellAt } from './grid.js';
+import { barrierAhead, UNREACHED } from './flow.js';
+import { cellAt, cellCentre } from './grid.js';
 import { openSpotNear } from './map.js';
 import { face, stand, walk, walkAroundCorners, walkToward } from './motion.js';
 import { hash } from './noise.js';
+import { batter, solidPropAt } from './props.js';
 
 export const CHASE_REACH = 60;
 const WAKE_REACH = 10;
@@ -69,7 +70,8 @@ export function commandFoe(world, foe, dt) {
   }
   const prey = nearestPrey(world, foe);
   const distance = prey ? Math.hypot(prey.x - foe.x, prey.y - foe.y) : Infinity;
-  const reachable = world.partyFlow.costs[cellAt(world.map.grid, foe.x, foe.y)] !== UNREACHED;
+  const flow = chooseFlow(world, foe);
+  const reachable = flow.costs[cellAt(world.map.grid, foe.x, foe.y)] !== UNREACHED;
   foe.interest = reachable && distance < foe.sight ? foe.patience : foe.interest - dt;
   if (!prey || foe.interest <= 0) {
     prowlHome(world, foe, dt);
@@ -86,12 +88,19 @@ export function commandFoe(world, foe, dt) {
     foe.aim = Math.atan2(foe.vy, foe.vx);
     return;
   }
-  if (foe.charges && foe.cooldown <= 0 && distance > CHARGE.from && distance < CHARGE.until) {
+  const barrier = flow.breaches ? barrierInReach(world, foe, flow) : null;
+  if (barrier) {
+    face(foe, barrier);
+    stand(world, foe, dt);
+    if (foe.cooldown <= 0) ram(world, foe, barrier);
+    return;
+  }
+  if (foe.charges && foe.cooldown <= 0 && distance > CHARGE.from && distance < CHARGE.until && sees(world, foe, prey)) {
     face(foe, prey);
     foe.charge = CHARGE.brace + CHARGE.seconds;
     return;
   }
-  walkToward(world, foe, foe.flanks ? flankSpot(foe, prey, distance) : prey, world.partyFlow, dt);
+  walkToward(world, foe, foe.flanks ? flankSpot(foe, prey, distance) : prey, flow, dt);
   face(foe, prey);
 }
 
@@ -102,11 +111,33 @@ function closeNest(world, nest) {
   scatter(world, nest.x, nest.y, nest.reward);
 }
 
+function chooseFlow(world, foe) {
+  const cell = cellAt(world.map.grid, foe.x, foe.y);
+  return foe.breaches && world.breachFlow.costs[cell] < world.partyFlow.costs[cell] ? world.breachFlow : world.partyFlow;
+}
+
+function barrierInReach(world, foe, flow) {
+  const { grid } = world.map;
+  const cell = barrierAhead(grid, flow, foe.x, foe.y);
+  if (cell === null) return null;
+  const { x, y } = cellCentre(grid, cell);
+  return Math.hypot(x - foe.x, y - foe.y) < FOE_REACH ? solidPropAt(world, cell) : null;
+}
+
 function bite(world, foe, prey) {
+  lunge(world, foe);
+  hurt(world, prey, foe.damage);
+}
+
+function ram(world, foe, barrier) {
+  lunge(world, foe);
+  batter(world, barrier, foe.damage);
+}
+
+function lunge(world, foe) {
   foe.cooldown = FOE_PAUSE;
   foe.swing = 0.18;
   world.events.push({ type: EVENT.SWING, attack: 'bite', x: foe.x, y: foe.y, angle: foe.aim });
-  hurt(world, prey, foe.damage);
 }
 
 function nearestPrey(world, foe) {
