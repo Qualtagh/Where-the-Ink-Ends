@@ -142,6 +142,16 @@ test('a sentry keeps its round and its suspicion', () => {
   assert.equal(reopened.foes[0].awake, false);
 });
 
+test('an alarmed sentry keeps its shield', () => {
+  const layout = { places: [GUARDED] };
+  const world = createWorld(openMap(layout));
+  world.foes[0].provoked = true;
+  run(world, FRAME);
+  const [sentry] = reopen(world, layout).foes;
+  assert.deepEqual([sentry.gear, sentry.armour, sentry.damage], [world.foes[0].gear, world.foes[0].armour, world.foes[0].damage]);
+  assert.ok(sentry.armour > 0);
+});
+
 test('a felled sentry stays felled and a found chamber stays open', () => {
   const layout = { places: [GUARDED] };
   const world = createWorld(openMap(layout));

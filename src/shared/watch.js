@@ -11,7 +11,7 @@ const HEARING = 3.6;
 const AUDIBLE_SPEED = 1;
 const HIDDEN_REACH = 1.3;
 const COVER_REACH = 0.85;
-const NOTICE_SECONDS = Object.freeze({ near: 0.3, far: 1.5, heard: 0.9 });
+const NOTICE_SECONDS = Object.freeze({ near: 0.3, far: 1.5, heard: 0.6 });
 const FORGET_SECONDS = 3;
 const SUSPICIOUS = 0.2;
 const SHOUT_REACH = 14;
@@ -54,8 +54,15 @@ export function keepWatch(world, foe, dt) {
   } else patrol(world, foe, dt);
 }
 
+export function witnessFall(world, fallen) {
+  forEachNear(world.foeCrowd, fallen.x, fallen.y, WATCH.reach, (other, distance) => {
+    if (other !== fallen && isOffGuard(other) && isInView(world, other, fallen, distance)) other.provoked = true;
+  });
+}
+
 export function standDown(foe) {
   Object.assign(foe, { awake: false, notice: 0, provoked: false, interest: 0 });
+  lowerGuard(foe);
 }
 
 export function returnToPost(foe) {
@@ -74,6 +81,16 @@ function raiseAlarm(world, foe) {
 
 function alert(foe) {
   Object.assign(foe, { awake: true, notice: 1, provoked: false, interest: foe.patience });
+  if (foe.guard) raiseGuard(foe);
+}
+
+function raiseGuard(foe) {
+  const { offhand, armour, damage } = foe.guard;
+  Object.assign(foe, { gear: { offhand }, armour, damage });
+}
+
+function lowerGuard(foe) {
+  Object.assign(foe, { gear: {}, armour: 0, damage: FOES[foe.kind].damage });
 }
 
 function mostSuspicious(world, foe) {

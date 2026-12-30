@@ -51,7 +51,8 @@ The world is a written manuscript, so things are what they are written as. A bli
 - A nest wakes when it is hit, from any distance.
 - A sentry sees ahead of it and hears footsteps close by, and walls and rocks block its sight. Its gaze is drawn on the ground, and an eye above it opens as it grows suspicious. Then it calls the others nearby. An explosion alarms them too.
 - Sneaking is slower, silent and lets one hide in ferns. The whole party sneaks together, close behind the hero. An alarm ends it.
-- A blow against a sentry that suspects nothing does five times the harm. Companions leave such a sentry alone until told to strike.
+- A blow against a sentry that suspects nothing does five times the harm. One that has begun to notice is no longer surprised, and a sentry that sees another fall raises the alarm.
+- Fighting a garrison in the open is allowed but has a price. An alarmed hollow sentry raises a shield, which stops most of a blow, and hits harder. A party in its first gear will likely lose; one with rewards from the nests can win and pays in wounds. Companions leave such a sentry alone until told to strike.
 - Sentries that lose the party go back to their posts, so a failed attempt can be repeated.
 - A chamber of a cave is covered by rock until someone from the party steps into it. Its things and dwellers appear only then.
 - A secret door is told apart from the cliff by slightly different marks. It opens when the right candles burn. The picture of the right candles hangs in the outpost, so one place helps with the other. A pickaxe is a slower way in.
