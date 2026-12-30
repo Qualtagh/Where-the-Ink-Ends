@@ -1,6 +1,6 @@
 # Design
 
-The decisions the game is built on. Unsorted inspiration lives in [mechanic-ideas.md](mechanic-ideas.md); where the two disagree, this file wins. Entries marked *(default)* are proposals the user has not confirmed yet.
+The decisions the game is built on. Unsorted inspiration lives in [mechanic-ideas.md](mechanic-ideas.md); where the two disagree, this file wins. Entries marked *(idea)* are not planned yet.
 
 ## The game
 
@@ -18,23 +18,25 @@ It offers several ways to play, and the player picks one by going somewhere or s
 
 ## The world
 
-The world is a written manuscript, so things are what they are written as. A blight is erasing it from the farthest edges inward. *(default)*
+The world is a written manuscript, so things are what they are written as. A blight is erasing it from the farthest edges inward.
 
 - The heartland is safe enough for a peaceful life. Danger grows with distance, so where the player goes sets the difficulty.
 - The war at the frontier goes on without the player, as in Space Rangers. Regions change hands, and either side can win.
 - News from the front reaches the player inside the world, through travellers, notices and refugees.
 - The player's fights, supplies and buildings change the odds.
-- The end of the war changes the world but does not end the game. If the blight wins, the heartland holds and can fight back. *(default)*
-- The war advances only while the game is being played. *(default)*
-- Day and night change light, sight and who is about. Night does not trigger attacks on the player's home. *(default)*
+- The end of the war changes the world but does not end the game. If the blight wins, the heartland holds and can fight back.
+- The war advances only while the game is being played.
+- Day and night change light, sight and who is about. The player's first base is always a safe haven.
+- A base built in a dangerous frontier location is attacked at night. The player defends it in person at first, then builds a tower defence strong enough to hold without them and is free to leave. *(idea)*
 
 ## Playing
 
 - One lasting, saved world. No separate runs.
-- A fallen party member can be revived by another. When everyone falls, the party wakes at its last resting place, keeps its belongings, and time has passed at the frontier. *(default)*
+- A fallen party member can be revived by another. When everyone falls, the party wakes at its last resting place, keeps its belongings, and time has passed at the frontier.
+- The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. People use weapons. Animals fight as animals do: they bite and scratch.
 - Space turns slow motion on and off. It also ends by itself after a few seconds. It never stops time completely.
 - Shooting and giving orders are separate inputs. One click never does both.
-- Skills are a classic tree, visible in full from the start. Levels give points, which the player spends whenever they like; nothing pops up. Some branches open through discoveries in the world. *(default)*
+- Skills are a classic tree, visible in full from the start. Levels give points, which the player spends whenever they like; nothing pops up. Some branches open through discoveries in the world.
 - A new player can start playing at once: no long introduction, no required tutorial, no long conversations.
 
 ## Avoid
