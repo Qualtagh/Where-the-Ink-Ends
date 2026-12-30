@@ -1,5 +1,5 @@
 import { COMMAND } from '../shared/commands.js';
-import { WEAPONS } from '../shared/items.js';
+import { isWeapon, ITEMS, PLACE } from '../shared/items.js';
 import { foeAt, inDanger, memberAt, propAt, usableAt, usableNearHero } from '../shared/pointing.js';
 import { element, MARK, write } from './icons.js';
 import { createWheel } from './wheel.js';
@@ -15,8 +15,7 @@ const HOLD_MS = 200;
 const WEAPON_CYCLE_MS = 90;
 
 export function createControls(canvas, stage, world) {
-  const companions = world.party.map((_, slot) => slot).slice(1);
-  const wheel = createWheel(world, companions);
+  const wheel = createWheel(world);
   const cursor = element('div', 'cursor');
   document.body.append(cursor);
 
@@ -24,46 +23,57 @@ export function createControls(canvas, stage, world) {
   const pointer = { x: canvas.clientWidth * 0.75, y: canvas.clientHeight * 0.5, overField: true };
   let attack = false;
   let alwaysAttack = false;
+  let revealing = false;
+  let order = null;
   let orderTimer = null;
   let lastCycle = -Infinity;
   let pointed = null;
   let pending = [];
 
   const send = (command) => pending.push(command);
-  const select = (slots) => send({ type: COMMAND.SELECT, slots });
-  const callEveryoneBack = () => send({ type: COMMAND.FOLLOW, slots: companions });
+  const heroSlot = () => world.party.indexOf(world.hero);
+  const companions = () => world.party.map((_, slot) => slot).filter((slot) => slot !== heroSlot());
+  const callEveryoneBack = () => send({ type: COMMAND.FOLLOW, slots: companions() });
   const press = {
     Space: () => send({ type: COMMAND.TOGGLE_SLOW }),
-    KeyQ: () => select(companions),
     KeyF: callEveryoneBack,
-    KeyH: () => send({ type: COMMAND.EAT }),
+    Tab() {
+      const slot = nextStanding(world, heroSlot());
+      if (slot !== null) send({ type: COMMAND.PLAY, slot });
+    },
     KeyE() {
       const thing = usableNearHero(world);
       if (thing) send({ type: COMMAND.USE, targetId: thing.id });
     },
   };
-  for (const slot of companions) press[`Digit${slot}`] = () => select([slot]);
 
   const usedByClick = (thing, { x, y }) => (
     thing && !alwaysAttack && !inDanger(world) && !foeAt(world, x, y) ? thing : null
   );
   const cancelOrder = () => {
     clearTimeout(orderTimer);
-    orderTimer = null;
+    order = null;
     wheel.close();
   };
+  const readModifiers = (event) => {
+    alwaysAttack = event.shiftKey;
+    revealing = event.altKey;
+  };
+  const drawCursor = () => { cursor.style.translate = `${pointer.x}px ${pointer.y}px`; };
+  drawCursor();
   const movePointer = (event) => {
     pointer.x = event.clientX;
     pointer.y = event.clientY;
     pointer.overField = event.target === canvas;
-    alwaysAttack = event.shiftKey;
-    cursor.style.translate = `${pointer.x}px ${pointer.y}px`;
+    readModifiers(event);
+    drawCursor();
     if (wheel.isOpen()) wheel.point(pointer.x, pointer.y);
   };
 
   window.addEventListener('keydown', (event) => {
-    alwaysAttack = event.shiftKey;
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    readModifiers(event);
+    if (event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Alt') event.preventDefault();
     if (event.code === 'Escape') cancelOrder();
     if (MOVES[event.code]) held.add(event.code);
     else if (press[event.code]) {
@@ -72,13 +82,15 @@ export function createControls(canvas, stage, world) {
     event.preventDefault();
   });
   window.addEventListener('keyup', (event) => {
-    alwaysAttack = event.shiftKey;
+    readModifiers(event);
+    if (event.key === 'Alt') event.preventDefault();
     held.delete(event.code);
   });
   window.addEventListener('blur', () => {
     held.clear();
     attack = false;
     alwaysAttack = false;
+    revealing = false;
     cancelOrder();
   });
   window.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -94,34 +106,35 @@ export function createControls(canvas, stage, world) {
     }
     if (event.button === RIGHT) {
       cancelOrder();
-      orderTimer = setTimeout(() => wheel.open(pointer.x, pointer.y), HOLD_MS);
+      order = orderAt(world, stage.toWorld(pointer));
+      orderTimer = setTimeout(() => wheel.open(pointer.x, pointer.y, companions(), order), HOLD_MS);
     }
   });
   window.addEventListener('mouseup', (event) => {
     if (event.button === LEFT) attack = false;
-    if (event.button !== RIGHT || orderTimer === null) return;
+    if (event.button !== RIGHT || order === null) return;
     movePointer(event);
-    send(wheel.isOpen() ? wheel.choose() : orderAt(world, stage.toWorld(pointer)));
+    send(wheel.isOpen() ? wheel.choose() : { ...order, slots: companions() });
     cancelOrder();
   });
   canvas.addEventListener('wheel', (event) => {
     event.preventDefault();
+    if (!world.hero.places.includes(PLACE.HAND)) return;
     if (event.deltaY === 0 || event.timeStamp - lastCycle < WEAPON_CYCLE_MS) return;
     lastCycle = event.timeStamp;
     const item = neighbourWeapon(world, Math.sign(event.deltaY));
-    if (item !== world.hero.weapon) send({ type: COMMAND.EQUIP, slot: 0, item });
+    if (item !== world.hero.weapon) send({ type: COMMAND.EQUIP, slot: heroSlot(), item });
   }, { passive: false });
 
   return {
     send,
     callEveryoneBack,
-    choose(slot) {
-      select(slot === 0 ? companions : [slot]);
-    },
+    heroSlot,
     bind(code, action) {
       press[code] = action;
     },
     pointed: () => pointed,
+    revealing: () => revealing,
     read() {
       let moveX = 0;
       let moveY = 0;
@@ -145,7 +158,7 @@ export function createControls(canvas, stage, world) {
 function orderAt(world, { x, y }) {
   const foe = foeAt(world, x, y);
   if (foe) return { type: COMMAND.STRIKE, targetId: foe.id };
-  if (memberAt(world, x, y) === world.hero) return { type: COMMAND.FOLLOW, slots: chosenSlots(world) };
+  if (memberAt(world, x, y) === world.hero) return { type: COMMAND.FOLLOW };
   const usable = usableAt(world, x, y);
   if (usable) return { type: COMMAND.FETCH, targetId: usable.id };
   const prop = propAt(world, x, y);
@@ -153,12 +166,17 @@ function orderAt(world, { x, y }) {
   return { type: COMMAND.GO, x, y };
 }
 
-function chosenSlots(world) {
-  return world.party.flatMap((member, slot) => (slot > 0 && member.selected ? [slot] : []));
+function nextStanding(world, current) {
+  const { party } = world;
+  for (let ahead = 1; ahead < party.length; ahead += 1) {
+    const slot = (current + ahead) % party.length;
+    if (party[slot].health > 0) return slot;
+  }
+  return null;
 }
 
 function neighbourWeapon(world, direction) {
   const { hero, bag } = world;
-  const owned = Object.keys(WEAPONS).filter((item) => item === hero.weapon || bag[item] > 0);
+  const owned = Object.keys(ITEMS).filter((item) => isWeapon(item) && (item === hero.weapon || bag[item] > 0));
   return owned[(owned.indexOf(hero.weapon) + direction + owned.length) % owned.length];
 }

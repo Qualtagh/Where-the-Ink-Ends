@@ -2,40 +2,26 @@ import { COMMAND } from '../shared/commands.js';
 import { portraitOf } from './draw/figures.js';
 import { element, MARK, picture } from './icons.js';
 
-const SPOKE_LENGTH = 92;
-const HALF_SIZE = 136;
+const SPOKE_LENGTH = 104;
+const HALF_SIZE = 150;
 const HUB_RADIUS = 38;
 const STILL_REACH = 8;
-const PORTRAIT = 60;
 const DOWN = Math.PI / 2;
 
-export function createWheel(world, companions) {
-  const hub = createChoice(element('span', 'glyph', MARK.EVERYONE), { type: COMMAND.SELECT, slots: companions });
-  const spokes = [
-    createChoice(element('span', 'glyph', MARK.CALL_BACK), { type: COMMAND.FOLLOW, slots: companions }),
-    ...companions.map((slot) => createChoice(
-      picture(portraitOf(world.party[slot].kind), PORTRAIT),
-      { type: COMMAND.SELECT, slots: [slot] },
-      world.party[slot],
-    )),
-  ];
-  const spokeAngle = (Math.PI * 2) / spokes.length;
-  spokes.forEach(({ view }, i) => {
-    const angle = DOWN + i * spokeAngle;
-    view.style.left = `${Math.cos(angle) * SPOKE_LENGTH}px`;
-    view.style.top = `${Math.sin(angle) * SPOKE_LENGTH}px`;
-  });
-  const choices = [hub, ...spokes];
-  const wheel = element('div', 'wheel', ...choices.map(({ view }) => view));
+export function createWheel(world) {
+  const wheel = element('div', 'wheel');
   wheel.hidden = true;
   document.body.append(wheel);
 
   let start = null;
   let centre = null;
-  let highlighted = hub;
+  let order = null;
+  let hub = null;
+  let spokes = [];
+  let highlighted = null;
 
   const highlight = (choice) => {
-    highlighted.view.classList.remove('highlighted');
+    highlighted?.view.classList.remove('highlighted');
     highlighted = choice;
     highlighted.view.classList.add('highlighted');
   };
@@ -43,17 +29,24 @@ export function createWheel(world, companions) {
     const awayX = x - centre.x;
     const awayY = y - centre.y;
     if (Math.hypot(awayX, awayY) < HUB_RADIUS) return hub;
-    const turn = Math.round((Math.atan2(awayY, awayX) - DOWN) / spokeAngle);
+    const turn = Math.round((Math.atan2(awayY, awayX) - DOWN) / turnBetween(spokes));
     return spokes[(turn + spokes.length) % spokes.length];
   };
 
   return {
     isOpen: () => !wheel.hidden,
-    open(x, y) {
+    open(x, y, slots, givenOrder) {
+      order = givenOrder;
       start = { x, y };
       centre = { x: keepInside(x, window.innerWidth), y: keepInside(y, window.innerHeight) };
+      hub = createChoice(mark(MARK.EVERYONE), slots);
+      spokes = [
+        { ...createChoice(mark(MARK.CALL_BACK), slots), recalls: true },
+        ...slots.map((slot) => createChoice(picture(portraitOf(world.party[slot].kind)), [slot], world.party[slot].health <= 0)),
+      ];
+      arrange(spokes);
+      wheel.replaceChildren(hub.view, ...spokes.map(({ view }) => view));
       wheel.style.translate = `${centre.x}px ${centre.y}px`;
-      for (const { view, member } of spokes) view.classList.toggle('fallen', member?.health <= 0);
       highlight(hub);
       wheel.hidden = false;
     },
@@ -63,7 +56,8 @@ export function createWheel(world, companions) {
     },
     choose() {
       wheel.hidden = true;
-      return highlighted.command;
+      const { slots, recalls } = highlighted;
+      return recalls ? { type: COMMAND.FOLLOW, slots } : { ...order, slots };
     },
     close() {
       wheel.hidden = true;
@@ -71,8 +65,24 @@ export function createWheel(world, companions) {
   };
 }
 
-function createChoice(icon, command, member) {
-  return { view: element('div', 'choice', icon), command, member };
+function createChoice(icon, slots, fallen = false) {
+  return { view: element('div', fallen ? 'choice fallen' : 'choice', icon), slots };
+}
+
+function mark(character) {
+  return element('span', 'glyph', character);
+}
+
+function arrange(spokes) {
+  spokes.forEach(({ view }, i) => {
+    const angle = DOWN + i * turnBetween(spokes);
+    view.style.left = `${Math.cos(angle) * SPOKE_LENGTH}px`;
+    view.style.top = `${Math.sin(angle) * SPOKE_LENGTH}px`;
+  });
+}
+
+function turnBetween(spokes) {
+  return (Math.PI * 2) / spokes.length;
 }
 
 function keepInside(value, length) {
