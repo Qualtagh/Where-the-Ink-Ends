@@ -600,7 +600,7 @@ button {
   font: 700 30px/36px "Noto Emoji";
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1216px) {
   .spine {
     display: grid;
     grid-template-columns: auto 22px auto;
