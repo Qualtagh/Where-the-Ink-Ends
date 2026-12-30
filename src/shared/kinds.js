@@ -8,42 +8,33 @@ const ANIMAL_PLACES = Object.freeze([PLACE.CHARM]);
 
 export const PARTY = Object.freeze([
   {
-    kind: 'hero', health: 40, speed: 5.4, size: 0.3, weapon: 'bow', gear: { body: 'coat', feet: 'boot' }, places: PERSON_PLACES,
+    kind: 'hero', name: 'Osric', health: 40, speed: 5.4, size: 0.3, weapon: 'bow', gear: { body: 'coat', feet: 'boot' }, places: PERSON_PLACES,
     temper: TEMPER.FOLLOW, boldness: 8, nerve: 14, retreatsAt: 0.35, comfort: 3.5,
   },
   {
-    kind: 'guard', health: 60, speed: 5, size: 0.32, weapon: 'sword', gear: { head: 'helmet', body: 'vest', feet: 'boot' }, places: PERSON_PLACES,
+    kind: 'guard', name: 'Rowan', health: 60, speed: 5, size: 0.32, weapon: 'sword', gear: { head: 'helmet', body: 'vest', feet: 'boot' }, places: PERSON_PLACES,
     temper: TEMPER.FOLLOW, boldness: 5.5, nerve: 12, retreatsAt: 0.3,
   },
   {
-    kind: 'scribe', health: 30, speed: 4.9, size: 0.3, weapon: 'wand', gear: { body: 'robe', feet: 'boot' }, places: PERSON_PLACES,
+    kind: 'scribe', name: 'Maren', health: 30, speed: 4.9, size: 0.3, weapon: 'wand', gear: { body: 'robe', feet: 'boot' }, places: PERSON_PLACES,
     temper: TEMPER.FOLLOW, boldness: 9.5, nerve: 40, retreatsAt: 0.45, comfort: 4,
   },
   {
-    kind: 'dog', health: 35, speed: 6.4, size: 0.3, weapon: 'fangs', gear: {}, places: ANIMAL_PLACES,
+    kind: 'dog', name: 'Bruno', health: 35, speed: 6.4, size: 0.3, weapon: 'fangs', gear: {}, places: ANIMAL_PLACES,
     temper: TEMPER.PATROL, boldness: 8, nerve: 7, retreatsAt: 0.3,
   },
   {
-    kind: 'cat', health: 25, speed: 6.6, size: 0.24, weapon: 'claws', gear: {}, places: ANIMAL_PLACES,
+    kind: 'cat', name: 'Soot', health: 25, speed: 6.6, size: 0.24, weapon: 'claws', gear: {}, places: ANIMAL_PLACES,
     temper: TEMPER.ROAM, boldness: 9, nerve: 5, retreatsAt: 0.5, biggestPrey: 0.31,
   },
 ]);
 
 export const FOES = Object.freeze({
-  rat: { health: 3, speed: 4.3, damage: 1, size: 0.24, sight: 11, patience: 5, courage: 3, takes: { [HARM.CLAW]: 3, [HARM.BITE]: 1.5 } },
-  spider: { health: 4, speed: 3.8, damage: 1.2, size: 0.3, sight: 10, patience: 4, flanks: true, takes: { [HARM.FIRE]: 2, [HARM.CUT]: 1.5 } },
-  scorpion: {
-    health: 8, speed: 3.4, damage: 2, size: 0.34, sight: 9, patience: 2.5,
-    takes: { [HARM.CHOP]: 2, [HARM.CRUSH]: 2, [HARM.PIERCE]: 0.6, [HARM.CLAW]: 0.5 },
-  },
-  rhino: {
-    health: 16, speed: 3, damage: 3.5, size: 0.44, sight: 12, patience: 7, charges: true,
-    takes: { [HARM.THRUST]: 2, [HARM.PIERCE]: 0.7, [HARM.CLAW]: 0.4 },
-  },
-  hollow: {
-    health: 22, speed: 2.6, damage: 5, size: 0.36, sight: 16, patience: 25,
-    takes: { [HARM.BITE]: 2.5, [HARM.CHOP]: 1.8, [HARM.CRUSH]: 2, [HARM.PIERCE]: 0.6, [HARM.CLAW]: 0.5 },
-  },
+  rat: { health: 3, speed: 4.3, damage: 1, size: 0.24, sight: 11, patience: 5, courage: 3, takes: { [HARM.CLAW]: 3 } },
+  spider: { health: 4, speed: 3.8, damage: 1.2, size: 0.3, sight: 10, patience: 4, flanks: true },
+  scorpion: { health: 8, speed: 3.4, damage: 2, size: 0.34, sight: 9, patience: 2.5 },
+  rhino: { health: 16, speed: 3, damage: 3.5, size: 0.44, sight: 12, patience: 7, charges: true },
+  hollow: { health: 22, speed: 2.6, damage: 5, size: 0.36, sight: 16, patience: 25, takes: { [HARM.PIERCE]: 0.4 } },
 });
 
 export const FOE_ORDER = Object.freeze([

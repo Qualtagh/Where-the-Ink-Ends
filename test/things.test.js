@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND, EVENT } from '../src/shared/commands.js';
 import { isSolid } from '../src/shared/grid.js';
-import { wearGear } from '../src/shared/gear.js';
+import { outfitWith, statsOf, wearGear } from '../src/shared/gear.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { addFoe, aloneWith, openMap, run, steer } from './field.js';
 
@@ -188,6 +188,22 @@ test('putting on a hat returns the old one to the bag', () => {
   run(world, 0.1, [{ type: COMMAND.EQUIP, slot: 1, item: 'crown' }]);
   assert.equal(world.party[1].gear.head, 'crown');
   assert.deepEqual(world.bag, { helmet: 1 });
+});
+
+test('picking the weapon already in hand loses nothing', () => {
+  const world = createWorld(openMap());
+  world.bag.bow = 1;
+  run(world, 0.1, [{ type: COMMAND.EQUIP, slot: 0, item: 'bow' }]);
+  assert.equal(world.hero.weapon, 'bow');
+  assert.deepEqual(world.bag, { bow: 1 });
+});
+
+test('trying on faster boots raises only the total speed', () => {
+  const { hero } = createWorld(openMap());
+  const now = statsOf(hero).speed;
+  const then = statsOf(hero, outfitWith(hero, 'hikingBoot')).speed;
+  assert.equal(then.own, now.own);
+  assert.ok(then.total > now.total);
 });
 
 test('a bomb hurts foes where it is thrown and spares the party', () => {
