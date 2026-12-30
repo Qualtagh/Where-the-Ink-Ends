@@ -1,6 +1,7 @@
 import { EVENT } from './commands.js';
 import { collect, scatter } from './drops.js';
 import { PROP_KINDS, removeProp, setSolid, USE } from './props.js';
+import { approach, STRANGERS } from './strangers.js';
 
 const FULL_UDDER_SECONDS = 45;
 const DOOR_KEEPS_CLEAR = 0.8;
@@ -9,7 +10,10 @@ export const FOLK = Object.freeze({
   elder: {
     lines: [
       'Eat herbs when you\'re hurt. They help.',
+      'Soldiers of bone took a young man to the ruin in the south.',
+      'Give the cat some milk. It will follow you anywhere.',
       'Rats pour out of a hole in the east. It hides a fine bow.',
+      'A woman went into the cave with a candle. She never came out.',
       'Nobody hunts rats like a cat.',
       'Arrows slip between the bones of a skeleton. Take a sword.',
       'The second hole is worse. But it hides a trident.',
@@ -21,15 +25,21 @@ export const FOLK = Object.freeze({
   cow: { gives: 'milk' },
 });
 
+export function isPerson({ kind }) {
+  return FOLK[kind] !== undefined || STRANGERS[kind] !== undefined;
+}
+
 export function isUsable(thing) {
-  if (FOLK[thing.kind]) return true;
+  if (isPerson(thing)) return !thing.unseen;
   return PROP_KINDS[thing.kind]?.use !== undefined && !thing.opened && !thing.burning && !thing.unseen;
 }
 
 export function useThing(world, thing) {
   if (thing.kind === 'elder') talk(world, thing);
   else if (thing.kind === 'cow') milk(world, thing);
-  else useProp[PROP_KINDS[thing.kind].use](world, thing);
+  else if (STRANGERS[thing.kind]) {
+    if (world.strangers.includes(thing)) approach(world, thing);
+  } else useProp[PROP_KINDS[thing.kind].use](world, thing);
 }
 
 const useProp = {

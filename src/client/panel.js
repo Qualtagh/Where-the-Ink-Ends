@@ -12,7 +12,15 @@ export function createPanel(world, controls, tooltip, menu) {
   const drag = createDrag();
   const hotbar = createHotbar(world, controls, tooltip);
   const inventory = createInventory(world, controls, hotbar, drag, tooltip);
-  const cards = world.party.map((member, slot) => createCard(world, controls, tooltip, member, slot));
+  const cards = [];
+  const row = element('div', 'compartment cards');
+  const welcomeNewcomers = () => {
+    for (const [slot, member] of [...world.party.entries()].slice(cards.length)) {
+      const card = createCard(world, controls, tooltip, member, slot);
+      cards.push(card);
+      row.append(card.view);
+    }
+  };
   const action = (text, key, press, mark) => {
     const button = iconButton('action glyph', text, press, mark);
     tooltip.explain(button, () => ({ text, key }));
@@ -33,7 +41,7 @@ export function createPanel(world, controls, tooltip, menu) {
   );
   const panel = element(
     'div', 'spine',
-    element('div', 'compartment cards', ...cards.map(({ view }) => view)),
+    row,
     element('div', 'band'),
     element('div', 'compartment quickSlots', hotbar.view),
     element('div', 'band'),
@@ -60,6 +68,8 @@ export function createPanel(world, controls, tooltip, menu) {
   return {
     update() {
       write(sky, world.night ? MARK.NIGHT : MARK.DAY);
+      welcomeNewcomers();
+      setHidden(waiting, world.party.length === 1);
       for (const card of cards) card.update();
       hotbar.update();
       setShare(slow, Math.max(0, world.slowLeft) / SLOW_SECONDS);

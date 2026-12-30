@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
 import { FONT } from './fonts.js';
-import { bakeBlocks, bakeColour, bakeEngraved, bakeFan, bakeGlow, bakeRim, bakeText, context, createCanvas } from './bake.js';
+import { bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeGlow, bakeRim, bakeText, context, createCanvas } from './bake.js';
 import { GRADE } from './colour.js';
 
 const LEAF = Object.freeze({
@@ -48,6 +48,12 @@ const TABLE = Object.freeze([
   ['top', 0, 0, 180, 52], ['side', 0, 50, 180, 18],
 ]);
 
+const CART = Object.freeze([
+  ['side', 176, 76, 84, 10], ['top', 8, 36, 176, 16], ['side', 8, 54, 176, 14], ['top', 8, 70, 176, 16],
+  ['side', 14, 24, 12, 70], ['side', 88, 24, 12, 70], ['side', 166, 24, 12, 70],
+]);
+const bakeCart = (colours) => bakeOnWheels(bakeBlocks(CART, colours), bakeText('☸', { family: FONT.SYMBOLS, colour: colours.wheel, outline: 4 }), [0.16, 0.56]);
+
 const RECIPES = Object.freeze({
   ...scenery('pine', '🌲', PINE),
   ...scenery('oak', '🌳', LEAF),
@@ -64,6 +70,8 @@ const RECIPES = Object.freeze({
   ...toned('books', '📚'),
   table: () => bakeBlocks(TABLE, { top: '#8d6c4b', side: '#6d5138' }),
   [dayName('table')]: () => bakeBlocks(TABLE, { top: '#d2ab7c', side: '#ab845a' }),
+  cart: () => bakeCart({ top: '#8d6c4b', side: '#6d5138', wheel: '#4a3726' }),
+  [dayName('cart')]: () => bakeCart({ top: '#d2ab7c', side: '#ab845a', wheel: '#7d5c3c' }),
   ...toned('chair', '🪑'),
   ...toned('crate', '📦'),
   ...toned('barrel', '🛢️'),
@@ -125,6 +133,7 @@ const RECIPES = Object.freeze({
   blightShield: engraved('🛡️', { line: BLIGHTED.fill, fill: BLIGHTED.line }),
   blightBoot: engraved('👢', BLIGHTED),
   blightSword: engraved('🗡️', { ...BLIGHTED, onlyBody: true }),
+  disc: () => bakeText('●', { family: FONT.SYMBOLS }),
   block: () => bakeText('■', { family: FONT.SYMBOLS }),
   arrow: () => bakeText('➳', { family: FONT.SYMBOLS, colour: '#e8d9b4', outline: 6 }),
   nest: engraved('🕳️', { line: BLIGHTED.fill, fill: BLIGHTED.line }),

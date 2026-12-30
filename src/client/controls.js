@@ -189,5 +189,6 @@ function nextStanding(world, current, direction) {
 function neighbourWeapon(world, direction) {
   const { hero, bag } = world;
   const owned = Object.keys(ITEMS).filter((item) => isWeapon(item) && (item === hero.weapon || bag[item] > 0));
+  if (owned.length === 0) return hero.weapon;
   return owned[(owned.indexOf(hero.weapon) + direction + owned.length) % owned.length];
 }

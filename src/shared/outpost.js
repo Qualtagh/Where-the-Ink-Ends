@@ -6,9 +6,9 @@ export const OUTPOST = Object.freeze({
   top: 38,
   rows: Object.freeze([
     '####D############',
-    '#.......#.......#',
-    '#.......#.......#',
-    '#.......#.......#',
+    '#..#....#.......#',
+    '#..#....#.......#',
+    '##D#....#.......#',
     '#...............#',
     '#...............#',
     '#.......#.......#',
@@ -24,7 +24,7 @@ export const OUTPOST = Object.freeze({
 const FURNITURE = Object.freeze([
   ['chest', 76.4, 40.1, { holds: { wand: 1, bomb: 3, potion: 2 } }],
   ['sign', 74.4, 40.4, { words: CANDLE_HINT }], ['table', 73.2, 40], ['chair', 72.1, 40.4], ['crate', 71.6, 43.6], ['crate', 77.2, 45.4], ['barrel', 74.4, 46.2], ['barrel', 75.4, 46.5],
-  ['lantern', 77.3, 41.6], ['tent', 65, 41.4], ['crate', 69.2, 39.9], ['rock', 66.9, 43.8], ['vase', 63.6, 44.4], ['lantern', 63.6, 46.4],
+  ['lantern', 77.3, 41.6], ['tent', 68.4, 44.2], ['chest', 69.2, 39.9, { holds: { sword: 1, helmet: 1 } }], ['rock', 66.9, 43.8], ['vase', 63.6, 44.4], ['lantern', 63.6, 46.4],
   ['bed', 64.4, 49.4], ['crate', 67.6, 47.4], ['barrel', 69.2, 49.4], ['lantern', 67.6, 37.4], ['rock', 72.6, 49.2],
   ['sign', 64.6, 32.8, { words: ['blightSkull', 'eye', 'to', 'chest'] }],
   ['fern', 61, 38.6], ['fern', 64.8, 36.9], ['fern', 60.8, 43.2], ['fern', 60.8, 47.6], ['fern', 64.6, 52], ['fern', 66.8, 52.7], ['fern', 69.4, 51.8],
@@ -48,4 +48,4 @@ function outpostProps() {
   ];
 }
 
-export const OUTPOST_PLACE = Object.freeze({ name: 'outpost', plan: OUTPOST, props: outpostProps(), sentries: SENTRIES, chambers: [] });
+export const OUTPOST_PLACE = Object.freeze({ name: 'outpost', plan: OUTPOST, props: outpostProps(), sentries: SENTRIES, strangers: [{ kind: 'guard', x: 64, y: 40.2, weapon: 'fists', gear: { body: 'vest', feet: 'boot' } }], chambers: [] });

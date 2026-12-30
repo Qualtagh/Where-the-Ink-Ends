@@ -1,14 +1,18 @@
 import { COMMAND } from '../src/shared/commands.js';
 import { createGrid, fillCells } from '../src/shared/grid.js';
-import { FOES } from '../src/shared/kinds.js';
+import { FOES, PARTY } from '../src/shared/kinds.js';
 import { step } from '../src/shared/simulation.js';
 
 export const FRAME = 1 / 60;
 
-export function openMap({ width = 40, height = 20, walls = [], nests = [], turrets = [], sentries = [], chambers = [], places = [{ name: 'here', props: [], sentries, chambers }], props = [], folk = [], fires = [] } = {}) {
+export function wholeParty({ x, y }) {
+  return PARTY.map(({ kind }, slot) => ({ kind, x: x + (slot - 2) * 1.3, y: y + (slot % 2) * 0.9 }));
+}
+
+export function openMap({ width = 40, height = 20, walls = [], nests = [], turrets = [], sentries = [], chambers = [], places = [{ name: 'here', props: [], sentries, chambers }], props = [], folk = [], fires = [], party = wholeParty({ x: 5, y: 10 }), strangers = [], strays = [] } = {}) {
   const grid = createGrid(width, height);
   for (const [left, top, right, bottom] of walls) fillCells(grid, grid.solid, left, top, right, bottom);
-  return { width, height, grid, props, folk, fires, nests, turrets, places, camp: { x: 5, y: 10 } };
+  return { width, height, grid, props, folk, fires, nests, turrets, places, party, strangers, strays, camp: { x: 5, y: 10 } };
 }
 
 export function addFoe(world, kind, x, y, changes = {}) {

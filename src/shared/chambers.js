@@ -5,7 +5,7 @@ import { postSentry } from './watch.js';
 export function addChambers(world, place) {
   const chambers = chambersOf(place);
   world.chambers.push(...chambers);
-  for (const prop of world.props.values()) if (chambers.some((chamber) => holds(chamber, prop))) prop.unseen = true;
+  for (const thing of [...world.props.values(), ...world.strangers]) if (chambers.some((chamber) => holds(chamber, thing))) thing.unseen = true;
 }
 
 export function restoreChambers(world, place, found) {
@@ -21,7 +21,7 @@ export function explore(world) {
     if (chamber.found || !world.party.some((member) => isStanding(member) && holds(chamber, member))) continue;
     chamber.found = true;
     const props = [...world.props.values()].filter((prop) => prop.unseen && holds(chamber, prop));
-    for (const prop of props) prop.unseen = false;
+    for (const thing of [...props, ...world.strangers.filter((stranger) => holds(chamber, stranger))]) thing.unseen = false;
     for (const dweller of chamber.dwellers) postSentry(world, dweller);
     world.events.push({ type: EVENT.CHAMBER_FOUND, chamber, props });
   }

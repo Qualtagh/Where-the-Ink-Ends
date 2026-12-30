@@ -57,4 +57,4 @@ function caveProps() {
   ];
 }
 
-export const CAVE_PLACE = Object.freeze({ name: 'cave', plan: CAVE, props: caveProps(), sentries: [], chambers: CHAMBERS });
+export const CAVE_PLACE = Object.freeze({ name: 'cave', plan: CAVE, props: caveProps(), sentries: [], strangers: [{ kind: 'scribe', x: 66.8, y: 7 }], chambers: CHAMBERS });

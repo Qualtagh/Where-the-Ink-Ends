@@ -1,7 +1,8 @@
-import { CAMPFIRE, FIELD, HOUSE, streamX } from '../../shared/map.js';
+import { CAMPFIRE, HOUSE, streamX } from '../../shared/map.js';
 import { HARM } from '../../shared/materials.js';
 import { hash } from '../../shared/noise.js';
 import { heightOf } from '../../shared/props.js';
+import { SHORE } from '../../shared/road.js';
 import { mixHex } from '../art/colour.js';
 import { texture } from '../art/library.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
@@ -84,6 +85,15 @@ export function buildScenery(stage, { props, chambers }, effects) {
     },
     shake(prop) {
       if (views.get(prop)?.sprite) shaking.set(prop, SHAKE_SECONDS);
+    },
+    erase(prop) {
+      const view = views.get(prop);
+      if (!view) return;
+      views.delete(prop);
+      shaking.delete(prop);
+      clear(view);
+      view.sprite.destroy({ children: true });
+      effects.dissolve(prop.x, prop.y, heightOf(prop));
     },
     remove(prop, harm) {
       const view = views.get(prop);
@@ -245,7 +255,7 @@ function buildCampfire(stage, flames) {
 function buildRipples(stage) {
   const ripples = [];
   for (let i = 0; i < 70; i += 1) {
-    const homeY = hash(i, 3) * FIELD.height;
+    const homeY = hash(i, 3) * SHORE;
     const ripple = glyphSprite('~', 0.16, { anchorY: 0.5, tint: 0x9cc0cc });
     ripple.position.set(streamX(homeY) + (hash(i, 8) - 0.5) * 2.6, homeY);
     ripple.homeY = homeY;

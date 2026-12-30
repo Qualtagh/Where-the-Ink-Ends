@@ -16,6 +16,7 @@ export const WEAPONS = Object.freeze({
   pickaxe: { attack: ATTACK.SLASH, harm: HARM.CRUSH, reach: 1.5, pause: 0.7, damage: 5, arc: 0.7 },
   trident: { attack: ATTACK.SLASH, harm: HARM.THRUST, reach: 2.7, pause: 0.38, damage: 9, arc: 1.4 },
   wand: { attack: ATTACK.FIREBALL, harm: HARM.FIRE, reach: 9.5, pause: 1.4, damage: 4 },
+  fists: { attack: ATTACK.SCRATCH, harm: HARM.CRUSH, reach: 1.2, pause: 0.45, damage: 1.5 },
   fangs: { attack: ATTACK.BITE, harm: HARM.BITE, reach: 1.4, pause: 0.45, damage: 4 },
   claws: { attack: ATTACK.SCRATCH, harm: HARM.CLAW, reach: 1.4, pause: 0.25, damage: 2.5 },
 });
@@ -53,7 +54,7 @@ export const ITEMS = Object.freeze({
 export const QUICK_SLOTS = 10;
 
 export function isWeapon(item) {
-  return ITEMS[item].place === PLACE.HAND;
+  return ITEMS[item]?.place === PLACE.HAND;
 }
 
 export function isGear(item) {

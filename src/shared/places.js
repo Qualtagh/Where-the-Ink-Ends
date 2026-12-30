@@ -2,6 +2,7 @@ import { addChambers } from './chambers.js';
 import { ORDER } from './commands.js';
 import { hasTileWithin, isInside } from './plan.js';
 import { addProps, clearProps } from './props.js';
+import { leaveStranger } from './strangers.js';
 import { postSentry } from './watch.js';
 
 const ROOM_AROUND = 1.5;
@@ -9,6 +10,7 @@ const ROOM_AROUND = 1.5;
 export function settle(world, place) {
   world.places.push(place.name);
   addProps(world, place.props);
+  for (const stranger of place.strangers ?? []) leaveStranger(world, stranger);
   addChambers(world, place);
   for (const sentry of place.sentries) postSentry(world, sentry);
 }

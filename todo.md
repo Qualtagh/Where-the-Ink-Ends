@@ -33,6 +33,8 @@ Everything the player can see should be usable or destructible in a way that fit
 | Sentry | sneak past it; fell it with one blow from behind; it calls the others and raises a shield | distract it with a noise |
 | Nest | shoot it or beat its brood; leaves a reward | throw something in; seal it early |
 | Old woman | talks, gives herbs once | trade; errands |
+| Cart | open once, chop, burn | push; load with goods |
+| Dog, cat, prisoner, scribe | met in the world and won over, each in a different way | errands of their own |
 | Cow | gives milk every 45 seconds | feed, lead, ride |
 | Wood, stone, cloth | collected | crafting and building |
 
