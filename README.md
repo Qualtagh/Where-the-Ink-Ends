@@ -45,7 +45,7 @@ Open the printed URL in Chrome or Firefox.
 | R | attack foes within reach by oneself, on or off |
 | C | sneak or walk |
 | Space | slow motion on or off |
-| Sun or moon in the corner | day or night |
+| Corner button | a menu: full screen, day or night, begin a new world |
 
 On a touch screen:
 
@@ -55,7 +55,6 @@ On a touch screen:
 | A foe | fight it until it falls |
 | A thing | use it, or break it if the weapon in hand can |
 | A bomb in a quick slot | take it in hand; the next touch on the field throws it |
-| Frame in the corner | full screen |
 
 Attacking by oneself starts on with a touch screen and off with a mouse, and the browser remembers a change.
 

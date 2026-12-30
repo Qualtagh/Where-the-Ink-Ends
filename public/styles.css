@@ -504,20 +504,44 @@ button {
 .corner {
   position: fixed;
   top: max(10px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
-  display: flex;
-  gap: 18px;
+  right: max(12px, env(safe-area-inset-right));
 }
 
 .corner button {
+  width: 44px;
+  height: 44px;
   color: var(--parchment);
   font-size: 30px;
+  line-height: 44px;
+  text-align: center;
   -webkit-text-stroke: 5px var(--hollow);
   paint-order: stroke fill;
 }
 
-.fullScreen {
-  display: none;
+.choices {
+  position: absolute;
+  top: 100%;
+}
+
+.anew {
+  position: relative;
+}
+
+.question {
+  position: absolute;
+  top: -4px;
+  right: calc(100% + 6px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 80px);
+  padding: 4px 6px 4px 12px;
+  background: #2c1710;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  box-shadow: 0 3px 10px #000b;
+  font: 15px/20px "Noto Sans";
 }
 
 .tooltip {
@@ -619,10 +643,6 @@ button {
 }
 
 @media (pointer: coarse) {
-  .fullScreen {
-    display: block;
-  }
-
   .cursor,
   .keycap {
     display: none;
