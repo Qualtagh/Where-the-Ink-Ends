@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { hurt } from '../src/shared/combat.js';
 import { COMMAND, EVENT } from '../src/shared/commands.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { aloneWith, distance, openMap, run, steer } from './field.js';
@@ -95,6 +96,48 @@ test('a sentry that survives a blow raises the alarm for those around it', () =>
   run(world, 1, [steer({ attack: true })]);
   assert.ok(sentry.health > 0 && sentry.health < sentry.maxHealth);
   assert.ok(world.foes.every(({ awake }) => awake));
+});
+
+test('an alarmed sentry raises a shield that softens blows, and lowers it back at its post', () => {
+  const lossWhen = (awake) => {
+    const { world, sentry } = watched({ at: [20, 10], facing: EAST });
+    sentry.notice = 0.9;
+    if (awake) sentry.provoked = true;
+    run(world, 0.02);
+    const before = sentry.health;
+    hurt(world, sentry, 5);
+    return { loss: before - sentry.health, sentry, world };
+  };
+  const ready = lossWhen(true);
+  assert.ok(ready.loss < lossWhen(false).loss / 2);
+  assert.ok(ready.sentry.gear.offhand);
+  run(ready.world, 12);
+  assert.equal(ready.sentry.awake, false);
+  assert.equal(ready.sentry.gear.offhand, undefined);
+});
+
+test('a sentry that has begun to notice is not surprised by a blow', () => {
+  const lossAt = (notice) => {
+    const { world, sentry } = watched({ facing: EAST });
+    sentry.notice = notice;
+    hurt(world, sentry, 1);
+    return sentry.maxHealth - sentry.health;
+  };
+  assert.ok(lossAt(0) > lossAt(0.9) * 2);
+});
+
+test('a sentry that sees another fall raises the alarm and one looking away does not', () => {
+  const wakesWhenFacing = (facing) => {
+    const { world } = watched({
+      hero: [2, 18], sentries: [{ kind: 'hollow', route: [[14, 10]], facing: EAST }, { kind: 'hollow', route: [[19, 10]], facing }],
+    });
+    const [fallen, witness] = world.foes;
+    fallen.health = 0;
+    run(world, 0.2);
+    return witness.awake;
+  };
+  assert.equal(wakesWhenFacing(WEST), true);
+  assert.equal(wakesWhenFacing(EAST), false);
 });
 
 test('an explosion alarms sentries out of its reach', () => {

@@ -34,7 +34,7 @@ export const FOES = Object.freeze({
   spider: { health: 4, speed: 3.8, damage: 1.2, size: 0.3, sight: 10, patience: 4, flanks: true },
   scorpion: { health: 8, speed: 3.4, damage: 2, size: 0.34, sight: 9, patience: 2.5 },
   rhino: { health: 16, speed: 3, damage: 3.5, size: 0.44, sight: 12, patience: 7, charges: true, breaches: true },
-  hollow: { health: 22, speed: 2.6, damage: 5, size: 0.36, sight: 16, patience: 25, breaches: true, takes: { [HARM.PIERCE]: 0.4 } },
+  hollow: { health: 22, speed: 2.6, damage: 5, size: 0.36, sight: 16, patience: 25, breaches: true, guard: { offhand: 'blightShield', armour: 0.7, damage: 7 }, takes: { [HARM.PIERCE]: 0.4 } },
 });
 
 export const FOE_ORDER = Object.freeze([
