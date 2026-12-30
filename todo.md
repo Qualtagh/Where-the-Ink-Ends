@@ -39,4 +39,3 @@ Everything the player can see should be usable or destructible in a way that fit
 ## Known gaps
 
 - Personalities are fixed. They should grow from traits and from what a companion lives through.
-- The world is not saved yet.

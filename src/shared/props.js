@@ -56,6 +56,16 @@ export function setUpProps(world, placed) {
   indexProps(world);
 }
 
+export function restoreProps(world, saved) {
+  for (const { solid, ...facts } of saved) {
+    const prop = { ...facts, maxHealth: PROP_KINDS[facts.kind].health, solid: false };
+    world.props.set(prop.id, prop);
+    setSolid(world, prop, solid);
+    if (prop.burning) startBurning(world, prop);
+  }
+  indexProps(world);
+}
+
 export function addProp(world, spot) {
   const prop = enter(world, spot);
   indexProps(world);
@@ -103,9 +113,13 @@ export function ignite(world, prop) {
   prop.burning = true;
   prop.spreadsIn = burns / 2;
   prop.scorchesIn = SCORCH_PAUSE;
+  startBurning(world, prop);
+  world.events.push({ type: EVENT.PROP_CHANGED, prop });
+}
+
+function startBurning(world, prop) {
   world.burning.add(prop);
   heatAround(world, prop, 1);
-  world.events.push({ type: EVENT.PROP_CHANGED, prop });
 }
 
 function heatAround(world, prop, change) {

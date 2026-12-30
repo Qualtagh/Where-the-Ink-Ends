@@ -23,6 +23,7 @@ export function createView(stage, world) {
   const highlight = createHighlights(stage, world, scenery);
   const turrets = world.turrets.map((turret) => createTurret(stage, turret));
   const nests = world.nests.map((nest) => createNest(stage, nest));
+  for (const shot of world.shots) effects[shot.attack](shot);
   let time = 0;
 
   const show = {
@@ -43,7 +44,6 @@ export function createView(stage, world) {
     [EVENT.PICKED]: ({ item, x, y }) => effects.rise(item, x, y),
     [EVENT.HEALED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),
     [EVENT.SPOKE]: ({ source, words }) => effects.speak(source, words),
-    [EVENT.SLEPT]: () => { stage.night = !stage.night; },
   };
 
   return {

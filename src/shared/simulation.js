@@ -26,11 +26,11 @@ export function createWorld(map = createMap()) {
   const world = {
     map, foes: [], shots: [], events: [], nests: createNests(map),
     turrets: map.turrets.map((spot) => ({ ...spot, aim: 0, cooldown: 0 })),
-    partyFlow: createFlow(map.grid), breachFlow: createFlow(map.grid, { breaches: true }), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, breachAge: Infinity,
+    partyFlow: createFlow(map.grid), breachFlow: createFlow(map.grid, { breaches: true }), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, breachFlowDue: false,
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, attack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
-    bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, slowLeft: 0, sinceDefeat: 0, heroDown: 0, nextId: 1, nextPropId: 0,
+    bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, slowLeft: 0, sinceDefeat: 0, heroDown: 0, nextId: 1, nextPropId: 0,
   };
   setUpProps(world, map.props);
   world.party = PARTY.map((kind, slot) => ({
@@ -104,12 +104,15 @@ function obey(world, command) {
     case COMMAND.TOGGLE_SLOW:
       world.slowLeft = world.slowLeft > 0 ? 0 : SLOW_SECONDS;
       break;
+    case COMMAND.TOGGLE_NIGHT:
+      world.night = !world.night;
+      break;
     default:
       throw new Error(`Unknown command: ${command.type}`);
   }
 }
 
-function thingById(world, id) {
+export function thingById(world, id) {
   return world.props.get(id) ?? [...world.foes, ...world.nests, ...world.folk].find((thing) => thing.id === id) ?? null;
 }
 
@@ -185,14 +188,14 @@ function refreshFlows(world, standing, dt) {
   const { grid } = world.map;
   const hunted = world.foes.length > 0 || world.nests.some((nest) => nest.awake);
   world.flowAge += dt;
-  world.breachAge += dt;
   if (world.flowAge >= FLOW_SECONDS) {
     world.flowAge = 0;
     spreadFlow(grid, world.heroFlow, [world.hero]);
     if (hunted) spreadFlow(grid, world.partyFlow, standing, CHASE_REACH);
-  } else if (hunted && world.breachAge >= FLOW_SECONDS) {
-    // Kept off the frame that spreads the other flows, so that no single frame pays for all three.
-    world.breachAge = 0;
+    // Left to the next step, so that no single frame pays for all three flows.
+    world.breachFlowDue = hunted;
+  } else if (world.breachFlowDue) {
+    world.breachFlowDue = false;
     spreadFlow(grid, world.breachFlow, standing, CHASE_REACH);
   }
 }
