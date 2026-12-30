@@ -1,7 +1,8 @@
 import { FONT } from '../art/fonts.js';
 import { context, createCanvas } from '../art/bake.js';
-import { blightAt, TERRAIN, terrainAt } from '../../shared/map.js';
+import { blightAt, terrainAt } from '../../shared/map.js';
 import { hash, noise } from '../../shared/noise.js';
+import { TERRAIN } from '../../shared/terrain.js';
 
 const CELL_WIDTH = 0.36;
 const CELL_HEIGHT = 0.46;

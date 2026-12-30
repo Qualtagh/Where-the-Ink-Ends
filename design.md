@@ -6,7 +6,7 @@ The decisions the game is built on. Unsorted inspiration lives in [mechanic-idea
 
 An open-world 2D game in real time, drawn with characters and emoji. What a glyph looks like is what it does: fire burns, water douses, a key opens a lock.
 
-It offers several ways to play, and the player picks one by going somewhere or starting something. The game never forces a switch to intense action.
+It offers several ways to play, and the player picks one by going somewhere or starting something. The game never forces a switch to intense action: even the flight begins only when the player rings for it.
 
 - **Tactics and stealth**, like Commandos: place party members, sneak, strike together.
 - **Horde battles**, like Alien Shooter.
@@ -20,20 +20,28 @@ It offers several ways to play, and the player picks one by going somewhere or s
 
 The world is a written manuscript, so things are what they are written as. A blight is erasing it from the farthest edges inward.
 
-- The hero wakes alone at a small camp, a tent beside a road that is being erased from behind. The blank stays a few steps away and harms nobody, but it closes the way back. This is the only linear part: the road ends at a crossing, and from there everything is open.
+- The game begins in a village at the edge of the blight and moves, by the player's own choice, to a calm land far from it. The open world starts there.
+- The hero wakes alone on a road that is being erased from behind. The blank stays a few steps away and harms nobody, but it closes the way back.
+- The village is closed in, and it is plain to see why: trees too old for any axe or fire stand on three sides, and the blight has taken the only road and the land in the east. Inside, everything is open and can be done in any order.
 - The house at the camp belongs to the old woman's son. She speaks first when someone comes and lets them live there. Her farm and the cow are behind it.
 - The edge of the blank is never still: it seeps in and out, and letters come loose from the ground.
+- The flight is the one scripted event. A bell by the campfire calls the king's people. The first pull only asks, and says if a companion has not been found yet; nothing forces the player to ring it, and the old woman speaks of it again once nobody is left to find.
+- After the second pull the campfire dies, the blank rushes to the stream and hordes come out of it without end. The villagers run to a gate that the king's mages open in the west and hold for about a minute. Loose letters drift towards it from around the hero. Foes keep out of its light.
+- Whoever walks through the gate brings everyone along. Companions who fell or stayed behind are carried out alive but wounded. If the whole party falls, or the gate closes without it, the king's people fetch it, so the flight always ends in the calm land. No villager dies.
+- The gate closes for good and the blank covers the whole village, kept as it was. Companions who were never found stay there. Winning it back belongs to a much later stage and will be hard. *(idea)*
+- The calm land has a village where the old neighbours live and trade, and a house with a field that is the hero's own. Nothing hunts there by day or night, and the party wakes there after a defeat. It is closed in by the same old trees and a wall across the road to the border, until there are more lands to go to.
+- A theft is forgiven after the flight. A death at the storehouse is not: its guards go elsewhere, and the trader and the sister still want nothing to do with the party.
 - The heartland is safe enough for a peaceful life. Danger grows with distance, so where the player goes sets the difficulty.
 - The war at the frontier goes on without the player, as in Space Rangers. Regions change hands, and either side can win.
 - The front is a place: the blank edge in the east. It creeps in while nests feed it, about a step a minute with all three open, and gives way when one is closed. With every nest closed the land comes back by itself.
-- The blank is harmless. It waits a few steps from anyone, so it never catches or cuts off the party, and it never crosses into the heartland. What it covers, people included, is kept as it was and comes back with the land.
+- The blank is harmless. It waits a few steps from anyone, so it never catches or cuts off the party, and it never crosses into the heartland. The village lies outside the heartland, but only the flight lets the blank take it. What it covers, people included, is kept as it was and comes back with the land.
 - A beacon, made at a table and built like a wall, wins back the land around it and holds the edge while it stands. By night raiders come out of the blank to put it out, a few more each time. Four turrets beside it hold through a first night without the player.
 - The farthest nest lies under the blank at first. Closing the others or building beacons uncovers it.
 - News from the front reaches the player inside the world, through travellers, notices and refugees.
 - The player's fights, supplies and buildings change the odds.
 - The end of the war changes the world but does not end the game. If the blight wins, the heartland holds and can fight back.
 - The war advances only while the game is being played.
-- Day and night change light, sight and who is about. The player's first base is always a safe haven.
+- Day and night change light, sight and who is about. The hero's own house in the calm land is always a safe haven.
 - A base built in a dangerous frontier location is attacked at night. The player defends it in person at first, then builds a tower defence strong enough to hold without them and is free to leave. *(idea)*
 
 ## Playing
@@ -41,7 +49,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 - One lasting, saved world. No separate runs.
 - Stepping away from a fight brings health back within seconds, but every blow leaves part of its harm as a wound, up to half of one's health. Only food, a healer's bag or sleep closes wounds, so an unprepared party can always go on, with less to spare.
 - A bed, or a tent out of doors, passes the time until dusk or dawn and closes every wound. The front moves on meanwhile, and nobody sleeps with foes near. A healer's bag does the same for wounds at once.
-- A fallen party member can be revived by another. When everyone falls, the party wakes at the camp, or on the road if it has not found the camp yet, keeps its belongings, and time has passed at the frontier.
+- A fallen party member can be revived by another. When everyone falls, the party wakes at the camp, on the road if it has not found the camp yet, or at the hero's own house after the flight, keeps its belongings, and time has passed at the frontier.
 - The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. Each is won in its own way: the dog by a bone from a fallen foe, the cat by milk, the prisoner of the outpost by opening the door, the scribe by opening the secret door. None is needed to go on, and they can be found in any order. People use weapons. Animals fight as animals do: they bite and scratch.
 - With a mouse, the left button does what fits the thing under it: it uses a chest, a herb or a person, and attacks otherwise. Near enemies it always attacks, so a fight is never interrupted by a door. WASD walks.
 - With a finger, a touch walks to a place, uses a thing, or fights a foe until it falls. A thing the weapon can break is broken.
@@ -52,7 +60,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 - Every action the game needs can be done with fingers alone. Buttons that only fingers need are shown only on touch screens.
 - One bag without a limit, shared by the party. Things on the ground are picked up by walking near them.
 - Companions act by temperament when they have no order. The guard and the scribe follow, she at a distance from foes; the dog circles and protects; the cat goes its own way and hunts small prey. Each has its own daring, retreats when badly hurt, and leaves a fight when the hero leaves.
-- Foes act by kind: rats are brave only in a pack, spiders come from the side, rhinos charge, hollow ones hardly ever give up. Rhinos and hollow ones break through a wall or a door when the way around is long or there is none; the others need an opening. They lose interest instead of stopping at a line, and none of them bears the light of the campfire.
+- Foes act by kind: rats are brave only in a pack, spiders come from the side, rhinos charge, hollow ones hardly ever give up. Rhinos and hollow ones break through a wall or a door when the way around is long or there is none; the others need an opening. They lose interest instead of stopping at a line, and none of them bears the light of the campfire while it burns.
 - The player can be any member of the party, animals included. The others then act by temperament. When the played one falls, control passes to the nearest one standing.
 - Companions take no orders to go or strike: the player switches to the one who should do it. The horn has the others wait where they stand, or calls them back. While they wait, the one the player leaves waits too, so the party can be placed one by one. A waiting companion joins the hero who comes back to it, and comes after a hero who walks far away.
 - People wear gear on the head, body and feet, a weapon and a shield, and a charm; animals wear only a charm. Gear softens blows, strengthens attacks or quickens steps.
@@ -123,4 +131,4 @@ Simple and light, never silly. Individual jokes are welcome; the overall look is
 2. Done: the new core with the horde target above, and a static build.
 3. Done: a small playable region: a camp, a stealth outpost, a cave with a secret door, and a blighted place that brings a horde when the player enters it.
 4. Done: skills, crafting, turrets, a first quest, saves.
-5. The wider world: news, story and more regions. Done early: a first moving frontier.
+5. The wider world: news, story and more regions. Done early: a first moving frontier, and the flight to a calm land.

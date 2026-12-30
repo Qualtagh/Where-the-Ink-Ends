@@ -11,6 +11,10 @@ const PINE = Object.freeze({
   night: { line: '#5f8170', fill: '#20302a' },
   day: { line: '#6b8474', fill: '#a9b9a2', rim: '#4f6156' },
 });
+const ANCIENT = Object.freeze({
+  night: { line: '#3f5a4c', fill: '#121c18' },
+  day: { line: '#4b6557', fill: '#7f9581', rim: '#33443b' },
+});
 const TIMBER = Object.freeze({
   night: { line: '#8d7455', fill: '#2c2219' },
   day: { line: '#8a6a48', fill: '#d6ba92', rim: '#6b5038' },
@@ -60,6 +64,7 @@ const bakeHealersBag = (options) => bakeBadge(bakeColour('👜', options), bakeC
 
 const RECIPES = Object.freeze({
   ...scenery('pine', '🌲', PINE),
+  ...scenery('ancientTree', '🌲', ANCIENT),
   ...scenery('oak', '🌳', LEAF),
   ...scenery('fern', '🌿', LEAF),
   ...toned('herb', '🌱'),
@@ -141,6 +146,8 @@ const RECIPES = Object.freeze({
   ...toned('curly', '👨‍🦱'),
   ...toned('scarf', '🧣'),
   ...toned('portrait', '🖼️'),
+  ...toned('mage', '🧙'),
+  ...toned('royalGuard', '💂'),
   ...toned('youth', '🧑'),
   ...toned('dog', '🐕‍🦺'),
   ...toned('cat', '🐈‍⬛'),
@@ -162,7 +169,9 @@ const RECIPES = Object.freeze({
   nest: engraved('🕳️', { line: BLIGHTED.fill, fill: BLIGHTED.line }),
   eye: vivid('👁️'),
   takingHand: vivid('🫳'),
-  bell: vivid('🔔'),
+  bell: () => bakeStack(bakeColour('🪵'), bakeColour('🔔', { grade: GRADE.VIVID, outline: 3 }), 0.35),
+  alarm: vivid('🔔'),
+  gate: vivid('🌀'),
   gazeMark: () => bakeText('•'),
   circle: () => bakeText('○', { family: FONT.SYMBOLS }),
   slash: () => bakeText(')', { colour: '#f4ead2', outline: 5 }),

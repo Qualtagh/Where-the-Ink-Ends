@@ -8,11 +8,12 @@ import { knows } from './skills.js';
 import { hash } from './noise.js';
 
 export const USE = Object.freeze({
-  GATHER: 'gather', OPEN: 'open', READ: 'read', SLEEP: 'sleep', LIGHT: 'light', DOOR: 'door', TAKE: 'take', OFFERS: 'offers',
+  GATHER: 'gather', OPEN: 'open', READ: 'read', SLEEP: 'sleep', LIGHT: 'light', DOOR: 'door', TAKE: 'take', OFFERS: 'offers', RING: 'ring',
 });
 
 export const PROP_KINDS = Object.freeze({
   pine: { height: 3.5, material: MATERIAL.TREE, health: 12, reach: 0.3, yields: { wood: 2 }, remains: 'stump' },
+  ancientTree: { height: 5.6, material: MATERIAL.ANCIENT, health: 1 },
   oak: { height: 3.1, material: MATERIAL.TREE, health: 15, reach: 0.3, yields: { wood: 3 }, remains: 'stump' },
   cart: { height: 1.5, material: MATERIAL.WOOD, health: 10, reach: 0.7, yields: { wood: 3 }, use: USE.OPEN },
   deadTree: { height: 2.7, material: MATERIAL.DEAD_TREE, health: 8, reach: 0.3, yields: { wood: 1 }, remains: 'stump' },
@@ -39,6 +40,7 @@ export const PROP_KINDS = Object.freeze({
   chest: { height: 0.85, material: MATERIAL.WOOD, health: 10, reach: 0.35, use: USE.OPEN },
   lantern: { height: 0.8, material: MATERIAL.PAPER, health: 1, hit: 0.3, light: 3.4, taken: { lantern: 1 }, use: USE.TAKE },
   candle: { height: 0.75, material: MATERIAL.IRON, health: 1, light: 4.6, use: USE.LIGHT },
+  bell: { height: 1.7, material: MATERIAL.IRON, health: 1, reach: 0.3, use: USE.RING },
   door: { height: 1.35, tile: true, material: MATERIAL.WOOD, health: 10, yields: { wood: 1 }, use: USE.DOOR },
   beacon: { height: 1.3, material: MATERIAL.STONE, health: 40, reach: 0.35, light: 6, yields: { stone: 2 } },
   turret: { height: 1.8, material: MATERIAL.WOOD, health: 24, reach: 0.4, yields: { wood: 4 }, taken: { turret: 1 }, use: USE.TAKE },

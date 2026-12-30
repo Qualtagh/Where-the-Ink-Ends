@@ -1,6 +1,6 @@
 import { Container, RenderTexture, Sprite } from 'pixi.js';
 import { dayName, hasDayLook, texture } from '../art/library.js';
-import { FIELD } from '../../shared/map.js';
+import { landAt } from '../../shared/map.js';
 import { createGroundLayer } from './ground-layer.js';
 
 const VISIBLE_HEIGHT = 25;
@@ -51,9 +51,11 @@ export function createStage(app) {
       this.unit = unitFor(app.screen);
       const halfWidth = width / this.unit / 2;
       const halfHeight = height / this.unit / 2;
-      const ease = dt === 0 ? 1 : 1 - Math.exp(-dt * 7);
-      this.x += (clampView(target.x, halfWidth, FIELD.width) - this.x) * ease;
-      this.y += (clampView(target.y, halfHeight, FIELD.height) - this.y) * ease;
+      const land = landAt(target.y);
+      const isElsewhere = this.y < land.top || this.y > land.bottom;
+      const ease = dt === 0 || isElsewhere ? 1 : 1 - Math.exp(-dt * 7);
+      this.x += (clampView(target.x, halfWidth, land.left, land.right) - this.x) * ease;
+      this.y += (clampView(target.y, halfHeight, land.top, land.bottom) - this.y) * ease;
       for (const layer of [world, lights, effects]) {
         layer.scale.set(this.unit);
         layer.position.set(width / 2 - this.x * this.unit, height / 2 - this.y * this.unit);
@@ -133,6 +135,6 @@ function unitFor({ width, height }) {
   return Math.max(SMALLEST_UNIT, Math.min(height / VISIBLE_HEIGHT, width / LEAST_VISIBLE_WIDTH));
 }
 
-function clampView(value, half, size) {
-  return size <= half * 2 ? size / 2 : Math.min(size - half, Math.max(half, value));
+function clampView(value, half, from, to) {
+  return to - from <= half * 2 ? (from + to) / 2 : Math.min(to - half, Math.max(from + half, value));
 }

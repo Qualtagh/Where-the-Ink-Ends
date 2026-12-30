@@ -2,6 +2,8 @@ import { isStanding } from './combat.js';
 import { EVENT } from './commands.js';
 import { collect, scatter } from './drops.js';
 import { openOffers } from './exchange.js';
+import { isReadyToLeave, ringBell } from './flight.js';
+import { isFleeing, isSettled } from './gate.js';
 import { makeAmends } from './goodwill.js';
 import { PROP_KINDS, removeProp, setSolid, USE } from './props.js';
 import { openBranch } from './skills.js';
@@ -17,6 +19,7 @@ export const FOLK = Object.freeze({
   elder: {
     lines: [
       'My son\'s house stands empty. Sleep there, and take what you need.',
+      'When you want to leave for good, ring the bell by the fire. The king\'s people will come for us all.',
       'A short rest helps a little. Real wounds need food or sleep.',
       'Soldiers of bone took a young man to the ruin in the south.',
       'Give the cat some milk. It will follow you anywhere.',
@@ -33,6 +36,13 @@ export const FOLK = Object.freeze({
       'The white keeps away from a beacon. But something comes at night to put it out.',
       'A pickaxe goes right through brick.',
     ],
+    settled: [
+      'This house is empty. It\'s yours now.',
+      'There\'s a field beside it. The soil is good.',
+      'Everyone got out. I counted twice.',
+      'I miss the old place. I don\'t miss the rats.',
+      'Real wounds need food or sleep. You have a bed for that now.',
+    ],
     gift: { herb: 4, milk: 1, strawHat: 1 },
   },
   trader: {},
@@ -40,6 +50,9 @@ export const FOLK = Object.freeze({
   warden: {
     lines: ['Look around, but keep your hands to yourself.', 'The trader takes wood and stone.', 'If you hear something break, that\'s the cat again. I hope.'],
   },
+  mage: { lines: ['A gate like that takes all my strength. I could sleep for a week.', 'The white can\'t follow through a closed gate.'] },
+  knight: { lines: ['Rest. Nothing comes this far.', 'One day we\'ll take that land back. We\'re not strong enough yet.'] },
+  gatekeeper: { lines: ['We walled up the road to the border. Nothing gets through.'] },
   campfire: {},
   cow: { gives: 'milk' },
 });
@@ -49,7 +62,7 @@ export function isPerson({ kind }) {
 }
 
 export function isUsable(thing) {
-  if (isPerson(thing)) return !thing.unseen && !thing.blanked && thing.awake !== true;
+  if (isPerson(thing)) return !thing.unseen && !thing.blanked && !thing.away && thing.awake !== true;
   return PROP_KINDS[thing.kind]?.use !== undefined && !thing.opened && !thing.burning && !thing.unseen && !thing.blanked;
 }
 
@@ -85,6 +98,7 @@ const useProp = {
     if (prop.teaches) openBranch(world, prop.teaches);
   },
   [USE.SLEEP]: sleep,
+  [USE.RING]: ringBell,
   [USE.LIGHT](world, prop) {
     prop.lit = !prop.lit;
     world.events.push({ type: EVENT.PROP_CHANGED, prop });
@@ -118,23 +132,34 @@ function showPictures(world, source, words) {
 // The first word is hers, so that nobody has to wonder whose house it is.
 export function greet(world) {
   for (const person of world.folk) {
-    if (!person.greets || person.told > 0 || !isStanding(world.hero)) continue;
-    if (Math.hypot(world.hero.x - person.x, world.hero.y - person.y) < person.greets) talk(world, person);
+    if (!person.greets || person.away || !isStanding(world.hero) || isFleeing(world)) continue;
+    if (Math.hypot(world.hero.x - person.x, world.hero.y - person.y) >= person.greets) continue;
+    if (person.told === 0) talk(world, person);
+    else if (!person.urged && isReadyToLeave(world)) {
+      person.urged = true;
+      world.events.push({ type: EVENT.SPOKE, source: person, line: 'Nobody is left out there now. When you\'re ready to leave, ring the bell.' });
+    }
   }
 }
 
 function consult(world, elder) {
-  if (world.isBeaconLost) {
+  if (world.isBeaconLost && !isSettled(world)) {
     world.isBeaconLost = false;
     world.events.push({ type: EVENT.SPOKE, source: elder, line: 'A light in the east went out last night.' });
   } else if (world.grudge) world.events.push({ type: EVENT.SPOKE, source: elder, line: makeAmends(world) });
   else talk(world, elder);
 }
 
+function linesOf(world, { kind }) {
+  const { lines, settled } = FOLK[kind];
+  return settled && isSettled(world) ? settled : lines;
+}
+
 function talk(world, person) {
-  const { lines, gift } = FOLK[person.kind];
+  const { gift } = FOLK[person.kind];
+  const lines = linesOf(world, person);
   world.events.push({ type: EVENT.SPOKE, source: person, line: lines[(person.told ?? 0) % lines.length] });
-  if (gift && person.told === 0) scatter(world, person.x, person.y + 0.7, gift);
+  if (gift && person.told === 0 && !isSettled(world)) scatter(world, person.x, person.y + 0.7, gift);
   person.told = (person.told ?? 0) + 1;
 }
 

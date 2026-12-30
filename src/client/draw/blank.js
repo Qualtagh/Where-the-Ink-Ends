@@ -1,7 +1,9 @@
 import { cellCentre, CELL, isBlank } from '../../shared/grid.js';
+import { isSettled } from '../../shared/gate.js';
 import { hash } from '../../shared/noise.js';
-import { TERRAIN, terrainAt } from '../../shared/map.js';
+import { terrainAt } from '../../shared/map.js';
 import { SHORE } from '../../shared/road.js';
+import { TERRAIN } from '../../shared/terrain.js';
 import { edgeAt } from '../../shared/tide.js';
 import { mixHex } from '../art/colour.js';
 import { toneOf } from './ground.js';
@@ -21,7 +23,8 @@ const tideRows = Array.from({ length: SHORE / CELL }, (_, row) => (row + 0.5) * 
 const LETTERS_FROM = 0.86;
 
 // Ground is painted once, so what is erased later is covered with bare page.
-export function createBlank(stage, { map: { grid } }, effects) {
+export function createBlank(stage, world, effects) {
+  const { grid } = world.map;
   const page = { night: toneOf(TERRAIN.BLANK, 'night'), day: toneOf(TERRAIN.BLANK, 'day') };
   stage.onDaylight(stage.blank, (daylight) => { stage.blank.tint = mixHex(page.night, page.day, daylight); });
   let fading = [];
@@ -32,7 +35,8 @@ export function createBlank(stage, { map: { grid } }, effects) {
     stage.blank.addChild(patch);
     return patch;
   };
-  for (let cell = 0; cell < grid.blank.length; cell += 1) {
+  // Nobody sees the lost border again, so its bare page need not be laid out.
+  for (let cell = 0; cell < grid.blank.length && !isSettled(world); cell += 1) {
     if (grid.blank[cell] === 0) continue;
     const spot = cellCentre(grid, cell);
     if (spot.y < SHORE && spot.x > grid.tide[Math.floor(spot.y / CELL)] * CELL) continue;

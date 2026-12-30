@@ -1,8 +1,8 @@
 import { EVENT } from './commands.js';
 import { TOUGHEST } from './flow.js';
-import { cellAt, cellCentre } from './grid.js';
+import { CELL, cellAt, cellCentre } from './grid.js';
 import { eraseProps } from './props.js';
-import { isBehind, isUnwritten, ROAD_END, SHORE } from './road.js';
+import { isBehind, isUnwritten, PAGE_END, ROAD_END, SHORE } from './road.js';
 
 const PACE = 5;
 const KEEPS_AWAY = 2.6;
@@ -10,7 +10,7 @@ const KEEPS_AWAY = 2.6;
 export const FRONT = Object.freeze({ start: ROAD_END + 2, end: SHORE + 1 });
 
 export function eraseUnwritten(grid) {
-  blankOut(grid, SHORE, grid.height, isUnwritten);
+  blankOut(grid, SHORE, PAGE_END, isUnwritten);
 }
 
 // The blank never catches anyone: it waits a few steps behind the last of the party.
@@ -27,7 +27,7 @@ export function advanceFront(world, dt) {
   world.events.push({ type: EVENT.ERASED, cells });
 }
 
-export function blankBehind(grid, front, from = grid.height) {
+export function blankBehind(grid, front, from = PAGE_END) {
   return blankOut(grid, front, from, (x, y) => isBehind(front, x, y));
 }
 
@@ -36,7 +36,7 @@ const RAGGED_ROWS = 2;
 function blankOut(grid, top, bottom, isErased) {
   const erased = [];
   const first = cellAt(grid, 0, top - RAGGED_ROWS);
-  const last = Math.min(grid.solid.length, cellAt(grid, 0, bottom + RAGGED_ROWS) + grid.columns);
+  const last = Math.min(grid.solid.length, cellAt(grid, 0, Math.min(PAGE_END - CELL, bottom + RAGGED_ROWS)) + grid.columns);
   for (let cell = first; cell < last; cell += 1) {
     if (grid.blank[cell] !== 0) continue;
     const { x, y } = cellCentre(grid, cell);

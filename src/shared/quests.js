@@ -1,6 +1,7 @@
 import { isStanding } from './combat.js';
 import { EVENT } from './commands.js';
 import { collect } from './drops.js';
+import { isSettled } from './gate.js';
 import { take } from './items.js';
 import { OUTPOST_PLACE } from './outpost.js';
 import { hasTileWithin } from './plan.js';
@@ -14,6 +15,8 @@ const ROUND_REACH = 3;
 
 export function talkOfBrother(world, sister) {
   if (world.grudge) return say(world, sister, 'Leave us alone.');
+  const isTooLate = isSettled(world) && !world.bag.portrait && ['unheard', QUEST.HEARD, QUEST.TAKEN].includes(world.quests.brother ?? 'unheard');
+  if (isTooLate) return say(world, sister, 'My brother is still out there. One day I\'ll go back for him.');
   return answers[world.quests.brother ?? 'unheard'](world, sister);
 }
 

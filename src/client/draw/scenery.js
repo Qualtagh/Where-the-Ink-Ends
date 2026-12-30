@@ -1,4 +1,6 @@
-import { CAMPFIRE, HOUSE, streamX } from '../../shared/map.js';
+import { firesOf } from '../../shared/gate.js';
+import { hasWindow } from '../../shared/houses.js';
+import { streamX } from '../../shared/map.js';
 import { isBlank } from '../../shared/grid.js';
 import { HARM } from '../../shared/materials.js';
 import { hash } from '../../shared/noise.js';
@@ -16,7 +18,8 @@ const SHAKE_SECONDS = 0.25;
 const TREMBLE_SECONDS = 0.8;
 const TREMBLE_WIDTH = 0.09;
 const DUST = 0.6;
-const COVERS = new Set(['pine', 'oak', 'deadTree', 'tent']);
+const SIGHT = Object.freeze({ width: 26, height: 16 });
+const COVERS = new Set(['ancientTree', 'pine', 'oak', 'deadTree', 'tent']);
 const TOPPLES = new Set(['pine', 'oak', 'deadTree', 'sign']);
 const DRAWN_ELSEWHERE = new Set(['turret']);
 const FLAT = new Set(['fern', 'wheat', 'herb', 'mushroom', 'candle', 'door']);
@@ -34,7 +37,8 @@ const CLIFF = Object.freeze({
 });
 const TILES = Object.freeze({ wall: BRICKWORK, cliff: CLIFF, secretDoor: { ...CLIFF, crags: ['(', '·', ')'] } });
 
-export function buildScenery(stage, { props, chambers, map: { grid } }, effects) {
+export function buildScenery(stage, world, effects) {
+  const { props, chambers, map: { grid, fires } } = world;
   const flames = new Set();
   const covers = new Set();
   const views = new Map();
@@ -44,6 +48,7 @@ export function buildScenery(stage, { props, chambers, map: { grid } }, effects)
   const roofs = new Map();
   const fading = new Map();
 
+  const isInSight = ({ x, y }) => Math.abs(x - stage.x) < SIGHT.width && Math.abs(y - stage.y) < SIGHT.height;
   const placeTile = (prop) => {
     views.set(prop, { sprites: buildTile(stage, prop, tiles.has(keyOf(prop.column, prop.row + 1))) });
   };
@@ -81,7 +86,7 @@ export function buildScenery(stage, { props, chambers, map: { grid } }, effects)
     for (const sprite of [...roofs.values()].flat()) sprite.renderable = !isBlank(grid, sprite.x, sprite.y);
   };
   veilRoofs();
-  buildCampfire(stage, flames);
+  for (const fire of fires) buildCampfire(stage, flames, fire, { get lit() { return firesOf(world).includes(fire); } });
   const ripples = buildRipples(stage);
 
   return {
@@ -126,7 +131,7 @@ export function buildScenery(stage, { props, chambers, map: { grid } }, effects)
       shaking.delete(prop);
       clear(view);
       view.sprite.destroy({ children: true });
-      effects.dissolve(prop.x, prop.y, heightOf(prop));
+      if (isInSight(prop)) effects.dissolve(prop.x, prop.y, heightOf(prop));
     },
     remove(prop, harm) {
       const view = views.get(prop);
@@ -138,7 +143,7 @@ export function buildScenery(stage, { props, chambers, map: { grid } }, effects)
         for (const sprite of view.sprites) sprite.destroy();
         tiles.delete(keyOf(prop.column, prop.row));
         redrawAbove(prop);
-        effects.dissolve(prop.x, prop.y + 0.5, 1);
+        if (isInSight(prop)) effects.dissolve(prop.x, prop.y + 0.5, 1);
       } else if (TOPPLES.has(prop.kind) && harm !== HARM.FIRE) effects.topple(view.sprite);
       else {
         view.sprite.destroy({ children: true });
@@ -256,8 +261,7 @@ function buildTile(stage, { kind, column, row, ruined }, coveredBelow) {
     tintByTime(stage, mark, look.edge);
     add(mark, column + 0.2 + i * 0.3, row + 0.35 + hash(row + i, column) * 0.35, 0.6);
   });
-  const windowed = [HOUSE.doorX - 2, HOUSE.doorX + 2, HOUSE.left + 2, HOUSE.right - 2].includes(column);
-  if (kind === 'wall' && !ruined && row === HOUSE.bottom && windowed) add(glyphSprite('window', 0.72), column + 0.5, row + 0.88, 0.2);
+  if (kind === 'wall' && !ruined && hasWindow(column, row)) add(glyphSprite('window', 0.72), column + 0.5, row + 0.88, 0.2);
   return sprites;
 }
 
@@ -276,8 +280,7 @@ function buildCap(stage, { column, row }, look) {
   return [cap, ...marks];
 }
 
-function buildCampfire(stage, flames) {
-  const { x, y } = CAMPFIRE;
+function buildCampfire(stage, flames, { x, y }, source) {
   for (const side of [-1, 1]) {
     const log = glyphSprite('wood', 0.62, { anchorY: 0.5 });
     log.rotation = side * 1.15;
@@ -286,7 +289,7 @@ function buildCampfire(stage, flames) {
   const flame = glyphSprite('fire', 1.35);
   flame.baseScale = flame.scale.y;
   put(stage, flame, x, y - 0.05, 0.05);
-  flames.add({ light: addLight(stage, x, y - 0.4, 10.5, WARM), flame, seed: 2 });
+  flames.add({ light: addLight(stage, x, y - 0.4, 10.5, WARM), flame, seed: 2, source });
 }
 
 function buildRipples(stage) {

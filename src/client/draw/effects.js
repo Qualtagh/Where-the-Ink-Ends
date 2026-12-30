@@ -220,7 +220,7 @@ export function createEffects(stage) {
       sprite.rotation = angle;
       add(sprite, 0.16, (share) => { sprite.alpha = share; });
     },
-    driftOff(x, y, angle) {
+    driftOff(x, y, angle, pace = 0.6) {
       const letter = glyphSprite(LETTERS[Math.floor(Math.random() * LETTERS.length)], 0.26, { anchorY: 0.5, tint: 0x9c9078, alpha: 0 });
       letter.position.set(x, y);
       letter.zIndex = UNDERFOOT;
@@ -229,8 +229,8 @@ export function createEffects(stage) {
       keep(letter, LOOSE_SECONDS, (share, dt) => {
         letter.alpha = Math.sin(share * Math.PI) * 0.9;
         letter.rotation += turn * dt;
-        letter.x += Math.cos(angle) * dt * 0.6;
-        letter.y += (Math.sin(angle) * 0.6 - 0.15) * dt;
+        letter.x += Math.cos(angle) * dt * pace;
+        letter.y += (Math.sin(angle) * pace - 0.15) * dt;
       });
     },
     dissolve(x, y, height) {

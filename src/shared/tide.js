@@ -1,5 +1,6 @@
 import { EVENT } from './commands.js';
 import { TOUGHEST } from './flow.js';
+import { FLIGHT, isFleeing, isSettled } from './gate.js';
 import { CELL, isBlank } from './grid.js';
 import { FOE_PAUSE, FOES } from './kinds.js';
 import { openSpotNear } from './map.js';
@@ -8,8 +9,11 @@ import { PROP_KINDS } from './props.js';
 import { SHORE } from './road.js';
 
 // The blank in the east. What it covers is kept as it was, and comes back when the blank gives way.
-export const TIDE = Object.freeze({ start: 106, west: 57, east: 134 });
+export const TIDE = Object.freeze({ start: 106, west: 57, east: 122 });
 export const BEACON_CLEARS = 12;
+// During the flight the blank rushes to the stream, and once the gate is closed it goes on over the camp.
+const SURGE = Object.freeze({ until: 48, pace: 9, last: 20, lastPace: 1.2 });
+const LOST = -20;
 const PACE_PER_NEST = 0.25 / 60;
 const PACE_WHEN_WON = 3 / 60;
 const RETREAT = 1.5;
@@ -30,7 +34,28 @@ export function openTide(world) {
   for (const thing of coverable(world)) thing.blanked = isUnder(world, thing);
 }
 
+export function loseLand(world) {
+  world.tide = LOST;
+  world.tideOwed = 0;
+  coverLand(world);
+  tellWhatChanged(world);
+}
+
+function surge(world, dt) {
+  const { time } = world.flight;
+  if (time < FLIGHT.surge) return;
+  const [until, pace] = time < FLIGHT.closes ? [SURGE.until, SURGE.pace] : [SURGE.last, SURGE.lastPace];
+  const next = Math.max(Math.min(world.tide, until), world.tide - pace * dt);
+  world.tide = Math.max(next, Math.min(world.tide, heldBy(world)));
+  if (coverLand(world)) tellWhatChanged(world);
+}
+
 export function advanceTide(world, dt) {
+  if (isSettled(world)) return;
+  if (isFleeing(world)) {
+    surge(world, dt);
+    return;
+  }
   const nests = world.nests.filter(({ closed }) => !closed).length;
   const drift = nests > 0 ? -PACE_PER_NEST * nests : PACE_WHEN_WON;
   const beaten = Math.min(world.tideOwed, RETREAT * dt);
@@ -38,9 +63,7 @@ export function advanceTide(world, dt) {
   let next = world.tide + (beaten > 0 ? beaten : drift * dt);
   const cleared = Math.max(0, ...beaconsOf(world).map(({ x }) => x + BEACON_CLEARS));
   if (cleared > next) next = Math.min(cleared, world.tide + RETREAT * dt);
-  // It waits a few steps away from everyone, and so never catches or cuts off anybody.
-  const held = Math.max(0, ...world.party.filter(({ y }) => y < SHORE).map(lineBeyond));
-  world.tide = Math.min(TIDE.east, Math.max(TIDE.west, next, Math.min(world.tide, held)));
+  world.tide = Math.min(TIDE.east, Math.max(TIDE.west, next, Math.min(world.tide, heldBy(world))));
   if (coverLand(world)) tellWhatChanged(world);
   raid(world, dt);
 }
@@ -51,6 +74,11 @@ export function pushTideBack(world) {
 
 function beaconsOf(world) {
   return world.beacons.filter(({ blanked }) => !blanked);
+}
+
+// It waits a few steps away from everyone, and so never catches or cuts off anybody.
+function heldBy(world) {
+  return Math.max(0, ...world.party.filter(({ y }) => y < SHORE).map(lineBeyond));
 }
 
 function lineBeyond({ x, y }) {

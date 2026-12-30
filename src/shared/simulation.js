@@ -7,6 +7,7 @@ import { build } from './building.js';
 import { exchange } from './exchange.js';
 import { gatherDrops } from './drops.js';
 import { judge } from './goodwill.js';
+import { advanceFlight } from './flight.js';
 import { createFlow, spreadFlow } from './flow.js';
 import { equip, unequip } from './gear.js';
 import { pushOutOfSolids } from './grid.js';
@@ -43,7 +44,7 @@ export function createWorld(map = createMap()) {
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, second: false, autoAttack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
     hearths: map.fires.map(({ x, y }, i) => ({ kind: 'campfire', x, y, id: FIRST_HEARTH_ID + i, health: 1 })),
-    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], coveted: null, sold: [], quests: {}, tideOwed: 0, raids: 0, untilRaid: 0, isBeaconLost: false, campFound: false, insight: 0, learned: [], opened: [],
+    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], coveted: null, sold: [], quests: {}, tideOwed: 0, raids: 0, untilRaid: 0, isBeaconLost: false, campFound: false, flight: null, insight: 0, learned: [], opened: [],
   };
   setUpProps(world, map.props);
   world.party = map.party.map(createMember);
@@ -184,6 +185,7 @@ function advance(world, dt) {
   judge(world);
   thinkBetter(world);
   passNight(world, dt);
+  advanceFlight(world, dt);
   for (const nest of world.nests) stirNest(world, nest, dt);
   for (const foe of foes) if (isStanding(foe)) commandFoe(world, foe, dt);
   for (const turret of world.turrets) if (!turret.blanked) commandTurret(world, turret, dt);
