@@ -1,4 +1,4 @@
-import { isStanding } from './combat.js';
+import { isPeaceful, isStanding } from './combat.js';
 import { forEachNear, nearestOf } from './crowd.js';
 import { heightOf } from './props.js';
 import { isUsable } from './uses.js';
@@ -14,12 +14,12 @@ const USABLE_MARGIN = 0.45;
 const FOOT_REACH = 0.8;
 const DANGER_REACH = 9;
 
-function peopleOf({ folk, strangers }) {
-  return [...folk, ...strangers].filter(isUsable);
+function peopleOf(world) {
+  return [...world.folk, ...world.strangers, ...world.foes.filter((foe) => isPeaceful(world, foe))].filter(isUsable);
 }
 
 export function foeAt(world, x, y) {
-  return closest([...world.foes, ...world.nests].filter(isStanding), x, y + BODY_LIFT, (foe) => foe.size + FOE_REACH);
+  return closest([...world.foes, ...world.nests].filter((foe) => isStanding(foe) && !isPeaceful(world, foe)), x, y + BODY_LIFT, (foe) => foe.size + FOE_REACH);
 }
 
 export function usableAt(world, x, y) {

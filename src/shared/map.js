@@ -5,6 +5,7 @@ import { hash, noise } from './noise.js';
 import { OUTPOST, OUTPOST_PLACE } from './outpost.js';
 import { isInside, tileAt } from './plan.js';
 import { isUnwritten, PAGE_END, roadX, SHORE } from './road.js';
+import { STOREHOUSE, STOREHOUSE_FOLK, STOREHOUSE_PLACE } from './storehouse.js';
 
 export const TERRAIN = Object.freeze({
   GRASS: 'grass', FOREST: 'forest', DIRT: 'dirt', WATER: 'water', PLANK: 'plank', BLIGHT: 'blight', CAVE: 'cave', BLANK: 'blank',
@@ -43,11 +44,11 @@ const FURNITURE = Object.freeze([
 ]);
 const CLEARINGS = Object.freeze([
   { x: 18, y: 23, radius: 8.5 }, { x: 27, y: 31, radius: 8.5 }, { x: 36, y: 30.5, radius: 7 }, { x: 60.5, y: 23, radius: 5 },
-  { x: 70.5, y: 44, radius: 14 }, { x: WAKING.x, y: WAKING.y, radius: 4 }, { x: 51.4, y: 56.4, radius: 4.6 }, { x: 46, y: 44.6, radius: 3 }, { x: 69.5, y: 18, radius: 4 },
+  { x: 70.5, y: 44, radius: 14 }, { x: 21, y: 46, radius: 12 }, { x: WAKING.x, y: WAKING.y, radius: 4 }, { x: 51.4, y: 56.4, radius: 4.6 }, { x: 46, y: 44.6, radius: 3 }, { x: 69.5, y: 18, radius: 4 },
   ...NESTS.map(({ x, y }) => ({ x, y, radius: 5 })),
 ]);
-const TRAILS = Object.freeze([{ x: 66.5, from: 31, to: 38 }, { x: 69.5, from: 17, to: 30 }]);
-const INHABITANTS = Object.freeze([{ kind: 'elder', x: 24.9, y: 29.6 }, { kind: 'cow', x: 20.6, y: 31.2 }]);
+const TRAILS = Object.freeze([{ x: 66.5, from: 31, to: 38 }, { x: 69.5, from: 17, to: 30 }, { x: 25.5, from: 32, to: 40 }]);
+const INHABITANTS = Object.freeze([{ kind: 'elder', x: 24.9, y: 29.6 }, { kind: 'cow', x: 20.6, y: 31.2 }, ...STOREHOUSE_FOLK]);
 
 const STRANGERS = Object.freeze([{ kind: 'dog', x: 46.6, y: 45.4 }, { kind: 'cat', x: 17.6, y: 24.2 }]);
 const STRAYS = Object.freeze([[50, 50], [49, 49], [50.6, 48.7], [49.6, 47.6]].map(([x, y]) => ({ kind: 'rat', route: [[x, y]], facing: Math.PI / 2, watch: 4.5, shout: 5 })));
@@ -64,7 +65,7 @@ export function createMap() {
   }
   eraseUnwritten(grid);
   return {
-    ...FIELD, isErased: true, grid, party: [{ kind: 'hero', weapon: 'fists', ...WAKING }], strangers: STRANGERS, strays: STRAYS, props, turrets: TURRETS, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE], fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 },
+    ...FIELD, isErased: true, grid, party: [{ kind: 'hero', weapon: 'fists', ...WAKING }], strangers: STRANGERS, strays: STRAYS, props, turrets: TURRETS, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE, STOREHOUSE_PLACE], fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 },
   };
 }
 
@@ -87,7 +88,7 @@ export function terrainAt(x, y) {
   if (stream < 1.7 + noise(x * 0.8, y * 0.8) * 0.7) return TERRAIN.WATER;
   if (y > SHORE && onPath(x, y)) return TERRAIN.DIRT;
   if (blightAt(x, y) > 0) return TERRAIN.BLIGHT;
-  if (isInside(OUTPOST, x, y) || onPath(x, y)) return TERRAIN.DIRT;
+  if (isInside(OUTPOST, x, y) || isInside(STOREHOUSE, x, y) || onPath(x, y)) return TERRAIN.DIRT;
   return forestAt(x, y) > 0.5 ? TERRAIN.FOREST : TERRAIN.GRASS;
 }
 

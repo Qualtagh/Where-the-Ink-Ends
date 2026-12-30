@@ -11,11 +11,11 @@ import { createWorld, thingById } from './simulation.js';
 const VERSION = 1;
 
 const WORLD_FACTS = Object.freeze([
-  'time', 'night', 'slowLeft', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'nextSentryId', 'sneaking', 'front', 'places', 'bag', 'quick', 'drops', 'shots',
+  'time', 'night', 'slowLeft', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'nextSentryId', 'sneaking', 'front', 'grudge', 'sold', 'quests', 'places', 'bag', 'quick', 'drops', 'shots',
 ]);
 const BODY_FACTS = Object.freeze(['id', 'kind', 'x', 'y', 'vx', 'vy', 'aim', 'health', 'cooldown', 'swing', 'hurt']);
 const MEMBER_FACTS = Object.freeze([...BODY_FACTS, 'weapon', 'gear', 'sinceHurt', 'revival', 'trust', 'unseen']);
-const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'courageAge', 'brave', 'awake', 'notice', 'provoked', 'patience', 'post', 'gear', 'armour', 'damage']);
+const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'courageAge', 'brave', 'awake', 'notice', 'provoked', 'patience', 'post', 'gear', 'armour', 'damage', 'told']);
 const NEST_FACTS = Object.freeze(['id', 'health', 'left', 'untilNext', 'awake', 'provoked', 'vigil', 'hurt', 'closed']);
 const FOLK_FACTS = Object.freeze(['id', 'told', 'fullAt']);
 const TURRET_FACTS = Object.freeze(['aim', 'cooldown']);

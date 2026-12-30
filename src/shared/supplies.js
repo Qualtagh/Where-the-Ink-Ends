@@ -1,4 +1,4 @@
-import { isStanding, throwBomb } from './combat.js';
+import { isStanding, throwItem } from './combat.js';
 import { isConsumable, isFood, ITEMS, take } from './items.js';
 import { mend } from './uses.js';
 
@@ -15,7 +15,7 @@ export function apply(world, { item, slot }) {
   if (isFood(item)) feed(world, item, slot === undefined ? patientFor(world, item) : world.party[slot]);
   else if (isStanding(world.hero)) {
     take(world.bag, item);
-    throwBomb(world, world.hero, { x: world.steering.aimX, y: world.steering.aimY });
+    throwItem(world, world.hero, item, { x: world.steering.aimX, y: world.steering.aimY });
   }
 }
 

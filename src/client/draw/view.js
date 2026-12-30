@@ -35,7 +35,10 @@ export function createView(stage, world) {
   const show = {
     [EVENT.ARROW]: ({ shot }) => effects.arrow(shot),
     [EVENT.FIREBALL]: ({ shot }) => effects.fireball(shot),
-    [EVENT.BOMB]: ({ shot }) => effects.bomb(shot),
+    [EVENT.THROWN]: ({ shot }) => effects[shot.attack](shot),
+    [EVENT.SHATTERED]: ({ x, y }) => effects.shatter(x, y),
+    [EVENT.LURED]: ({ foe }) => effects.rise('?', foe.x, foe.y - heightOf(foe.kind)),
+    [EVENT.TRADE_OPENED]: () => {},
     [EVENT.WEAK_SPOT]: ({ x, y }) => effects.weakSpot(x, y),
     [EVENT.ARROW_STUCK]: ({ x, y, angle }) => effects.stick(x, y, angle),
     [EVENT.BURST]: ({ x, y, size }) => effects.burst(x, y, size),

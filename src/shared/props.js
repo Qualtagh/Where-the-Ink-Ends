@@ -7,7 +7,7 @@ import { HARM, MATERIAL, wear } from './materials.js';
 import { hash } from './noise.js';
 
 export const USE = Object.freeze({
-  GATHER: 'gather', OPEN: 'open', READ: 'read', REST: 'rest', SLEEP: 'sleep', LIGHT: 'light', DOOR: 'door',
+  GATHER: 'gather', OPEN: 'open', READ: 'read', REST: 'rest', SLEEP: 'sleep', LIGHT: 'light', DOOR: 'door', TAKE: 'take',
 });
 
 export const PROP_KINDS = Object.freeze({
@@ -32,7 +32,7 @@ export const PROP_KINDS = Object.freeze({
   chair: { height: 1.05, material: MATERIAL.WOOD, health: 4, hit: 0.35, yields: { wood: 1 } },
   crate: { height: 0.95, material: MATERIAL.WOOD, health: 5, reach: 0.35, yields: { wood: 1, herb: 1 } },
   barrel: { height: 1.05, material: MATERIAL.OIL, health: 6, reach: 0.35 },
-  vase: { height: 0.8, material: MATERIAL.PORCELAIN, health: 1, hit: 0.35, yields: { potion: 1 } },
+  vase: { height: 0.8, material: MATERIAL.PORCELAIN, health: 1, hit: 0.35, yields: { potion: 1 }, use: USE.TAKE },
   chest: { height: 0.85, material: MATERIAL.WOOD, health: 10, reach: 0.35, use: USE.OPEN },
   lantern: { height: 0.8, material: MATERIAL.PAPER, health: 1, hit: 0.3, use: USE.LIGHT },
   candle: { height: 0.75, material: MATERIAL.IRON, health: 1, use: USE.LIGHT },
@@ -108,7 +108,7 @@ export function solidPropAt(world, cell) {
 }
 
 export function batter(world, prop, damage) {
-  harmProp(world, prop, BATTERING, damage);
+  strain(world, prop, BATTERING, damage);
 }
 
 export function materialOf(prop) {
@@ -125,6 +125,11 @@ export function girthOf(prop) {
 }
 
 export function harmProp(world, prop, harm, damage) {
+  if (prop.owned) world.misdeeds.push({ spot: prop });
+  strain(world, prop, harm, damage);
+}
+
+function strain(world, prop, harm, damage) {
   const factor = wear(materialOf(prop), harm);
   if (factor > 0) prop.health -= damage * factor;
   world.events.push({ type: EVENT.PROP_HIT, prop, worn: factor > 0 });
@@ -217,7 +222,7 @@ function cellsUnder(world, prop) {
 function enter(world, spot) {
   const { health } = PROP_KINDS[spot.kind];
   const prop = {
-    size: 1, lit: true, ...spot, id: FIRST_ID + world.nextPropId, health, maxHealth: health, burning: false, solid: false, opened: false,
+    size: 1, lit: true, opened: false, ...spot, id: FIRST_ID + world.nextPropId, health, maxHealth: health, burning: false, solid: false,
   };
   world.nextPropId += 1;
   world.props.set(prop.id, prop);

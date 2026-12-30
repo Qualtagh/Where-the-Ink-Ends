@@ -1,7 +1,7 @@
 import { HARM } from './materials.js';
 
 export const ATTACK = Object.freeze({
-  ARROW: 'arrow', SLASH: 'slash', FIREBALL: 'fireball', BITE: 'bite', SCRATCH: 'scratch', BOMB: 'bomb',
+  ARROW: 'arrow', SLASH: 'slash', FIREBALL: 'fireball', BITE: 'bite', SCRATCH: 'scratch', BOMB: 'bomb', VASE: 'vase',
 });
 
 export const PLACE = Object.freeze({
@@ -45,7 +45,10 @@ export const ITEMS = Object.freeze({
   milk: { label: 'Milk', heals: 18 },
   herb: { label: 'Healing herb', heals: 10 },
   mushroom: { label: 'Mushroom', heals: 5 },
-  bomb: { label: 'Bomb: thrown at the cursor', thrown: true },
+  bomb: { label: 'Bomb: thrown at the cursor', thrown: ATTACK.BOMB },
+  vase: { label: 'Vase: thrown, its noise draws those who keep watch', thrown: ATTACK.VASE },
+  scarf: { label: 'Scarf: sentries are slower to notice you', place: PLACE.CHARM, hush: 1 },
+  portrait: { label: 'A small picture of a brother and a sister' },
   wood: { label: 'Wood' },
   stone: { label: 'Stone' },
   cloth: { label: 'Cloth' },
@@ -66,7 +69,7 @@ export function isFood(item) {
 }
 
 export function isConsumable(item) {
-  return isFood(item) || ITEMS[item].thrown === true;
+  return isFood(item) || ITEMS[item].thrown !== undefined;
 }
 
 export function put(bag, item, count = 1) {
