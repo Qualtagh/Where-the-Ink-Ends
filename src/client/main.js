@@ -5,8 +5,10 @@ import { INK } from './art/colour.js';
 import { createControls } from './controls.js';
 import { createStage } from './draw/stage.js';
 import { createView } from './draw/view.js';
+import { createMenu } from './menu.js';
 import { createPanel } from './panel.js';
-import { keepSaving, openWorld } from './world-store.js';
+import { createTooltip } from './tooltip.js';
+import { keepSaving, leaveWorld, openWorld } from './world-store.js';
 
 const LONGEST_FRAME = 0.05;
 const SHARPEST = 2;
@@ -23,11 +25,17 @@ await app.init({
   autoDensity: true,
 });
 
+const tooltip = createTooltip();
+// Made before the world, so that a world that cannot be opened or played can still be left behind.
+const menu = createMenu(tooltip, () => {
+  leaveWorld(localStorage);
+  location.reload();
+});
 const world = openWorld(localStorage);
 const stage = createStage(app);
 const view = createView(stage, world);
 const controls = createControls(canvas, stage, world, localStorage);
-const panel = createPanel(world, controls);
+const panel = createPanel(world, controls, tooltip, menu);
 stage.follow(world.hero, 0);
 
 app.ticker.add((ticker) => {
