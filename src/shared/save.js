@@ -1,0 +1,83 @@
+import { ORDER } from './commands.js';
+import { arm, wearGear } from './gear.js';
+import { FOES, PARTY } from './kinds.js';
+import { createMap } from './map.js';
+import { restoreProps } from './props.js';
+import { createWorld, thingById } from './simulation.js';
+
+const VERSION = 1;
+
+const WORLD_FACTS = Object.freeze([
+  'time', 'night', 'slowLeft', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'bag', 'quick', 'drops', 'shots',
+]);
+const BODY_FACTS = Object.freeze(['id', 'kind', 'x', 'y', 'vx', 'vy', 'aim', 'health', 'cooldown', 'swing', 'hurt']);
+const MEMBER_FACTS = Object.freeze([...BODY_FACTS, 'weapon', 'gear', 'sinceHurt', 'revival']);
+const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'courageAge', 'brave']);
+const NEST_FACTS = Object.freeze(['id', 'health', 'left', 'untilNext', 'awake', 'provoked', 'vigil', 'hurt', 'closed']);
+const FOLK_FACTS = Object.freeze(['id', 'told', 'fullAt']);
+const TURRET_FACTS = Object.freeze(['aim', 'cooldown']);
+
+export function writeSave(world) {
+  return JSON.stringify({
+    version: VERSION,
+    ...pick(world, WORLD_FACTS),
+    offered: [...world.offered],
+    props: [...world.props.values()].map(({ maxHealth, ...prop }) => prop),
+    party: world.party.map((member) => ({
+      ...pick(member, MEMBER_FACTS), order: writeOrder(member.order), errandId: member.errand?.id,
+    })),
+    heroId: world.hero.id,
+    foes: world.foes.map((foe) => ({ ...pick(foe, FOE_FACTS), nestId: foe.nest.id })),
+    nests: world.nests.map((nest) => pick(nest, NEST_FACTS)),
+    folk: world.folk.map((person) => pick(person, FOLK_FACTS)),
+    turrets: world.turrets.map((turret) => pick(turret, TURRET_FACTS)),
+  });
+}
+
+export function readSave(text, map = createMap()) {
+  const saved = JSON.parse(text);
+  if (saved.version !== VERSION) throw new Error(`Unknown save version: ${saved.version}`);
+  const world = createWorld({ ...map, props: [] });
+  Object.assign(world, pick(saved, WORLD_FACTS), { offered: new Set(saved.offered) });
+  restoreProps(world, saved.props);
+  restoreById(world.nests, saved.nests);
+  restoreById(world.folk, saved.folk);
+  world.turrets.forEach((turret, i) => Object.assign(turret, saved.turrets[i]));
+  world.foes = saved.foes.map(({ nestId, ...foe }) => ({
+    ...FOES[foe.kind], ...foe, maxHealth: FOES[foe.kind].health, nest: world.nests.find(({ id }) => id === nestId),
+  }));
+  world.party = saved.party.map((member) => readMember(world, member));
+  world.hero = world.party.find(({ id }) => id === saved.heroId);
+  return world;
+}
+
+function readMember(world, { order, errandId, ...facts }) {
+  const kind = PARTY.find((entry) => entry.kind === facts.kind);
+  const member = {
+    ...kind, ...facts, maxHealth: kind.health,
+    // JSON has no Infinity, which is how long ago a member never hurt was hurt.
+    sinceHurt: facts.sinceHurt ?? Infinity,
+    order: readOrder(world, order), errand: errandId === undefined ? null : thingById(world, errandId),
+  };
+  arm(member, facts.weapon);
+  wearGear(member, facts.gear);
+  return member;
+}
+
+function writeOrder({ target, ...order }) {
+  return { ...order, targetId: target?.id };
+}
+
+function readOrder(world, { targetId, ...order }) {
+  if (targetId === undefined) return order;
+  const target = thingById(world, targetId);
+  return target ? { ...order, target } : { type: ORDER.FOLLOW };
+}
+
+function restoreById(things, saved) {
+  for (const facts of saved) Object.assign(things.find(({ id }) => id === facts.id) ?? {}, facts);
+}
+
+function pick(source, names) {
+  return Object.fromEntries(names.map((name) => [name, source[name]]));
+}

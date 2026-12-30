@@ -112,7 +112,7 @@ function obey(world, command) {
   }
 }
 
-function thingById(world, id) {
+export function thingById(world, id) {
   return world.props.get(id) ?? [...world.foes, ...world.nests, ...world.folk].find((thing) => thing.id === id) ?? null;
 }
 
