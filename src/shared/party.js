@@ -11,6 +11,7 @@ import { wear } from './materials.js';
 import { face, faceAhead, fleeHeat, stand, travel, walkAroundCorners, walkToward } from './motion.js';
 import { hash } from './noise.js';
 import { girthOf, materialOf, PROP_KINDS } from './props.js';
+import { roadX } from './road.js';
 import { endSecondAction, readySecondAction, SECOND_PACE } from './second-action.js';
 import { knows } from './skills.js';
 import { isUsable, useThing } from './uses.js';
@@ -52,6 +53,7 @@ const REST_DELAY = 5;
 const REST_RATE = 0.06;
 const DANGER_REACH = 3.5;
 const WAKE_DELAY = 3;
+const WAKES_BEFORE_BLANK = 4;
 
 export function commandHero(world, steering, dt) {
   const { hero } = world;
@@ -181,7 +183,7 @@ export function tendFallen(world, dt) {
     return;
   }
   world.sinceDefeat += dt;
-  if (world.sinceDefeat >= WAKE_DELAY) wakeAtCamp(world);
+  if (world.sinceDefeat >= WAKE_DELAY) wakeUp(world);
 }
 
 export function rest(world, member, dt) {
@@ -192,15 +194,27 @@ export function rest(world, member, dt) {
   recover(member, member.maxHealth * REST_RATE * dt);
 }
 
-function campSpot(world, slot) {
-  const { camp } = world.map;
-  return { x: camp.x + (slot - 2) * 1.3, y: camp.y + (slot % 2) * 0.9 };
+export function findCamp(world) {
+  const { hero, map } = world;
+  if (!world.campFound) world.campFound = map.fires.some(({ x, y, light }) => Math.hypot(hero.x - x, hero.y - y) < light);
 }
 
-function wakeAtCamp(world) {
+// Whoever falls before finding the camp wakes back on the road, ahead of the blank.
+function wakingPlace({ campFound, front, map: { begins, camp } }) {
+  if (campFound || !begins) return camp;
+  const y = Math.min(begins.y, front - WAKES_BEFORE_BLANK);
+  return { x: roadX(y), y };
+}
+
+function wakingSpot(world, slot) {
+  const { x, y } = wakingPlace(world);
+  return openSpotNear(world.map.grid, x + (slot - 2) * 1.3, y + (slot % 2) * 0.9);
+}
+
+function wakeUp(world) {
   world.sinceDefeat = 0;
   world.party.forEach((member, slot) => {
-    Object.assign(member, campSpot(world, slot), { health: member.maxHealth, wounds: 0, revival: 0, vx: 0, vy: 0 });
+    Object.assign(member, wakingSpot(world, slot), { health: member.maxHealth, wounds: 0, revival: 0, vx: 0, vy: 0 });
     member.order = { type: ORDER.FOLLOW };
   });
 }

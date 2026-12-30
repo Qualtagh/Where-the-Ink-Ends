@@ -13,11 +13,11 @@ import { createWorld, thingById } from './simulation.js';
 const VERSION = 1;
 
 const WORLD_FACTS = Object.freeze([
-  'time', 'night', 'skyLeft', 'untilOuting', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'nextSentryId', 'sneaking', 'front', 'grudge', 'sold', 'quests', 'insight', 'learned', 'opened', 'tide', 'tideOwed', 'raids', 'untilRaid', 'isBeaconLost', 'places', 'bag', 'quick', 'drops', 'shots',
+  'time', 'night', 'skyLeft', 'untilOuting', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'nextSentryId', 'sneaking', 'front', 'grudge', 'sold', 'quests', 'insight', 'learned', 'opened', 'tide', 'tideOwed', 'raids', 'untilRaid', 'isBeaconLost', 'campFound', 'places', 'bag', 'quick', 'drops', 'shots',
 ]);
 const BODY_FACTS = Object.freeze(['id', 'kind', 'x', 'y', 'vx', 'vy', 'aim', 'health', 'cooldown', 'swing', 'hurt']);
-const MEMBER_FACTS = Object.freeze([...BODY_FACTS, 'weapon', 'prefersBareHands', 'gear', 'sinceHurt', 'wounds', 'revival', 'trust', 'unseen']);
-const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'slam', 'dazed', 'steadied', 'courageAge', 'brave', 'awake', 'notice', 'provoked', 'patience', 'post', 'raids', 'gear', 'armour', 'damage', 'told']);
+const MEMBER_FACTS = Object.freeze([...BODY_FACTS, 'weapon', 'prefersBareHands', 'gear', 'sinceHurt', 'wounds', 'revival', 'unseen']);
+const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'slam', 'dazed', 'steadied', 'courageAge', 'brave', 'awake', 'notice', 'provoked', 'patience', 'post', 'raids', 'holds', 'gear', 'armour', 'damage', 'told']);
 const NEST_FACTS = Object.freeze(['id', 'health', 'left', 'untilNext', 'awake', 'provoked', 'vigil', 'hurt', 'closed']);
 const FOLK_FACTS = Object.freeze(['id', 'told', 'fullAt']);
 
@@ -44,6 +44,7 @@ export function readSave(text, map = createMap()) {
   world.map = map;
   Object.assign(world, pick(saved, WORLD_FACTS), { offered: new Set(saved.offered) });
   // Worlds from before the road was written begin with it already erased.
+  world.campFound = saved.campFound ?? true;
   world.front = saved.front ?? FRONT.end;
   if (map.isErased) blankBehind(map.grid, world.front);
   restoreProps(world, saved.props);

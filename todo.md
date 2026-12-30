@@ -38,6 +38,7 @@ Everything the player can see should be usable or destructible in a way that fit
 | Old woman | talks, gives herbs once, pays for the party's wrongs | errands |
 | Cart | open once, chop, burn | push; load with goods |
 | Dog, cat, prisoner, scribe | met in the world and won over, each in a different way | errands of their own |
+| Wheat | hides one who sneaks, cut, burn | harvest, bake |
 | Cow | gives milk every 45 seconds | feed, lead, ride |
 | Wood, stone, cloth | collected; traded, crafted, built with | |
 

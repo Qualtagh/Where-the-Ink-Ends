@@ -1,3 +1,4 @@
+import { isStanding } from './combat.js';
 import { EVENT } from './commands.js';
 import { collect, scatter } from './drops.js';
 import { openOffers } from './exchange.js';
@@ -14,6 +15,7 @@ const DOOR_KEEPS_CLEAR = 0.8;
 export const FOLK = Object.freeze({
   elder: {
     lines: [
+      'My son\'s house stands empty. Sleep there, and take what you need.',
       'A short rest helps a little. Real wounds need food or sleep.',
       'Soldiers of bone took a young man to the ruin in the south.',
       'Give the cat some milk. It will follow you anywhere.',
@@ -112,6 +114,14 @@ function tryLock(world, lock) {
 
 function showPictures(world, source, words) {
   world.events.push({ type: EVENT.PICTURES_SHOWN, source, words });
+}
+
+// The first word is hers, so that nobody has to wonder whose house it is.
+export function greet(world) {
+  for (const person of world.folk) {
+    if (!person.greets || person.told > 0 || !isStanding(world.hero)) continue;
+    if (Math.hypot(world.hero.x - person.x, world.hero.y - person.y) < person.greets) talk(world, person);
+  }
 }
 
 function consult(world, elder) {
