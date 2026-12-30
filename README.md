@@ -49,6 +49,8 @@ Open the printed URL in Chrome.
 
 The server listens on port 4173. Set `PORT` or pass `--port` to use another port.
 
+The world is saved by itself in the browser's local storage, every ten seconds and whenever the page is hidden or closed, and the game opens where it was left.
+
 `npm test` runs the tests.
 
 ## Publishing

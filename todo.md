@@ -41,4 +41,3 @@ Everything the player can see should be usable or destructible in a way that fit
 - Blighted creatures ignore walls and things in their way: they walk around and never break them.
 - Companions do not avoid fire.
 - Personalities are fixed. They should grow from traits and from what a companion lives through.
-- The world is not saved yet.

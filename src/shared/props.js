@@ -51,6 +51,16 @@ export function setUpProps(world, placed) {
   indexProps(world);
 }
 
+export function restoreProps(world, saved) {
+  for (const { solid, ...facts } of saved) {
+    const prop = { ...facts, maxHealth: PROP_KINDS[facts.kind].health, solid: false };
+    world.props.set(prop.id, prop);
+    setSolid(world, prop, solid);
+    if (prop.burning) world.burning.add(prop);
+  }
+  indexProps(world);
+}
+
 export function addProp(world, spot) {
   const prop = enter(world, spot);
   indexProps(world);

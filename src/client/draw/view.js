@@ -23,6 +23,7 @@ export function createView(stage, world) {
   const highlight = createHighlights(stage, world, scenery);
   const turrets = world.turrets.map((turret) => createTurret(stage, turret));
   const nests = world.nests.map((nest) => createNest(stage, nest));
+  for (const shot of world.shots) effects[shot.attack](shot);
   let time = 0;
 
   const show = {
