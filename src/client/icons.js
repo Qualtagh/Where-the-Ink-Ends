@@ -6,7 +6,7 @@ const PICTURE_PX = 144;
 const CELL_PICTURE_PX = 88;
 
 export const MARK = Object.freeze({
-  ATTACK: '✛', USE: '👆', FETCH: '✋', GO: '🚩', STAY: '⚓', STRIKE: '⚔', CALL_BACK: '👣', EVERYONE: '👥',
+  ATTACK: '✛', USE: '👆', FETCH: '✋', GO: '🚩', STAY: '⚓', STRIKE: '⚔', CALL_BACK: '📯', EVERYONE: '👥',
   SLOW: '⏳', BAG: '🎒', DAY: '☀', NIGHT: '🌙', ARMOUR: '🛡', MIGHT: '⚔', HASTE: '💨',
 });
 
