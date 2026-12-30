@@ -10,7 +10,7 @@ import { calmFoes, CHASE_REACH, commandFoe, createNests, dropHerb, stirNest } fr
 import { QUICK_SLOTS } from './items.js';
 import { BODY_RADIUS, PARTY } from './kinds.js';
 import { createMap, openSpotNear } from './map.js';
-import { campSpot, canHarm, commandCompanion, commandHero, rest, tendFallen } from './party.js';
+import { campSpot, commandCompanion, commandHero, postAt, rest, tendFallen } from './party.js';
 import { settle } from './places.js';
 import { burn, setUpProps } from './props.js';
 import { apply, assign } from './supplies.js';
@@ -31,7 +31,7 @@ export function createWorld(map = createMap()) {
     turrets: map.turrets.map((spot) => ({ ...spot, aim: 0, cooldown: 0 })),
     partyFlow: createFlow(map.grid), breachFlow: createFlow(map.grid, { breaches: true }), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, breachFlowDue: false,
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
-    steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, attack: false },
+    steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, autoAttack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
     places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0,
   };
@@ -62,7 +62,7 @@ export function step(world, seconds, commands = []) {
 }
 
 function obey(world, command) {
-  const ordered = (command.slots ?? []).map((slot) => world.party[slot]).filter((member) => member && member !== world.hero && isStanding(member));
+  const ordered = (command.slots ?? []).map((slot) => world.party[slot]).filter((member) => member !== world.hero && isStanding(member));
   const target = command.targetId === undefined ? null : thingById(world, command.targetId);
   switch (command.type) {
     case COMMAND.STEER:
@@ -77,28 +77,12 @@ function obey(world, command) {
     case COMMAND.FIGHT:
       if (target) world.hero.order = { type: ORDER.STRIKE, target };
       break;
-    case COMMAND.HALT:
-      world.hero.order = { type: ORDER.FOLLOW };
-      break;
     case COMMAND.PLAY:
       play(world, world.party[command.slot]);
       break;
-    case COMMAND.GO:
-      sendTo(world, command, ordered);
+    case COMMAND.WAIT:
+      for (const member of ordered) member.order = postAt(member);
       break;
-    case COMMAND.STRIKE: {
-      if (!target) break;
-      const able = ordered.filter((member) => canHarm(member, target));
-      for (const member of able) member.order = { type: ORDER.STRIKE, target };
-      sendTo(world, { x: target.x, y: target.y + 1 }, ordered.filter((member) => !able.includes(member)));
-      break;
-    }
-    case COMMAND.FETCH: {
-      if (!target || ordered.length === 0) break;
-      const nearest = ordered.reduce((best, member) => (gap(member, target) < gap(best, target) ? member : best));
-      nearest.order = { type: ORDER.FETCH, target };
-      break;
-    }
     case COMMAND.FOLLOW:
       for (const slot of command.slots) world.party[slot].order = { type: ORDER.FOLLOW };
       break;
@@ -134,9 +118,11 @@ export function thingById(world, id) {
 
 function play(world, member) {
   if (!isStanding(member) || member === world.hero) return;
-  world.hero.order = { type: ORDER.FOLLOW };
+  world.hero.order = member.order.type === ORDER.STAY ? postAt(world.hero) : { type: ORDER.FOLLOW };
   world.hero = member;
   member.order = { type: ORDER.FOLLOW };
+  // Whoever waits near the new hero goes on waiting, as nobody has come to fetch them.
+  for (const { order } of world.party) if (order.type === ORDER.STAY) Object.assign(order, { heroWasAway: false, heroWasNear: false });
   world.heroDown = 0;
   world.flowAge = Infinity;
 }
@@ -151,20 +137,8 @@ function gap(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-function sendTo(world, place, members) {
-  members.forEach((member, i) => {
-    member.order = journey(world, member, spotInGroup(place, i, members.length));
-  });
-}
-
 function journey(world, member, { x, y }) {
   return { type: ORDER.GO, ...openSpotNear(world.map.grid, x, y), stalled: 0, fromX: member.x, fromY: member.y };
-}
-
-function spotInGroup({ x, y }, index, count) {
-  if (count === 1) return { x, y };
-  const angle = (index / count) * Math.PI * 2;
-  return { x: x + Math.cos(angle) * 0.9, y: y + Math.sin(angle) * 0.7 };
 }
 
 function advance(world, dt) {

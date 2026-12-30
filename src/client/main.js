@@ -26,7 +26,7 @@ await app.init({
 const world = openWorld(localStorage);
 const stage = createStage(app);
 const view = createView(stage, world);
-const controls = createControls(canvas, stage, world);
+const controls = createControls(canvas, stage, world, localStorage);
 const panel = createPanel(world, controls);
 stage.follow(world.hero, 0);
 

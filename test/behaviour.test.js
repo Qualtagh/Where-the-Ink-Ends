@@ -83,11 +83,12 @@ test('foes do not follow the party into the firelight', () => {
 
 function postedGuard(world, x) {
   const [, guard] = aloneWith(world, 'hero', 'guard');
-  run(world, 5, [{ type: COMMAND.GO, slots: [1], x, y: 10 }]);
+  guard.order = { type: ORDER.STAY, x, y: 10 };
+  run(world, 5);
   return guard;
 }
 
-test('a companion waits where it was sent', () => {
+test('a companion goes to its post and waits there', () => {
   const world = createWorld(openMap());
   const guard = postedGuard(world, 20);
   run(world, 5);
@@ -102,7 +103,7 @@ test('a waiting companion joins the hero who passes by', () => {
   assert.equal(guard.order.type, ORDER.FOLLOW);
 });
 
-test('a companion sent to a spot beside the hero stays while he stands there', () => {
+test('a companion waiting beside the hero stays while he stands there', () => {
   const world = createWorld(openMap());
   const guard = postedGuard(world, world.hero.x + 1.5);
   run(world, 2);
@@ -114,11 +115,6 @@ test('a waiting companion follows once the hero is far away', () => {
   const guard = postedGuard(world, 1);
   run(world, 6, [steer({ moveX: 1 })]);
   assert.equal(guard.order.type, ORDER.FOLLOW);
-});
-
-test('a companion that cannot reach its goal waits as near as it got', () => {
-  const world = createWorld(openMap({ walls: [[15, 0, 16, 20]] }));
-  assert.equal(postedGuard(world, 25).order.type, ORDER.STAY);
 });
 
 test('the former hero follows the member the player switches to', () => {

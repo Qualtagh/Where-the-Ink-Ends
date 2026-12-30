@@ -90,13 +90,6 @@ test('walking cancels an errand', () => {
   assert.equal(only(world).opened, false);
 });
 
-test('a companion fetches a herb', () => {
-  const world = createWorld(openMap({ props: [{ kind: 'herb', x: 16, y: 10 }] }));
-  aloneWith(world, 'hero', 'guard');
-  run(world, 4, [{ type: COMMAND.FETCH, slots: [1], targetId: only(world).id }]);
-  assert.equal(world.bag.herb, 1);
-});
-
 test('a closed door blocks the way and an open one does not', () => {
   const world = createWorld(openMap({ props: [{ kind: 'door', x: 8, y: 10 }] }));
   aloneWith(world, 'hero');

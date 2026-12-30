@@ -148,14 +148,11 @@ test('an explosion alarms sentries out of its reach', () => {
   assert.equal(sentry.health, sentry.maxHealth);
 });
 
-test('companions leave a sentry alone until told to strike it', () => {
+test('companions leave a sentry alone', () => {
   const { world, sentry } = watched({ facing: EAST, hero: [10, 10], party: ['hero', 'guard'] });
   Object.assign(world.party[1], { x: 9, y: 10 });
   run(world, 2, [SNEAK]);
   assert.equal(sentry.health, sentry.maxHealth);
-  const events = run(world, 3, [{ type: COMMAND.STRIKE, slots: [1], targetId: sentry.id }]);
-  assert.equal(sentry.health, 0);
-  assert.equal(alarms(events), 0);
 });
 
 test('a sentry walks its round', () => {

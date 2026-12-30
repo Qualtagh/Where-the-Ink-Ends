@@ -5,7 +5,7 @@ import { element, MARK } from './icons.js';
 const PIP = '◆';
 const PIP_COUNT = 10;
 const STATS = Object.freeze([
-  { name: 'attack', label: 'Attack', mark: MARK.ATTACK, perPip: 3, points: 1 },
+  { name: 'attack', label: 'Attack', mark: MARK.ATTACK_STAT, perPip: 3, points: 1 },
   { name: 'defence', label: 'Defence', mark: MARK.DEFENCE_STAT, perPip: 0.06, points: 100 },
   { name: 'speed', label: 'Speed', mark: MARK.SPEED_STAT, perPip: 0.8, points: 1 },
 ]);

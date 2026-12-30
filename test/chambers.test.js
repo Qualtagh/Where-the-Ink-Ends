@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND, EVENT } from '../src/shared/commands.js';
 import { isSolid } from '../src/shared/grid.js';
-import { propAt, usablesNear } from '../src/shared/pointing.js';
+import { usableAt, usablesNear } from '../src/shared/pointing.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { addFoe, aloneWith, openMap, run, steer } from './field.js';
 
@@ -18,11 +18,11 @@ function worldWithRoom({ dwellers = [], props = [] } = {}) {
 test('things in a chamber are out of sight until someone enters it', () => {
   const world = worldWithRoom({ props: [{ kind: 'chest', x: 14, y: 10.5, holds: {} }] });
   run(world, 0.1);
-  assert.equal(propAt(world, 14, 10.3), null);
+  assert.equal(usableAt(world, 14, 10.3), null);
   assert.equal(usablesNear(world, 14, 10, 3).length, 0);
   const events = run(world, 1.5, [steer({ moveX: 1 })]);
   assert.equal(events.filter(({ type }) => type === EVENT.CHAMBER_FOUND).length, 1);
-  assert.equal(propAt(world, 14, 10.3).kind, 'chest');
+  assert.equal(usableAt(world, 14, 10.3).kind, 'chest');
   assert.equal(usablesNear(world, 14, 10, 3).length, 1);
 });
 

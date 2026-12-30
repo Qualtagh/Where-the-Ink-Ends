@@ -25,7 +25,7 @@ const SWING_SECONDS = 0.18;
 const HURT_SECONDS = 0.1;
 const ELBOW_ROOM = 0.4;
 const BLADE_WIDTH = 0.1;
-const LARGEST_FOE = 1;
+export const LARGEST_FOE = 1;
 
 export function isStanding(actor) {
   return actor.health > 0;
@@ -66,7 +66,7 @@ export function attack(world, actor, goal, target = null) {
   world.events.push({ type: EVENT.SWING, attack: weapon.attack, x: actor.x, y: actor.y, angle, reach: actor.reach });
   if (weapon.attack === ATTACK.SLASH) {
     sweep(world, actor, angle, weapon);
-    if (actor === world.hero || isProp(target)) hew(world, actor, angle, weapon, target);
+    if (target === null || isProp(target)) hew(world, actor, angle, weapon, target);
     return;
   }
   const victim = target ?? foeAhead(world, actor, angle);

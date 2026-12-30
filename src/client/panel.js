@@ -8,10 +8,6 @@ import { element, iconButton, MARK, picture, setHidden, setShare, write } from '
 import { createInventory } from './inventory.js';
 import { createTooltip } from './tooltip.js';
 
-const ORDER_MARK = Object.freeze({
-  [ORDER.FOLLOW]: '', [ORDER.GO]: MARK.GO, [ORDER.STAY]: MARK.STAY, [ORDER.STRIKE]: MARK.ATTACK, [ORDER.FETCH]: MARK.FETCH,
-});
-
 export function createPanel(world, controls) {
   dressPage();
   const tooltip = createTooltip();
@@ -24,13 +20,17 @@ export function createPanel(world, controls) {
     tooltip.explain(button, () => ({ text, key }));
     return button;
   };
+  const waiting = iconButton('action glyph', 'Have the others wait or follow', controls.toggleWaiting, MARK.CALL_BACK);
+  tooltip.explain(waiting, () => ({ text: controls.isAnyoneWaiting() ? 'Call everyone back' : 'Have the others wait here', key: 'F' }));
   const slow = action('Slow time', 'Space', () => controls.send({ type: COMMAND.TOGGLE_SLOW }), MARK.SLOW);
   const sneak = action('Sneak', 'C', () => controls.send({ type: COMMAND.TOGGLE_SNEAK }), MARK.SNEAK);
+  const autoAttack = action('Attack foes within reach by oneself', 'R', controls.toggleAutoAttack, MARK.AUTO_ATTACK);
   const actions = element(
     'div', 'compartment actions',
-    action('Call everyone back', 'F', controls.callEveryoneBack, MARK.CALL_BACK),
+    waiting,
     sneak,
     slow,
+    autoAttack,
     action('Inventory', 'I', inventory.toggle, MARK.BAG),
   );
   const panel = element(
@@ -40,7 +40,6 @@ export function createPanel(world, controls) {
     element('div', 'compartment quickSlots', hotbar.view),
     element('div', 'band'),
     actions,
-    controls.touchButtons,
   );
   const sky = iconButton('sky glyph', 'Switch between day and night', () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
   tooltip.explain(sky, () => ({ text: world.night ? 'Bring the day' : 'Bring the night' }));
@@ -66,6 +65,8 @@ export function createPanel(world, controls) {
       hotbar.update();
       setShare(slow, Math.max(0, world.slowLeft) / SLOW_SECONDS);
       setShare(sneak, world.sneaking ? 1 : 0);
+      setShare(waiting, controls.isAnyoneWaiting() ? 1 : 0);
+      setShare(autoAttack, controls.attacksByItself() ? 1 : 0);
       inventory.update();
       tooltip.update(drag.isDragging());
     },
@@ -82,7 +83,7 @@ function createCard(world, controls, tooltip, member, slot) {
     'face', member.name, () => controls.send({ type: COMMAND.PLAY, slot }), picture(portraitOf(member.kind)),
   );
   const life = element('div', 'life', element('div', 'blood'));
-  const order = iconButton('order glyph', `Call ${member.name} back`, () => controls.send({ type: COMMAND.FOLLOW, slots: [slot] }));
+  const order = iconButton('order glyph', `Call ${member.name} back`, () => controls.send({ type: COMMAND.FOLLOW, slots: [slot] }), MARK.STAY);
   tooltip.explain(face, () => ({ text: member.name }));
   tooltip.explain(order, () => ({ text: `Call ${member.name} back` }));
   const view = element('div', 'card', face, life, order);
@@ -91,8 +92,7 @@ function createCard(world, controls, tooltip, member, slot) {
     update() {
       const fallen = member.health <= 0;
       setShare(life, fallen ? member.revival : member.health / member.maxHealth);
-      write(order, ORDER_MARK[member.order.type]);
-      setHidden(order, member === world.hero || member.order.type === ORDER.FOLLOW);
+      setHidden(order, member.order.type !== ORDER.STAY);
       view.classList.toggle('playing', member === world.hero);
       view.classList.toggle('fallen', fallen);
     },

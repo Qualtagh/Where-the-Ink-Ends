@@ -17,9 +17,9 @@ export function createHotbar(world, controls, tooltip) {
     const cell = createCell('quick');
     cell.view.dataset.quick = index;
     cell.view.append(keycap(numeral(index)));
-    cell.view.addEventListener('click', () => {
+    cell.view.addEventListener('click', ({ pointerType }) => {
       const item = world.quick[index];
-      if (item && ITEMS[item].thrown) controls.toggleBomb(item);
+      if (pointerType === 'touch' && item && ITEMS[item].thrown) controls.toggleBomb(item);
       else use(index);
     });
     cell.view.addEventListener('contextmenu', ({ pointerType }) => {
