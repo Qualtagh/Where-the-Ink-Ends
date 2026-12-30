@@ -1,7 +1,9 @@
 import { COMMAND } from '../shared/commands.js';
 import { isWeapon, ITEMS, PLACE } from '../shared/items.js';
-import { foeAt, inDanger, memberAt, propAt, usableAt, usableNearHero } from '../shared/pointing.js';
+import { foeAt, memberAt, propAt, usableAt, usableNearHero } from '../shared/pointing.js';
+import { thingById } from '../shared/simulation.js';
 import { element, MARK, write } from './icons.js';
+import { createTouch } from './touch.js';
 import { createWheel } from './wheel.js';
 
 const MOVES = Object.freeze({
@@ -20,9 +22,13 @@ export function createControls(canvas, stage, world) {
   document.body.append(cursor);
 
   const held = new Set();
-  const pointer = { x: canvas.clientWidth * 0.75, y: canvas.clientHeight * 0.5, overField: true };
-  let attack = false;
-  let alwaysAttack = false;
+  const pointer = { x: canvas.clientWidth * 0.75, y: canvas.clientHeight * 0.5, overField: false };
+  let pressed = false;
+  let struck = false;
+  let strikesInPlace = false;
+  let deed = null;
+  let bombInHand = null;
+  let shiftHeld = false;
   let revealing = false;
   let order = null;
   let orderTimer = null;
@@ -48,34 +54,88 @@ export function createControls(canvas, stage, world) {
     },
   };
 
-  const usedByClick = (thing, { x, y }) => (
-    thing && !alwaysAttack && !inDanger(world) && !foeAt(world, x, y) ? thing : null
-  );
+  const standsGround = () => shiftHeld || touch.isAttacking();
+  const start = (next) => {
+    deed = next;
+    send(deed);
+  };
   const cancelOrder = () => {
     clearTimeout(orderTimer);
     order = null;
     wheel.close();
   };
   const readModifiers = (event) => {
-    alwaysAttack = event.shiftKey;
+    shiftHeld = event.shiftKey;
     revealing = event.altKey;
+  };
+  const markFor = ({ x, y }) => {
+    if (!pointer.overField) return MARK.USE;
+    if (bombInHand) return MARK.BOMB;
+    if (standsGround() || foeAt(world, x, y)) return MARK.ATTACK;
+    return pointed ? MARK.USE : MARK.GROUND;
   };
   const drawCursor = () => { cursor.style.translate = `${pointer.x}px ${pointer.y}px`; };
   drawCursor();
-  const movePointer = (event) => {
-    pointer.x = event.clientX;
-    pointer.y = event.clientY;
-    pointer.overField = event.target === canvas;
-    readModifiers(event);
+  const movePointer = ({ clientX, clientY, target }) => {
+    pointer.x = clientX;
+    pointer.y = clientY;
+    pointer.overField = target === canvas;
     drawCursor();
     if (wheel.isOpen()) wheel.point(pointer.x, pointer.y);
   };
+  const beginDeed = () => {
+    if (bombInHand) {
+      send({ type: COMMAND.APPLY, item: bombInHand });
+      bombInHand = null;
+      return;
+    }
+    pressed = true;
+    if (standsGround()) {
+      strikesInPlace = true;
+      struck = true;
+    } else start(deedAt(world, stage.toWorld(pointer)));
+  };
+  const endDeed = () => {
+    pressed = false;
+    strikesInPlace = false;
+    deed = null;
+  };
+  const continueDeed = (aim) => {
+    if (!pressed) return;
+    // Lasts until the press ends, so that letting go of the button first does not send the hero into the foes.
+    strikesInPlace ||= standsGround();
+    if (strikesInPlace) struck = true;
+    else if (deed.type === COMMAND.WALK) send({ type: COMMAND.WALK, ...aim });
+    else if (deed.type === COMMAND.FIGHT && !isFoeStanding(world, deed.targetId)) {
+      const next = foeAt(world, aim.x, aim.y);
+      if (next) start({ type: COMMAND.FIGHT, targetId: next.id });
+    }
+  };
+  const beginOrder = () => {
+    cancelOrder();
+    order = orderAt(world, stage.toWorld(pointer));
+    orderTimer = setTimeout(() => wheel.open(pointer.x, pointer.y, companions(), order), HOLD_MS);
+  };
+  const endOrder = () => {
+    if (order === null) return;
+    send(wheel.isOpen() ? wheel.choose() : { ...order, slots: companions() });
+    cancelOrder();
+  };
+  const touch = createTouch(canvas, {
+    move: movePointer,
+    leave: () => { pointer.overField = false; },
+    beginDeed, endDeed, beginOrder, endOrder, cancelOrder,
+    halt: () => send({ type: COMMAND.HALT }),
+  });
 
   window.addEventListener('keydown', (event) => {
     readModifiers(event);
     if (event.ctrlKey || event.metaKey) return;
     if (event.key === 'Alt') event.preventDefault();
-    if (event.code === 'Escape') cancelOrder();
+    if (event.code === 'Escape') {
+      cancelOrder();
+      bombInHand = null;
+    }
     if (MOVES[event.code]) held.add(event.code);
     else if (press[event.code]) {
       if (!event.repeat) press[event.code](event);
@@ -89,34 +149,28 @@ export function createControls(canvas, stage, world) {
   });
   window.addEventListener('blur', () => {
     held.clear();
-    attack = false;
-    alwaysAttack = false;
+    endDeed();
+    shiftHeld = false;
     revealing = false;
     cancelOrder();
   });
   window.addEventListener('contextmenu', (event) => event.preventDefault());
   // Mouse events, because pointerdown is not sent for a second button pressed while the first is held.
-  window.addEventListener('mousemove', movePointer);
-  canvas.addEventListener('mousedown', (event) => {
+  window.addEventListener('mousemove', (event) => {
+    readModifiers(event);
     movePointer(event);
-    if (event.button === LEFT) {
-      const spot = stage.toWorld(pointer);
-      const thing = usedByClick(usableAt(world, spot.x, spot.y), spot);
-      if (thing) send({ type: COMMAND.USE, targetId: thing.id });
-      else attack = true;
-    }
-    if (event.button === RIGHT) {
-      cancelOrder();
-      order = orderAt(world, stage.toWorld(pointer));
-      orderTimer = setTimeout(() => wheel.open(pointer.x, pointer.y, companions(), order), HOLD_MS);
-    }
+  });
+  canvas.addEventListener('mousedown', (event) => {
+    readModifiers(event);
+    movePointer(event);
+    if (event.button === LEFT) beginDeed();
+    if (event.button === RIGHT) beginOrder();
   });
   window.addEventListener('mouseup', (event) => {
-    if (event.button === LEFT) attack = false;
-    if (event.button !== RIGHT || order === null) return;
+    if (event.button === LEFT) endDeed();
+    if (event.button !== RIGHT) return;
     movePointer(event);
-    send(wheel.isOpen() ? wheel.choose() : { ...order, slots: companions() });
-    cancelOrder();
+    endOrder();
   });
   canvas.addEventListener('wheel', (event) => {
     event.preventDefault();
@@ -131,6 +185,11 @@ export function createControls(canvas, stage, world) {
     send,
     callEveryoneBack,
     heroSlot,
+    touchButtons: touch.buttons,
+    toggleBomb(item) {
+      bombInHand = bombInHand === item ? null : item;
+    },
+    bombInHand: () => bombInHand,
     bind(code, action) {
       press[code] = action;
     },
@@ -145,15 +204,30 @@ export function createControls(canvas, stage, world) {
       }
       const aim = stage.toWorld(pointer);
       pointed = pointer.overField ? usableAt(world, aim.x, aim.y) : null;
-      const pressing = !pointer.overField || usedByClick(pointed, aim) !== null;
-      write(cursor, pressing ? MARK.USE : MARK.ATTACK);
-      cursor.classList.toggle('pressing', pressing);
-      const steering = { moveX, moveY, aimX: aim.x, aimY: aim.y + BODY_LIFT, attack };
+      if (bombInHand && !world.bag[bombInHand]) bombInHand = null;
+      const mark = markFor(aim);
+      write(cursor, mark);
+      cursor.classList.toggle('pressing', mark === MARK.USE);
+      continueDeed(aim);
+      const steering = { moveX, moveY, aimX: aim.x, aimY: aim.y + BODY_LIFT, attack: struck };
+      struck = false;
       const commands = [{ type: COMMAND.STEER, steering }, ...pending];
       pending = [];
       return commands;
     },
   };
+}
+
+function deedAt(world, { x, y }) {
+  const foe = foeAt(world, x, y);
+  if (foe) return { type: COMMAND.FIGHT, targetId: foe.id };
+  const thing = usableAt(world, x, y);
+  if (thing) return { type: COMMAND.USE, targetId: thing.id };
+  return { type: COMMAND.WALK, x, y };
+}
+
+function isFoeStanding(world, id) {
+  return (thingById(world, id)?.health ?? 0) > 0;
 }
 
 function orderAt(world, { x, y }) {

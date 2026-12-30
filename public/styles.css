@@ -27,9 +27,14 @@ body {
   background: #15110e;
   cursor: none;
   user-select: none;
+  -webkit-tap-highlight-color: #0000;
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 body {
+  --slot: 44px;
+  --stored: 46px;
   --gold: #c9a25a;
   --bright-gold: #f3d58c;
   --parchment: #ead9b5;
@@ -61,7 +66,9 @@ button {
 
 .hud {
   position: fixed;
-  inset: 8px 8px 6px;
+  inset:
+    max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -86,6 +93,7 @@ button {
 }
 
 .spine {
+  position: relative;
   display: flex;
   flex: none;
   max-width: 100%;
@@ -228,8 +236,8 @@ button {
 .cell {
   position: relative;
   box-sizing: border-box;
-  width: 44px;
-  height: 44px;
+  width: var(--slot);
+  height: var(--slot);
   background: radial-gradient(#1f100a, #150a06);
   border-radius: 3px;
   box-shadow: inset 1px 2px 4px #000c, 1px 1px 0 #9a6a4544;
@@ -241,12 +249,13 @@ button {
   border-image: var(--cell-frame) 16 / 8px stretch;
 }
 
-.cell.filled.worn {
+.cell.filled.worn,
+.cell.ready {
   border-image-source: var(--worn-frame);
 }
 
-.cell.filled:hover {
-  background: radial-gradient(#6a4c30, #20140c);
+.cell.ready {
+  background: radial-gradient(#a87c48, #3a2112);
 }
 
 .icon {
@@ -330,9 +339,15 @@ button {
   text-shadow: -1px -1px 0 #060302, 1px 1px 0 #9a6a4599;
 }
 
-.action:hover,
-.sky:hover {
-  color: var(--bright-gold);
+@media (hover: hover) {
+  .cell.filled:hover {
+    background: radial-gradient(#6a4c30, #20140c);
+  }
+
+  .action:hover,
+  .corner button:hover {
+    color: var(--bright-gold);
+  }
 }
 
 .action[style] {
@@ -340,6 +355,7 @@ button {
 }
 
 .inventory {
+  z-index: 1;
   display: flex;
   gap: 12px;
   min-height: 0;
@@ -474,30 +490,68 @@ button {
 
 .store {
   display: grid;
-  grid-template-columns: repeat(8, 46px);
-  grid-auto-rows: 46px;
+  grid-template-columns: repeat(8, var(--stored));
+  grid-auto-rows: var(--stored);
   gap: 4px;
   overflow-y: auto;
   scrollbar-width: none;
 }
 
 .store .cell {
-  width: 46px;
-  height: 46px;
+  width: var(--stored);
+  height: var(--stored);
 }
 
-.sky {
+.corner {
   position: fixed;
-  top: 10px;
-  right: 14px;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  gap: 18px;
+}
+
+.corner button {
   color: var(--parchment);
   font-size: 30px;
   -webkit-text-stroke: 5px var(--hollow);
   paint-order: stroke fill;
 }
 
+.touchButtons,
+.fullScreen {
+  display: none;
+}
+
+.touchButtons {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  gap: 10px;
+}
+
+.heldButton {
+  box-sizing: border-box;
+  width: 64px;
+  height: 64px;
+  background: var(--leather), radial-gradient(#6b4a33, #1a0d08);
+  border: 8px solid transparent;
+  border-image: var(--portrait-frame) 28 / 14px round;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px #000a;
+  color: var(--gold);
+  font-size: 32px;
+  line-height: 1;
+}
+
+.heldButton.held {
+  background: var(--leather), radial-gradient(#a87c48, #3a2112);
+  border-image: var(--playing-frame) 36 / 18px round;
+  color: var(--bright-gold);
+}
+
 .wheel {
   position: fixed;
+  z-index: 3;
   top: 0;
   left: 0;
   pointer-events: none;
@@ -619,9 +673,9 @@ button {
   top: -18px;
   left: -18px;
   width: 36px;
-  z-index: 2;
+  z-index: 4;
   color: #fff6dc;
-  font: 28px/36px "Noto Sans Symbols 2";
+  font: 700 28px/36px "Noto Sans Symbols 2", "Noto Emoji";
   text-align: center;
   -webkit-text-stroke: 6px #1a0f08;
   paint-order: stroke fill;
@@ -648,5 +702,225 @@ button {
   .quickSlots::after,
   .band ~ .band {
     display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .touchButtons {
+    display: flex;
+  }
+
+  .fullScreen {
+    display: block;
+  }
+
+  .cursor,
+  .keycap {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+  body {
+    --edge: 9px;
+  }
+
+  .hud {
+    inset:
+      max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right))
+      max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+  }
+
+  .spine {
+    display: flex;
+    gap: 4px;
+    padding: 0 4px;
+  }
+
+  .compartment {
+    border-width: var(--edge);
+    border-image-width: 11px;
+  }
+
+  .band,
+  .hinge,
+  .actions::before,
+  .actions::after,
+  .stock::before,
+  .stock::after {
+    display: none;
+  }
+
+  .actions {
+    gap: 3px;
+    width: auto;
+  }
+
+  .action {
+    width: var(--slot);
+    height: var(--slot);
+    line-height: var(--slot);
+  }
+
+  .cards {
+    position: fixed;
+    top: max(4px, env(safe-area-inset-top));
+    left: max(4px, env(safe-area-inset-left));
+    z-index: 2;
+    gap: 5px;
+    border: 0;
+  }
+
+  .card,
+  .card.playing {
+    width: var(--card);
+  }
+
+  .face {
+    border-width: 5px;
+    border-image-width: 8px;
+  }
+
+  .playing .face {
+    border-image-width: 11px;
+  }
+
+  .life {
+    height: 8px;
+    padding: 1px;
+  }
+
+  .order {
+    top: auto;
+    right: -4px;
+    bottom: 5px;
+    width: 19px;
+    height: 19px;
+    font-size: 11px;
+    line-height: 17px;
+  }
+
+  .inventory {
+    gap: 10px;
+    border-width: 14px;
+    border-image-width: 24px;
+  }
+
+  .doll {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+
+  .place {
+    width: var(--slot);
+    height: var(--slot);
+  }
+
+  .figure {
+    width: auto;
+    height: 100%;
+    max-height: 150px;
+  }
+
+  .stat {
+    gap: 6px;
+  }
+
+  .stat .glyph {
+    font-size: 15px;
+    line-height: 18px;
+  }
+
+  .pips {
+    font-size: 13px;
+    line-height: 18px;
+    letter-spacing: 1px;
+  }
+
+  .store {
+    gap: 3px;
+  }
+
+  .heldButton {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+@media (max-width: 620px) and (orientation: portrait) {
+  body {
+    --slot: min(44px, (100vw - 80px) / 7);
+    --stored: min(44px, (100vw - 62px) / 8, (100dvh - 420px) / 6);
+    --card: min(44px, (100vw - 140px) / 5);
+  }
+
+  .hotbar {
+    display: grid;
+    grid-template-columns: repeat(5, var(--slot));
+  }
+
+  .actions {
+    width: calc(var(--slot) * 2 + 3px + var(--edge) * 2);
+  }
+
+  .inventory {
+    flex-direction: column;
+  }
+
+  .wearer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: auto;
+  }
+
+  .doll {
+    flex: none;
+    grid-template-columns: var(--slot) 86px var(--slot);
+  }
+
+  .figure {
+    max-height: 112px;
+  }
+
+  .stat {
+    gap: 2px;
+  }
+
+  .pips {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  body {
+    --slot: min(44px, (100vw - 250px) / 14);
+    --stored: min(44px, (100dvh - 122px) / 6);
+    --card: min(44px, (100dvh - 82px) / 5 - 14px);
+  }
+
+  .hud {
+    align-items: flex-end;
+  }
+
+  .cards {
+    flex-direction: column;
+  }
+
+  .actions {
+    flex-wrap: nowrap;
+  }
+
+  .touchButtons {
+    right: calc(100% + 8px);
+    bottom: 0;
+    left: auto;
+  }
+
+  .wearer {
+    gap: 4px;
+    justify-content: center;
+    width: 210px;
   }
 }

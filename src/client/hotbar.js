@@ -1,5 +1,5 @@
 import { COMMAND } from '../shared/commands.js';
-import { isGear, QUICK_SLOTS } from '../shared/items.js';
+import { isGear, ITEMS, QUICK_SLOTS } from '../shared/items.js';
 import { createCell, element } from './icons.js';
 import { isWearable, isWorn, noteOn } from './stats.js';
 import { keycap } from './tooltip.js';
@@ -17,8 +17,14 @@ export function createHotbar(world, controls, tooltip) {
     const cell = createCell('quick');
     cell.view.dataset.quick = index;
     cell.view.append(keycap(numeral(index)));
-    cell.view.addEventListener('click', () => use(index));
-    cell.view.addEventListener('contextmenu', () => assign(index, null));
+    cell.view.addEventListener('click', () => {
+      const item = world.quick[index];
+      if (item && ITEMS[item].thrown) controls.toggleBomb(item);
+      else use(index);
+    });
+    cell.view.addEventListener('contextmenu', ({ pointerType }) => {
+      if (pointerType !== 'touch') assign(index, null);
+    });
     cell.view.addEventListener('pointerenter', () => { hovered = index; });
     cell.view.addEventListener('pointerleave', () => { hovered = null; });
     tooltip.explain(cell.view, () => (world.quick[index] ? noteOn(world.hero, world.quick[index], numeral(index)) : null));
@@ -40,6 +46,7 @@ export function createHotbar(world, controls, tooltip) {
         const item = world.quick[index];
         const amount = world.bag[item] ?? 0;
         const worn = item !== null && isWorn(world.hero, item);
+        cell.view.classList.toggle('ready', item !== null && item === controls.bombInHand());
         cell.show(item, { amount, worn, dim: !worn && (amount === 0 || (isGear(item) && !isWearable(world.hero, item))) });
       });
     },

@@ -8,12 +8,12 @@ The code today is the new core: a camp, a party with a will of its own that take
 
 ## Platform
 
-Windows and Google Chrome.
+Google Chrome and Firefox, on Windows and Android.
 
 ## Tech stack
 
 - **Runtime:** Node.js serves the game page.
-- **Client:** the game runs in Chrome.
+- **Client:** the game runs in the browser.
 - **Renderer:** PixiJS draws the field with WebGL or WebGPU. Game rules stay in our own modules.
 - **Fonts:** self-hosted Noto Sans for letters, digits, UI, and colored ASCII terrain; Noto Sans Symbols 2 for extra marks; Noto Color Emoji in COLRv1 for colour emoji; Noto Emoji for single-colour emoji.
 - **Drawing rule:** each glyph is baked into textures once, for night and for day, and then drawn as sprites. Nothing is drawn as live text every frame.
@@ -28,15 +28,16 @@ npm install
 npm start
 ```
 
-Open the printed URL in Chrome.
+Open the printed URL in Chrome or Firefox.
 
 | Input | Action |
 | --- | --- |
+| Left mouse button | walk to the place, use the thing or fight the foe under the cursor; hold on the ground to keep walking |
+| Shift, held | stand still and attack where the button is pressed |
 | WASD or arrows | walk |
-| Left mouse button | use the thing under the cursor (the cursor becomes a hand), otherwise attack; attack only while enemies are near or Shift is held |
 | E | use the nearest thing |
 | Alt, held | outline everything that can be used |
-| 1–0 | use what is in that quick slot: eat, drink, throw a bomb at the cursor, or put on gear |
+| 1–0 | use what is in that quick slot: eat, drink, throw a bomb at the cursor, or put on gear; clicking a bomb takes it in hand for the next click |
 | Mouse wheel | change weapon |
 | I | inventory; drag things onto the body or into a quick slot |
 | Click a portrait | play as that character, and show their gear in the inventory |
@@ -47,6 +48,15 @@ Open the printed URL in Chrome.
 | C | sneak or walk |
 | Space | slow motion on or off |
 | Sun or moon in the corner | day or night |
+
+With a finger, a touch does what the left button does. A phone or tablet also shows these:
+
+| Touch | Action |
+| --- | --- |
+| Crossed swords, held | stand still and attack where the other finger touches, like Shift |
+| Flag, held | touches give orders like the right mouse button: a tap sends everyone else, a hold picks one companion |
+| Bomb in a quick slot | takes it in hand; the next touch on the field throws it |
+| Frame in the corner | full screen |
 
 The server listens on port 4173. Set `PORT` or pass `--port` to use another port.
 

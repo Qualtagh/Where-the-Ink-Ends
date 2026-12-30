@@ -10,6 +10,7 @@ import { createWatch } from './watch.js';
 const NEST_WIDTH = 3.4;
 const GROUND_LEVEL = -1;
 const GOLD = 0xe0b070;
+const BLOOD = 0xe0503c;
 const LAMP = Object.freeze({ radius: 6.5, tint: 0xffcf96, strength: 0.6, lift: 0.9 });
 const BOW_POINTS = -Math.PI / 4;
 
@@ -18,6 +19,7 @@ export function createView(stage, world) {
   const scenery = buildScenery(stage, world, effects);
   const members = world.party.map((member) => ({ member, figure: createFigure(stage, member), flag: createFlag(stage) }));
   const heroMark = createHeroMark(stage);
+  const goalMark = createGoalMark(stage);
   const folk = world.folk.map((person) => createFigure(stage, person));
   const foes = new Map();
   const watches = new Map();
@@ -62,10 +64,11 @@ export function createView(stage, world) {
       for (const person of folk) person.update(time);
       highlight(dt, time, pointed, revealing);
       heroMark(world.hero);
+      goalMark(world.hero, time);
       for (const figure of foes.values()) figure.update(time);
       for (const { member, figure, flag } of members) {
         figure.update(time, world.sneaking);
-        flag.visible = member.order.type === ORDER.GO;
+        flag.visible = member !== world.hero && member.order.type === ORDER.GO;
         if (flag.visible) flag.position.set(member.order.x, member.order.y);
       }
       for (const turret of turrets) turret();
@@ -124,6 +127,21 @@ function createHeroMark(stage) {
   return ({ x, y }) => {
     circle.position.set(x, y);
     lamp.position.set(x, y - LAMP.lift);
+  };
+}
+
+function createGoalMark(stage) {
+  const circle = glyphSprite('circle', 1, { anchorY: 0.5 });
+  circle.zIndex = GROUND_LEVEL;
+  stage.objects.addChild(circle);
+  return ({ order }, time) => {
+    circle.alpha = order.type === ORDER.FOLLOW ? 0 : 0.8;
+    const { x, y } = order.target ?? order;
+    if (circle.alpha === 0) return;
+    const width = (order.target ? 1.5 : 0.7) + Math.sin(time * 6) * 0.1;
+    circle.tint = order.type === ORDER.STRIKE ? BLOOD : GOLD;
+    circle.setSize(width, width * 0.5);
+    circle.position.set(x, y);
   };
 }
 

@@ -11,7 +11,6 @@ const CLICKABLE_HEIGHT = 0.9;
 const PERSON_HEIGHT = 1.7;
 const NEAR_HERO = 2.4;
 const USABLE_MARGIN = 0.45;
-const DANGER_REACH = 9;
 
 export function foeAt(world, x, y) {
   return closest([...world.foes, ...world.nests].filter(isStanding), x, y + BODY_LIFT, (foe) => foe.size + FOE_REACH);
@@ -55,13 +54,6 @@ export function propAt(world, x, y) {
 
 export function memberAt(world, x, y) {
   return closest(world.party, x, y + BODY_LIFT, () => FOE_REACH);
-}
-
-export function inDanger(world) {
-  const { hero } = world;
-  return [...world.foes, ...world.nests].some((foe) => (
-    isStanding(foe) && foe.awake !== false && Math.hypot(foe.x - hero.x, foe.y - hero.y) < DANGER_REACH
-  ));
 }
 
 function isOver(thing, height, x, y, margin = 0) {
