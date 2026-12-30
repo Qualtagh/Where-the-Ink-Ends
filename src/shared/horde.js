@@ -2,9 +2,11 @@ import { hurt, isOffGuard, isStanding, sees } from './combat.js';
 import { EVENT } from './commands.js';
 import { forEachNear } from './crowd.js';
 import { scatter } from './drops.js';
-import { FOE_ORDER, FOE_PAUSE, FOE_REACH, FOES } from './kinds.js';
+import { AFTER_DARK, FOE_ORDER, FOE_PAUSE, FOE_REACH, FOES } from './kinds.js';
 import { barrierAhead, UNREACHED } from './flow.js';
 import { cellAt, cellCentre } from './grid.js';
+import { isLitBy, lightsAround } from './light.js';
+import { isHaven, isRoamer } from './night.js';
 import { openSpotNear } from './map.js';
 import { face, stand, walk, walkAroundCorners, walkToward } from './motion.js';
 import { hash } from './noise.js';
@@ -23,6 +25,8 @@ const COURAGE_SECONDS = 0.6;
 const TIMID_DISTANCE = 5.5;
 const FLANK_FROM = 9;
 const FLANK_UNTIL = 3.5;
+const LURK = Object.freeze({ distance: 7.5, gone: 26 });
+const FLUTTER = Object.freeze({ width: 1.8, rate: 5 });
 const HERB_CHANCE = 0.035;
 export const SLAM = Object.freeze({ from: 2.1, ahead: 1.1, reach: 1.9, windUp: 0.95, damage: 17, pause: 1.5 });
 const CHARGE = Object.freeze({ from: 3, until: 7.5, brace: 0.5, seconds: 0.75, pace: 3.4, pause: 4, reach: 1.1 });
@@ -88,8 +92,9 @@ export function commandFoe(world, foe, dt) {
   const flow = chooseFlow(world, foe);
   const reachable = flow.costs[cellAt(world.map.grid, foe.x, foe.y)] !== UNREACHED;
   foe.interest = reachable && distance < foe.sight ? foe.patience : foe.interest - dt;
-  if (!prey || foe.interest <= 0) {
+  if (!prey || foe.interest <= 0 || (isRoamer(foe) && !world.night)) {
     if (foe.post) standDown(foe);
+    else if (isRoamer(foe)) roam(world, foe, dt);
     else prowlHome(world, foe, dt);
     return;
   }
@@ -122,7 +127,7 @@ export function commandFoe(world, foe, dt) {
     foe.charge = CHARGE.brace + CHARGE.seconds;
     return;
   }
-  walkToward(world, foe, foe.flanks ? flankSpot(foe, prey, distance) : prey, flow, dt);
+  walkToward(world, foe, approachSpot(world, foe, prey, distance), flow, dt);
   face(foe, prey);
 }
 
@@ -162,11 +167,26 @@ function lunge(world, foe) {
   world.events.push({ type: EVENT.SWING, attack: 'bite', x: foe.x, y: foe.y, angle: foe.aim });
 }
 
+function approachSpot(world, foe, prey, distance) {
+  if (foe.flanks) return flankSpot(foe, prey, distance);
+  if (!foe.flutters) return prey;
+  const sway = Math.sin(world.time * FLUTTER.rate + foe.id * 1.7) * FLUTTER.width;
+  return { x: prey.x + (prey.y - foe.y) / distance * sway, y: prey.y - (prey.x - foe.x) / distance * sway };
+}
+
 function nearestPrey(world, foe) {
+  return nearestMember(world, foe, (member) => !isLit(world, member) && !(foe.shuns && isShunned(world, member)));
+}
+
+function isShunned(world, member) {
+  return isHaven(world, member) || isLitBy(lightsAround(world, member), member);
+}
+
+function nearestMember(world, foe, accept) {
   let best = null;
   let bestDistance = Infinity;
   for (const member of world.party) {
-    if (!isStanding(member) || isLit(world, member)) continue;
+    if (!isStanding(member) || !accept(member)) continue;
     const distance = Math.hypot(member.x - foe.x, member.y - foe.y);
     if (distance >= bestDistance) continue;
     best = member;
@@ -176,7 +196,7 @@ function nearestPrey(world, foe) {
 }
 
 function isLit(world, { x, y }) {
-  return world.map.fires.some((fire) => Math.hypot(fire.x - x, fire.y - y) < fire.light);
+  return isLitBy(world.map.fires, { x, y });
 }
 
 function hasCourage(world, foe, dt) {
@@ -244,6 +264,23 @@ function prowlHome(world, foe, dt) {
   foe.aim = Math.atan2(foe.vy, foe.vx);
 }
 
+// Beasts of the night circle just out of the light, and leave when there is nothing to wait for.
+function roam(world, foe, dt) {
+  const member = nearestMember(world, foe, () => true);
+  const distance = member ? Math.hypot(member.x - foe.x, member.y - foe.y) : Infinity;
+  if (distance > LURK.gone) {
+    foe.gone = true;
+    return;
+  }
+  const outward = Math.atan2(foe.y - member.y, foe.x - member.x);
+  const waits = world.night && foe.shuns && distance < foe.sight && !isHaven(world, member);
+  const side = foe.id % 2 === 0 ? 1 : -1;
+  const turn = waits ? side * (Math.PI / 2 + Math.max(-1.3, Math.min(1.3, (distance - LURK.distance) * 0.6))) : 0;
+  foe.gait = waits ? PROWL : 1;
+  walkAroundCorners(world, foe, Math.cos(outward + turn), Math.sin(outward + turn), dt);
+  foe.aim = Math.atan2(foe.vy, foe.vx);
+}
+
 export function dropLoot(world, foe) {
   if (FOES[foe.kind].loot) scatter(world, foe.x, foe.y, FOES[foe.kind].loot);
   if (hash(foe.id, 77) < HERB_CHANCE) scatter(world, foe.x, foe.y, { herb: 1 });
@@ -251,7 +288,8 @@ export function dropLoot(world, foe) {
 
 function hatch(world, nest) {
   const isBrute = nest.brutes > 0 && nest.left % Math.ceil(nest.brood / nest.brutes) === 0;
-  const kind = isBrute ? 'bull' : FOE_ORDER[world.nextId % FOE_ORDER.length];
+  const usual = FOE_ORDER[world.nextId % FOE_ORDER.length];
+  const kind = isBrute ? 'bull' : (world.night && AFTER_DARK[usual]) || usual;
   const angle = world.nextId * 2.4;
   const spot = openSpotNear(world.map.grid, nest.x + Math.cos(angle) * 1.8, nest.y + Math.sin(angle) * 1.4);
   const { health, patience } = FOES[kind];

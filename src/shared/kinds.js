@@ -35,6 +35,8 @@ export const FOES = Object.freeze({
   scorpion: { health: 8, speed: 3.4, damage: 2, size: 0.34, sight: 9, patience: 2.5 },
   rhino: { health: 16, speed: 3, damage: 3.5, size: 0.44, sight: 12, patience: 7, charges: true, breaches: true },
   bull: { health: 70, speed: 2.7, damage: 0, size: 0.6, sight: 13, patience: 9, armour: 0.65, slams: true, breaches: true, loot: { potion: 1, cloth: 3 } },
+  panther: { health: 18, speed: 5, damage: 4, size: 0.4, sight: 16, patience: 10, flanks: true, shuns: true, loot: { cloth: 2 } },
+  bat: { health: 2, speed: 4.8, damage: 1, size: 0.24, sight: 14, patience: 6, flutters: true, takes: { [HARM.CLAW]: 3 } },
   warden: { health: 30, speed: 3.6, damage: 4, size: 0.34, sight: 14, patience: 12, people: true, guard: { offhand: 'shield', armour: 0.5, damage: 6 } },
   hollow: { health: 22, speed: 2.6, damage: 5, size: 0.36, sight: 16, patience: 25, breaches: true, guard: { offhand: 'blightShield', armour: 0.7, damage: 7 }, takes: { [HARM.PIERCE]: 0.4 } },
 });
@@ -42,6 +44,7 @@ export const FOES = Object.freeze({
 export const FOE_ORDER = Object.freeze([
   'rat', 'spider', 'rat', 'scorpion', 'spider', 'rat', 'rhino', 'rat', 'spider', 'scorpion', 'rat', 'hollow',
 ]);
+export const AFTER_DARK = Object.freeze({ rat: 'bat' });
 
 export const FOE_REACH = 1.15;
 export const FOE_PAUSE = 0.8;

@@ -1,0 +1,65 @@
+import { isStanding } from './combat.js';
+import { cellAt } from './grid.js';
+import { UNREACHED } from './flow.js';
+import { FOE_PAUSE, FOES } from './kinds.js';
+import { carriedLight } from './light.js';
+import { hash } from './noise.js';
+
+export const SKY = Object.freeze({ day: 600, night: 300 });
+const HAVEN = 20;
+const OUTING = Object.freeze({ first: 15, pause: 60, from: 24, tries: 12 });
+const PATIENCE = 14;
+
+export function turnSky(world) {
+  world.night = !world.night;
+  world.skyLeft = world.night ? SKY.night : SKY.day;
+  world.untilOuting = OUTING.first;
+}
+
+export function isHaven(world, { x, y }) {
+  return world.map.fires.some((fire) => Math.hypot(fire.x - x, fire.y - y) < HAVEN);
+}
+
+export function isRoamer({ nest, post }) {
+  return !nest && !post;
+}
+
+export function passNight(world, dt) {
+  world.skyLeft -= dt;
+  if (world.skyLeft <= 0) turnSky(world);
+  if (!world.night || !world.map.isWild) return;
+  world.untilOuting -= dt;
+  if (world.untilOuting > 0) return;
+  world.untilOuting = OUTING.pause;
+  if (!isStanding(world.hero) || isHaven(world, world.hero) || world.foes.some(isRoamer)) return;
+  sendOut(world);
+}
+
+// Bats come to a light that moves about, and panthers to those who walk without one.
+function sendOut(world) {
+  const people = world.party.filter(isStanding);
+  const isLightCarried = people.some((member) => carriedLight(member) > 0);
+  const kind = isLightCarried ? 'bat' : 'panther';
+  const count = isLightCarried ? 2 + people.length : Math.ceil(people.length / 2);
+  const spot = edgeOfSight(world);
+  if (!spot) return;
+  for (let i = 0; i < count; i += 1) {
+    world.foes.push({
+      ...FOES[kind], kind, id: world.nextId, x: spot.x + (i % 2) * 0.7, y: spot.y + Math.floor(i / 2) * 0.7, maxHealth: FOES[kind].health, interest: PATIENCE,
+      vx: 0, vy: 0, aim: 0, cooldown: FOE_PAUSE, swing: 0, hurt: 0,
+    });
+    world.nextId += 1;
+  }
+}
+
+function edgeOfSight(world) {
+  const { grid, width, height } = world.map;
+  const start = hash(world.nextId, 31) * Math.PI * 2;
+  for (let i = 0; i < OUTING.tries; i += 1) {
+    const angle = start + (i / OUTING.tries) * Math.PI * 2;
+    const spot = { x: world.hero.x + Math.cos(angle) * OUTING.from, y: world.hero.y + Math.sin(angle) * OUTING.from };
+    if (spot.x < 1 || spot.y < 1 || spot.x > width - 2 || spot.y > height - 2 || isHaven(world, spot)) continue;
+    if (world.heroFlow.costs[cellAt(grid, spot.x, spot.y)] !== UNREACHED) return spot;
+  }
+  return null;
+}

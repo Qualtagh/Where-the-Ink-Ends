@@ -54,6 +54,10 @@ The world is a written manuscript, so things are what they are written as. A bli
 - Attack, defence and speed are shown on one scale for everyone, so a dog visibly outruns a person: green for one's own, gold for what gear adds, red for what is lost.
 - A nest wakes when it is hit, from any distance.
 - A sentry sees ahead of it and hears footsteps close by, and walls and rocks block its sight. Its gaze is drawn on the ground, and an eye above it opens as it grows suspicious. Then it calls the others nearby. An explosion alarms them too.
+- Night comes and goes by itself. A bed or the menu changes it at once.
+- By night sentries see less than half as far, except where a lamp burns or something is on fire. Putting out their lamps is a way in. A carried lantern shows whoever holds it, even in ferns, and takes the hand that could hold a shield.
+- Panthers hunt by night. They shun every light and circle just outside it, so a lantern trades hiding from people for safety from beasts. A lantern on the move brings bats instead, which are only a nuisance. Holes let out bats in place of rats.
+- Nothing hunts between the first house and the stream.
 - Sneaking is slower, silent and lets one hide in ferns. The whole party sneaks together, close behind the hero. An alarm ends it.
 - A blow against a sentry that suspects nothing does five times the harm. One that has begun to notice is no longer surprised, and a sentry that sees another fall raises the alarm. Companions leave a sentry that suspects nothing alone.
 - Vermin call only the few beside them, not a whole garrison.

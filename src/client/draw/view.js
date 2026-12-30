@@ -14,7 +14,7 @@ const GROUND_LEVEL = -1;
 const PLAN_HEIGHT = 1.2;
 const GOLD = 0xe0b070;
 const BLOOD = 0xe0503c;
-const LAMP = Object.freeze({ radius: 6.5, tint: 0xffcf96, strength: 0.6, lift: 0.9 });
+const LAMP = Object.freeze({ radius: 4.5, tint: 0xffcf96, strength: 0.4, lift: 0.9 });
 const BOW_POINTS = -Math.PI / 4;
 
 export function createView(stage, world) {

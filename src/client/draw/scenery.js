@@ -1,7 +1,7 @@
 import { CAMPFIRE, HOUSE, streamX } from '../../shared/map.js';
 import { HARM } from '../../shared/materials.js';
 import { hash } from '../../shared/noise.js';
-import { heightOf } from '../../shared/props.js';
+import { heightOf, PROP_KINDS } from '../../shared/props.js';
 import { SHORE } from '../../shared/road.js';
 import { mixHex } from '../art/colour.js';
 import { texture } from '../art/library.js';
@@ -16,7 +16,7 @@ const COVERS = new Set(['pine', 'oak', 'deadTree', 'tent']);
 const TOPPLES = new Set(['pine', 'oak', 'deadTree', 'sign']);
 const DRAWN_ELSEWHERE = new Set(['turret']);
 const FLAT = new Set(['fern', 'herb', 'mushroom', 'candle', 'door']);
-const LAMPS = Object.freeze({ lantern: 5.5, candle: 7.5 });
+const GLOW_SPREAD = 1.6;
 const NARROW_DOOR = 0.45;
 const OPENED_TINT = 0x9a8f80;
 const ROOF_FADE_SECONDS = 0.7;
@@ -179,8 +179,9 @@ function buildProp(stage, prop, flames) {
   put(stage, sprite, x, y, kind === 'candle' ? 1 : 0);
   const view = { sprite, halfWidth, height, fullWidth: sprite.scale.x };
   if (!FLAT.has(kind)) view.shadow = castShadow(stage, x, y - 0.05, halfWidth * 1.9);
-  if (LAMPS[kind]) {
-    view.lamp = { light: addLight(stage, x, y - 0.4, LAMPS[kind], WARM), seed: x, source: prop, flame: createLampFlame(stage, prop, height) };
+  const { light } = PROP_KINDS[kind];
+  if (light) {
+    view.lamp = { light: addLight(stage, x, y - 0.4, light * GLOW_SPREAD, WARM), seed: x, source: prop, flame: createLampFlame(stage, prop, height) };
     flames.add(view.lamp);
   }
   return view;

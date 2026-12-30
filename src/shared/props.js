@@ -34,8 +34,8 @@ export const PROP_KINDS = Object.freeze({
   barrel: { height: 1.05, material: MATERIAL.OIL, health: 6, reach: 0.35 },
   vase: { height: 0.8, material: MATERIAL.PORCELAIN, health: 1, hit: 0.35, yields: { potion: 1 }, taken: { vase: 1, potion: 1 }, use: USE.TAKE },
   chest: { height: 0.85, material: MATERIAL.WOOD, health: 10, reach: 0.35, use: USE.OPEN },
-  lantern: { height: 0.8, material: MATERIAL.PAPER, health: 1, hit: 0.3, use: USE.LIGHT },
-  candle: { height: 0.75, material: MATERIAL.IRON, health: 1, use: USE.LIGHT },
+  lantern: { height: 0.8, material: MATERIAL.PAPER, health: 1, hit: 0.3, light: 3.4, taken: { lantern: 1 }, use: USE.TAKE },
+  candle: { height: 0.75, material: MATERIAL.IRON, health: 1, light: 4.6, use: USE.LIGHT },
   door: { height: 1.35, tile: true, material: MATERIAL.WOOD, health: 10, yields: { wood: 1 }, use: USE.DOOR },
   turret: { height: 1.8, material: MATERIAL.WOOD, health: 24, reach: 0.4, yields: { wood: 4 }, taken: { turret: 1 }, use: USE.TAKE },
 });

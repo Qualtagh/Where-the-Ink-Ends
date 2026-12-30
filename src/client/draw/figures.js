@@ -1,6 +1,7 @@
 import { Container } from 'pixi.js';
 import { ATTACK, WEAPONS } from '../../shared/items.js';
 import { SLAM } from '../../shared/horde.js';
+import { carriedLight } from '../../shared/light.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
 
 const LOOKS = Object.freeze({
@@ -20,6 +21,8 @@ const LOOKS = Object.freeze({
   scorpion: { beast: 'blightScorpion', height: 1.2, glow: 'blighted' },
   rhino: { beast: 'blightRhino', height: 1.3, glow: 'blighted' },
   bull: { beast: 'blightBull', height: 1.9, glow: 'blighted' },
+  panther: { beast: 'blightPanther', height: 1.15, glow: 'faint' },
+  bat: { beast: 'blightBat', height: 0.8, glow: 'blighted', aloft: 0.7 },
   hollow: { head: 'blightSkull', gear: { body: 'blightCoat', feet: 'blightBoot' }, weapon: 'blightSword', height: 1.8, glow: 'blighted' },
 });
 const WEAPON_POINTS = Object.freeze({
@@ -43,6 +46,8 @@ const isSwung = (weapon) => weapon === 'blightSword' || WEAPONS[weapon].attack =
 const isBow = (weapon) => WEAPONS[weapon]?.attack === ATTACK.ARROW;
 const GLOW = Object.freeze({
   blighted: { radius: 2, tint: 0xd8d0bc, strength: 0.75 },
+  faint: { radius: 1.3, tint: 0xd8d0bc, strength: 0.4 },
+  lantern: { radius: 7.2, tint: 0xffb566, strength: 0.95 },
 });
 const CROUCH = 0.86;
 const RAISED_SHIELD = 0.95;
@@ -116,6 +121,7 @@ export function createFigure(stage, actor) {
   const shadow = castShadow(stage, actor.x, actor.y, looks.height * 0.62);
   const glow = GLOW[looks.glow];
   const light = glow ? addLight(stage, actor.x, actor.y, glow.radius, glow.tint, glow.strength) : null;
+  const lantern = createLantern(stage);
   const seed = actor.id * 1.7;
 
   return {
@@ -130,10 +136,11 @@ export function createFigure(stage, actor) {
       root.zIndex = actor.y;
       shadow.position.set(actor.x, actor.y);
       light?.position.set(actor.x, actor.y - looks.height * 0.5);
+      lantern.show(actor, standing);
       const mirrored = Math.cos(actor.aim) > 0 ? -1 : 1;
       crouch += ((sneaking && standing ? CROUCH : 1) - crouch) * 0.2;
       body.scale.set(mirrored, crouch + (moving || !standing ? 0 : Math.sin(time * 2.4 + seed) * 0.015));
-      body.y = -Math.abs(stride) * 0.09 - reared(actor);
+      body.y = -Math.abs(stride) * 0.09 - reared(actor) - (looks.aloft && standing ? looks.aloft + Math.sin(time * 9 + seed) * 0.15 : 0);
       body.rotation = standing ? stride * 0.05 : Math.PI / 2;
       body.alpha = standing ? 1 : 0.7;
       root.alpha = actor.hidden ? HIDDEN_ALPHA : 1;
@@ -156,6 +163,7 @@ export function createFigure(stage, actor) {
       root.destroy({ children: true });
       shadow.destroy();
       light?.destroy();
+      lantern.remove();
     },
   };
 }
@@ -192,6 +200,19 @@ function createGuard(stage, root) {
       shown = name;
     }
     sprite?.position.set(Math.cos(aim) * 0.5, -0.05 + Math.sin(aim) * 0.35);
+  };
+}
+
+function createLantern(stage) {
+  let light = null;
+  return {
+    show(actor, standing) {
+      const isCarried = standing && carriedLight(actor) > 0;
+      if (isCarried && !light) light = addLight(stage, actor.x, actor.y, GLOW.lantern.radius, GLOW.lantern.tint, GLOW.lantern.strength);
+      if (light) light.alpha = isCarried ? GLOW.lantern.strength : 0;
+      light?.position.set(actor.x, actor.y - 0.4);
+    },
+    remove() { light?.destroy(); },
   };
 }
 
