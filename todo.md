@@ -25,7 +25,7 @@ Everything the player can see should be usable or destructible in a way that fit
 | Oil barrel | explodes when burnt or hacked | roll; spill oil |
 | Vase | breaks from anything, arrows too; holds a potion; picked up and thrown, its noise draws sentries | |
 | Chest | open once, chop, burn | store things; locks and traps |
-| Lantern | light, put out, cut, burn | carry; hang elsewhere |
+| Lantern | take, carry, cut, burn; its light gives one away at night and keeps panthers off | hang elsewhere |
 | Candle | light, put out; some open a secret door | sets fire to what it falls on |
 | Campfire | keeps blighted creatures away; cook | light arrows and torches; feed with wood |
 | Turret | shoots by itself; make, build, take up, break | upgrade |
@@ -44,5 +44,4 @@ Everything the player can see should be usable or destructible in a way that fit
 
 ## Known gaps
 
-- Sentries see as far by night as by day.
 - Personalities are fixed. They should grow from traits and from what a companion lives through.

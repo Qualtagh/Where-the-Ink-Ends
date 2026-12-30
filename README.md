@@ -36,7 +36,7 @@ Open the printed URL in Chrome or Firefox.
 | Left mouse button | use the thing under the cursor (the cursor becomes a hand), otherwise attack; attack only while enemies are near or Shift is held |
 | E | use the nearest thing |
 | Alt, held | outline everything that can be used |
-| 1–0 | use what is in that quick slot: eat, drink, throw a bomb at the cursor, or put on gear; a wall, door or turret goes into the hand, and a click builds it (right button puts it away) |
+| 1–0 | use what is in that quick slot: eat, drink, throw a bomb at the cursor, or put gear on and off; a wall, door or turret goes into the hand, and a click builds it (right button puts it away) |
 | Right mouse button, held | with a shield, cover the front; without one, gather strength for a heavy blow and let go to strike |
 | Mouse wheel | change weapon |
 | I | inventory; drag things onto the body or into a quick slot |

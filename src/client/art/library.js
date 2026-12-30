@@ -139,6 +139,8 @@ const RECIPES = Object.freeze({
   blightRhino: engraved('🦏', BLIGHTED),
   blightSpider: engraved('🕷️', BLIGHTED),
   blightScorpion: engraved('🦂', BLIGHTED),
+  blightPanther: engraved('🐆', BLIGHTED),
+  blightBat: engraved('🦇', BLIGHTED),
   blightBull: engraved('🐂', BLIGHTED),
   blightSkull: engraved('💀', BLIGHTED),
   blightCoat: engraved('🧥', BLIGHTED),

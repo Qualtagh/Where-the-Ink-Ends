@@ -1,6 +1,7 @@
 import { Container } from 'pixi.js';
 import { isOffGuard, sees } from '../../shared/combat.js';
-import { WATCH } from '../../shared/watch.js';
+import { lightsAround } from '../../shared/light.js';
+import { sightReach, WATCH } from '../../shared/watch.js';
 import { mixHex } from '../art/colour.js';
 import { heightOf } from './figures.js';
 import { glyphSprite } from './stage.js';
@@ -40,13 +41,15 @@ export function createWatch(stage, foe) {
       const notice = Math.min(1, foe.notice);
       gaze.position.set(foe.x, foe.y);
       const tint = mixHex(calm, ALERT, notice);
+      const lights = world.night ? lightsAround(world, foe, foe.post.watch) : [];
       for (const { mark, away, turn, fade } of marks) {
         const x = Math.cos(foe.aim + turn) * away;
         const y = Math.sin(foe.aim + turn) * away;
         mark.position.set(x, y);
         mark.rotation = foe.aim + turn;
         mark.tint = tint;
-        mark.alpha = sees(world, foe, { x: foe.x + x, y: foe.y + y }) ? fade : 0;
+        const spot = { x: foe.x + x, y: foe.y + y };
+        mark.alpha = away <= sightReach(world, foe, spot, lights) && sees(world, foe, spot) ? fade : 0;
       }
       eye.position.set(foe.x, foe.y - heightOf(foe.kind) - 0.2);
       eye.alpha = 0.35 + notice * 0.65;

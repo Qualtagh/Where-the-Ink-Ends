@@ -10,7 +10,7 @@ const LIGHT_DETAIL = 0.5;
 const UNSEEN_MARGIN = 11;
 const DAY = [255, 250, 240];
 const NIGHT = [104, 114, 158];
-const DUSK_SECONDS = 1.6;
+const DUSK_SECONDS = 3;
 
 export function createStage(app) {
   const pixelsPerUnit = Math.min(56, Math.ceil(unitFor(app.screen)) * app.renderer.resolution);

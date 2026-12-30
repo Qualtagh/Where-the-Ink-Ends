@@ -2,6 +2,7 @@ import { EVENT } from './commands.js';
 import { collect, scatter } from './drops.js';
 import { openOffers } from './exchange.js';
 import { makeAmends } from './goodwill.js';
+import { turnSky } from './night.js';
 import { PROP_KINDS, removeProp, setSolid, USE } from './props.js';
 import { talkOfBrother } from './quests.js';
 import { approach, STRANGERS } from './strangers.js';
@@ -22,6 +23,8 @@ export const FOLK = Object.freeze({
       'Arrows slip between the bones of a skeleton. Take a sword.',
       'The second hole is worse. But it hides a trident.',
       'Careful with fire. Trees burn.',
+      'After dark something hunts beyond the stream. It keeps away from light.',
+      'The dead see poorly at night. Unless you carry a lantern.',
       'A pickaxe goes right through brick.',
     ],
     gift: { herb: 4, milk: 1, strawHat: 1 },
@@ -81,7 +84,7 @@ const useProp = {
   },
   [USE.SLEEP](world) {
     restoreParty(world);
-    world.night = !world.night;
+    turnSky(world);
   },
   [USE.LIGHT](world, prop) {
     prop.lit = !prop.lit;

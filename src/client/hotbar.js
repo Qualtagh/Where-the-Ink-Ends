@@ -1,5 +1,5 @@
 import { COMMAND } from '../shared/commands.js';
-import { isGear, ITEMS, QUICK_SLOTS } from '../shared/items.js';
+import { isGear, isWeapon, ITEMS, QUICK_SLOTS } from '../shared/items.js';
 import { createCell, element } from './icons.js';
 import { isWearable, isWorn, noteOn } from './stats.js';
 import { keycap } from './tooltip.js';
@@ -8,7 +8,8 @@ export function createHotbar(world, controls, tooltip) {
   const use = (index) => {
     const item = world.quick[index];
     if (!item) return;
-    if (isGear(item)) controls.send({ type: COMMAND.EQUIP, slot: controls.heroSlot(), item });
+    if (isWorn(world.hero, item) && !isWeapon(item)) controls.send({ type: COMMAND.UNEQUIP, slot: controls.heroSlot(), place: ITEMS[item].place });
+    else if (isGear(item)) controls.send({ type: COMMAND.EQUIP, slot: controls.heroSlot(), item });
     else if (ITEMS[item].built) controls.toggleInHand(item);
     else controls.send({ type: COMMAND.APPLY, item });
   };

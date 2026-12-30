@@ -2,10 +2,12 @@ import { isOffGuard, isPeaceful, isStanding, sees } from './combat.js';
 import { EVENT } from './commands.js';
 import { forEachNear } from './crowd.js';
 import { FOES } from './kinds.js';
+import { carriedLight, isLitBy, lightsAround } from './light.js';
 import { face, stand, travel } from './motion.js';
 import { PROP_KINDS, propNear } from './props.js';
 
 export const WATCH = Object.freeze({ reach: 8, halfAngle: 0.6 });
+const DARK_SHARE = 0.45;
 export const SNEAK_PACE = 0.5;
 const HEARING = 3.6;
 const AUDIBLE_SPEED = 1;
@@ -132,10 +134,15 @@ function secondsToNotice(world, foe, member) {
 }
 
 function isInView(world, foe, member, distance) {
-  const reach = member.hidden ? HIDDEN_REACH : foe.post.watch;
-  if (distance > reach) return false;
+  const isCovered = member.hidden && !(world.night && carriedLight(member) > 0);
+  if (distance > (isCovered ? HIDDEN_REACH : foe.post.watch)) return false;
+  if (distance > sightReach(world, foe, member)) return false;
   const turn = Math.atan2(member.y - foe.y, member.x - foe.x) - foe.aim;
   return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < WATCH.halfAngle && sees(world, foe, member);
+}
+
+export function sightReach(world, foe, spot, lights = null) {
+  return !world.night || isLitBy(lights ?? lightsAround(world, spot), spot) ? foe.post.watch : foe.post.watch * DARK_SHARE;
 }
 
 function investigate(world, foe, dt) {

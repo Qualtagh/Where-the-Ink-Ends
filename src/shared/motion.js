@@ -13,7 +13,7 @@ const SIDESTEPS = Object.freeze([0, 0.6, -0.6, 1, -1, 1.5, -1.5]);
 
 export function walk(world, actor, dx, dy, dt) {
   const length = Math.hypot(dx, dy);
-  const pace = world.map.grid.slow[cellAt(world.map.grid, actor.x, actor.y)] === 1 ? SLOW_PACE : 1;
+  const pace = !actor.flutters && world.map.grid.slow[cellAt(world.map.grid, actor.x, actor.y)] === 1 ? SLOW_PACE : 1;
   const speed = length > 0 ? actor.speed * pace * (actor.gait ?? 1) * (1 + (actor.haste ?? 0)) : 0;
   const ease = 1 - Math.exp(-dt * TURN_RATE);
   actor.vx += ((length > 0 ? (dx / length) * speed : 0) - actor.vx) * ease;

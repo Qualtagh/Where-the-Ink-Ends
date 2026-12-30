@@ -13,6 +13,7 @@ import { pushOutOfSolids } from './grid.js';
 import { calmFoes, CHASE_REACH, commandFoe, createNests, dropLoot, stirNest } from './horde.js';
 import { QUICK_SLOTS } from './items.js';
 import { BODY_RADIUS } from './kinds.js';
+import { passNight, SKY, turnSky } from './night.js';
 import { createMap, openSpotNear } from './map.js';
 import { commandCompanion, commandHero, postAt, rest, tendFallen } from './party.js';
 import { settle } from './places.js';
@@ -40,7 +41,7 @@ export function createWorld(map = createMap()) {
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, second: false, autoAttack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
     hearths: map.fires.map(({ x, y }, i) => ({ kind: 'campfire', x, y, id: FIRST_HEARTH_ID + i, health: 1 })),
-    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], sold: [], quests: {},
+    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], sold: [], quests: {},
   };
   setUpProps(world, map.props);
   world.party = map.party.map(createMember);
@@ -114,7 +115,7 @@ function obey(world, command) {
       world.sneaking = !world.sneaking;
       break;
     case COMMAND.TOGGLE_NIGHT:
-      world.night = !world.night;
+      turnSky(world);
       break;
     default:
       throw new Error(`Unknown command: ${command.type}`);
@@ -168,6 +169,7 @@ function advance(world, dt) {
     if (ally !== world.hero && isStanding(ally)) commandCompanion(world, ally, slot, dt);
   });
   judge(world);
+  passNight(world, dt);
   for (const nest of world.nests) stirNest(world, nest, dt);
   for (const foe of world.foes) if (isStanding(foe)) commandFoe(world, foe, dt);
   for (const turret of world.turrets) commandTurret(world, turret, dt);
