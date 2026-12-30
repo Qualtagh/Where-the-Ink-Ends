@@ -1,25 +1,26 @@
 import { CAVE, CAVE_PLACE } from './cave.js';
 import { eraseUnwritten } from './erasure.js';
 import { COW_SPOT, FARM, FARM_PLACE } from './farm.js';
+import { GATE } from './gate.js';
 import { cellCentre, createGrid, isSolid } from './grid.js';
-import { hash, noise } from './noise.js';
+import { HOUSE, insideHouse, wallsOf } from './houses.js';
+import { noise } from './noise.js';
 import { OUTPOST, OUTPOST_PLACE } from './outpost.js';
 import { isInside, tileAt } from './plan.js';
+import { scatterPlants, wildPlant } from './plants.js';
+import { REFUGE, REFUGE_FIRE, refugeTerrain } from './refuge.js';
 import { isUnwritten, PAGE_END, roadX, SHORE } from './road.js';
 import { BRANCH } from './skills.js';
 import { STOREHOUSE, STOREHOUSE_FOLK, STOREHOUSE_PLACE } from './storehouse.js';
+import { TERRAIN } from './terrain.js';
+import { closeOff, isWildwood, wildwoodPlace } from './wildwood.js';
 
-export const TERRAIN = Object.freeze({
-  GRASS: 'grass', FOREST: 'forest', DIRT: 'dirt', WATER: 'water', PLANK: 'plank', BLIGHT: 'blight', CAVE: 'cave', BLANK: 'blank', FARM: 'farm',
-});
-
-export const FIELD = Object.freeze({ width: 128, height: PAGE_END });
-export const HOUSE = Object.freeze({ left: 13, top: 19, right: 23, bottom: 26, doorX: 18 });
+export const FIELD = Object.freeze({ width: 128, height: REFUGE.bottom });
+export const BORDER = Object.freeze({ left: 0, top: 0, right: FIELD.width, bottom: PAGE_END });
 export const CAMPFIRE = Object.freeze({ x: 27.5, y: 31, light: 9 });
 
 const BLIGHT_START = 84;
 const SOUTHERN_BLIGHT_START = 72;
-const PLANT_SPACING = 1.7;
 const RUIN = Object.freeze([
   [58, 20], [59, 20], [60, 20], [62, 20], [63, 20], [58, 21], [58, 22], [63, 21], [63, 24], [58, 25], [59, 25], [62, 25], [63, 25],
 ]);
@@ -46,11 +47,11 @@ const FURNITURE = Object.freeze([
 ]);
 const CLEARINGS = Object.freeze([
   { x: 18, y: 23, radius: 8.5 }, { x: 18, y: 14, radius: 7.5 }, { x: 27, y: 31, radius: 8.5 }, { x: 36, y: 30.5, radius: 7 }, { x: 60.5, y: 23, radius: 5 },
-  { x: 70.5, y: 44, radius: 14 }, { x: 21, y: 46, radius: 12 }, { x: WAKING.x, y: WAKING.y, radius: 4 }, { x: 51.4, y: 56.4, radius: 4.6 }, { x: 46, y: 44.6, radius: 3 }, { x: 69.5, y: 18, radius: 4 },
+  { x: 70.5, y: 44, radius: 14 }, { x: 21, y: 46, radius: 12 }, { x: WAKING.x, y: WAKING.y, radius: 4 }, { x: 51.4, y: 56.4, radius: 4.6 }, { x: 46, y: 44.6, radius: 3 }, { x: 69.5, y: 18, radius: 4 }, { x: GATE.x, y: GATE.y, radius: 4.5 },
   ...NESTS.map(({ x, y }) => ({ x, y, radius: 5 })),
 ]);
 const TRAILS = Object.freeze([{ x: 66.5, from: 31, to: 38 }, { x: 69.5, from: 17, to: 30 }, { x: 25.5, from: 32, to: 40 }]);
-const INHABITANTS = Object.freeze([{ kind: 'elder', x: 24.9, y: 29.6, greets: 6 }, { kind: 'cow', ...COW_SPOT }, ...STOREHOUSE_FOLK]);
+const INHABITANTS = Object.freeze([{ kind: 'elder', x: 24.9, y: 29.6, greets: 6 }, { kind: 'cow', ...COW_SPOT }, ...STOREHOUSE_FOLK, ...['mage', 'knight', 'gatekeeper'].map((kind) => ({ kind, x: GATE.x, y: GATE.y, away: true }))]);
 
 const STRANGERS = Object.freeze([{ kind: 'dog', x: 46.6, y: 45.4 }, { kind: 'cat', x: 17.6, y: 24.2 }]);
 // The bull in the road is seen from afar, and one can go around it.
@@ -62,12 +63,19 @@ const FIRE_BOOK_PLACE = Object.freeze({
   name: 'fireBook', plan: { left: 61, top: 22, rows: ['.'] }, room: 0, chambers: [], sentries: [],
   props: [{ kind: 'books', x: 61.9, y: 22.9, teaches: BRANCH.FIRE, words: ['fire', 'to', 'wait', 'to', 'heart'] }],
 });
+const BELL_PLACE = Object.freeze({
+  name: 'bell', plan: { left: 29, top: 27, rows: ['...', '...'] }, room: 0, chambers: [], sentries: [], props: [{ kind: 'bell', x: 30.2, y: 28.4 }],
+});
+const GATE_PLACE = Object.freeze({
+  name: 'gate', plan: { left: 11, top: 30, rows: Array.from({ length: 7 }, () => '.'.repeat(8)) }, room: 0, chambers: [], sentries: [], props: [],
+});
+const WILDWOOD_PLACE = wildwoodPlace({ ...BORDER, bottom: SHORE + 1 });
 const STRAYS = Object.freeze([[50, 50], [49, 49], [50.6, 48.7], [49.6, 47.6]].map(([x, y], i) => ({ kind: 'rat', route: [[x, y]], facing: Math.PI / 2, watch: 4.5, shout: 5, holds: i === 0 ? { bone: 1 } : undefined })));
 
 export function createMap() {
   const grid = createGrid(FIELD.width, FIELD.height);
   const props = [
-    ...placeProps(), ...wallTiles(), ...TURRETS.map((spot) => ({ kind: 'turret', ...spot })),
+    ...placeProps(), ...RUIN.map(([column, row]) => tileAt('wall', { column, row }, { ruined: true })), ...wallsOf(HOUSE), ...TURRETS.map((spot) => ({ kind: 'turret', ...spot })),
     { kind: 'door', x: HOUSE.doorX + 0.5, y: HOUSE.bottom + 0.5 },
   ];
   for (let cell = 0; cell < grid.slow.length; cell += 1) {
@@ -75,8 +83,9 @@ export function createMap() {
     if (terrainAt(x, y) === TERRAIN.WATER) grid.slow[cell] = 1;
   }
   eraseUnwritten(grid);
+  closeOff(grid);
   return {
-    ...FIELD, isErased: true, isWild: true, grid, party: [{ kind: 'hero', weapon: 'fists', ...WAKING }], strangers: STRANGERS, strays: STRAYS, props, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE, STOREHOUSE_PLACE, PASS_PLACE, FARM_PLACE, FIRE_BOOK_PLACE], fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 }, begins: WAKING,
+    ...FIELD, isErased: true, isWild: true, grid, party: [{ kind: 'hero', weapon: 'fists', ...WAKING }], strangers: STRANGERS, strays: STRAYS, props, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE, STOREHOUSE_PLACE, PASS_PLACE, FARM_PLACE, FIRE_BOOK_PLACE, BELL_PLACE, GATE_PLACE, WILDWOOD_PLACE], fires: [CAMPFIRE, REFUGE_FIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 }, begins: WAKING,
   };
 }
 
@@ -90,7 +99,12 @@ export function openSpotNear(grid, x, y) {
   return { x, y };
 }
 
+export function landAt(y) {
+  return y < PAGE_END ? BORDER : REFUGE;
+}
+
 export function terrainAt(x, y) {
+  if (y >= PAGE_END) return refugeTerrain(x, y);
   if (y > SHORE && isUnwritten(x, y)) return TERRAIN.BLANK;
   if (insideHouse(x, y)) return TERRAIN.PLANK;
   if (isInside(CAVE, x, y)) return TERRAIN.CAVE;
@@ -113,49 +127,18 @@ export function streamX(y) {
   return 40.5 + Math.sin((y - 10) * 0.22) * 1.6;
 }
 
-function wallTiles() {
-  const { left, top, right, bottom, doorX } = HOUSE;
-  const tiles = RUIN.map(([column, row]) => tileAt('wall', { column, row }, { ruined: true }));
-  for (let y = top; y <= bottom; y += 1) {
-    for (let x = left; x <= right; x += 1) {
-      const edge = x === left || x === right || y === top || y === bottom;
-      if (edge && !(x === doorX && y === bottom)) tiles.push(tileAt('wall', { column: x, row: y }));
-    }
-  }
-  return tiles;
-}
-
 function placeProps() {
-  const props = FURNITURE.map(([kind, x, y, contents]) => ({ kind, x, y, ...contents }));
-  for (let row = 0; row < FIELD.height / PLANT_SPACING; row += 1) {
-    for (let column = 0; column < FIELD.width / PLANT_SPACING; column += 1) {
-      const x = (column + hash(column, row)) * PLANT_SPACING;
-      const y = (row + hash(row, column + 50)) * PLANT_SPACING;
-      const plant = plantFor(x, y, hash(column + 9, row + 7));
-      if (plant) props.push({ kind: plant, x, y, size: 0.8 + hash(column, row + 90) * 0.45 });
-    }
-  }
-  return props;
+  return [...FURNITURE.map(([kind, x, y, contents]) => ({ kind, x, y, ...contents })), ...scatterPlants(BORDER, plantFor)];
 }
 
 function plantFor(x, y, roll) {
+  if (isWildwood(x, y)) return null;
   const ground = terrainAt(x, y);
   const inClearing = CLEARINGS.some((spot) => Math.hypot(x - spot.x, y - spot.y) < spot.radius);
   if (ground === TERRAIN.BLIGHT) return !inClearing && roll < 0.1 ? 'deadTree' : null;
   if (ground !== TERRAIN.FOREST && ground !== TERRAIN.GRASS) return null;
   if (inClearing) return !insideHouse(x, y - 1) && !insideHouse(x, y + 0.5) && roll < 0.07 ? 'herb' : null;
-  if (ground === TERRAIN.FOREST) {
-    if (roll < 0.42) return 'pine';
-    if (roll < 0.62) return 'oak';
-    if (roll < 0.7) return 'mushroom';
-    return roll < 0.8 ? 'fern' : null;
-  }
-  if (roll < 0.05) return 'oak';
-  return roll < 0.13 ? 'herb' : null;
-}
-
-function insideHouse(x, y) {
-  return x >= HOUSE.left && x < HOUSE.right + 1 && y >= HOUSE.top && y < HOUSE.bottom + 1;
+  return wildPlant(ground, roll);
 }
 
 function forestAt(x, y) {

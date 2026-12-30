@@ -5,6 +5,7 @@ import { createBlank } from './blank.js';
 import { createCovetedMark } from './coveted.js';
 import { createEffects } from './effects.js';
 import { centre, createBar, createFigure, heightOf } from './figures.js';
+import { createGate } from './gate.js';
 import { createHighlights } from './highlights.js';
 import { buildScenery } from './scenery.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
@@ -26,7 +27,8 @@ export function createView(stage, world) {
   const heroMark = createHeroMark(stage);
   const goalMark = createGoalMark(stage);
   const covetedMark = createCovetedMark(stage);
-  const folk = world.folk.map((person) => createFigure(stage, person));
+  const folk = new Map();
+  const gate = createGate(stage, world, effects);
   const foes = new Map();
   const watches = new Map();
   const drops = new Map();
@@ -64,13 +66,18 @@ export function createView(stage, world) {
     [EVENT.HEALED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),
     [EVENT.SLEPT]: () => stage.openEyes(),
     [EVENT.LOCK_STIRRED]: ({ door }) => scenery.tremble(door),
+    [EVENT.BELL_RUNG]: ({ bell }) => {
+      scenery.shake(bell);
+      effects.rise('alarm', bell.x, bell.y - 1.2);
+    },
+    [EVENT.FLED]: () => stage.openEyes(),
     [EVENT.SPOKE]: ({ source, line }) => effects.speak(source, line),
     [EVENT.PICTURES_SHOWN]: ({ source, words }) => effects.showPictures(source, words),
     [EVENT.BLOCKED]: ({ target }) => effects.weakSpot(target.x + Math.cos(target.aim) * 0.6, target.y + Math.sin(target.aim) * 0.4),
     [EVENT.DAZED]: () => {},
     [EVENT.SLAM_BEGUN]: ({ foe }) => effects.warn(slamSpot(foe), SLAM.reach, SLAM.windUp, () => foe.slam > 0),
     [EVENT.SLAMMED]: ({ x, y }) => effects.dissolve(x, y, 2),
-    [EVENT.ALARM]: ({ foe }) => effects.rise('bell', foe.x, foe.y - heightOf(foe.kind)),
+    [EVENT.ALARM]: ({ foe }) => effects.rise('alarm', foe.x, foe.y - heightOf(foe.kind)),
     [EVENT.CHAMBER_FOUND]: ({ chamber, props }) => scenery.reveal(chamber, props),
   };
 
@@ -83,7 +90,9 @@ export function createView(stage, world) {
       for (const watch of watches.values()) watch.update(world);
       sync(drops, world.drops.filter(isShown), (drop) => createDrop(stage, drop));
       for (const drop of drops.values()) drop.update(time);
-      for (const person of folk) person.update(time);
+      sync(folk, world.folk.filter((person) => !person.away && isShown(person)), (person) => createFigure(stage, person));
+      for (const person of folk.values()) person.update(time);
+      gate(time, dt);
       highlight(dt, time, pointed, revealing);
       heroMark(world.hero);
       goalMark(world.hero, time);

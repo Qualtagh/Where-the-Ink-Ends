@@ -16,6 +16,7 @@ export const MATERIAL = Object.freeze({
   STONE: { [CRUSH]: 1 },
   BRICK: { [CRUSH]: 1 },
   IRON: {},
+  ANCIENT: {},
 });
 
 export function wear(material, harm) {

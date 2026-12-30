@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { COMMAND, EVENT, ORDER } from '../src/shared/commands.js';
+import { createFlow, spreadFlow, UNREACHED } from '../src/shared/flow.js';
+import { FLIGHT, GATE, isSettled } from '../src/shared/gate.js';
+import { GRUDGE } from '../src/shared/goodwill.js';
+import { cellCentre, isBlank } from '../src/shared/grid.js';
+import { createMap, landAt } from '../src/shared/map.js';
+import { blankBehind, FRONT } from '../src/shared/erasure.js';
+import { ignite } from '../src/shared/props.js';
+import { REFUGE_SPOTS } from '../src/shared/refuge.js';
+import { readSave, writeSave } from '../src/shared/save.js';
+import { createWorld } from '../src/shared/simulation.js';
+import { distance, run, steer, wholeParty } from './field.js';
+
+const MARGIN = 1;
+
+function village(party = [{ kind: 'hero', x: 29.4, y: 30 }]) {
+  const world = createWorld({ ...createMap(), party });
+  world.front = FRONT.end;
+  blankBehind(world.map.grid, FRONT.end);
+  run(world, 0.05);
+  return world;
+}
+
+const bellOf = (world) => [...world.props.values()].find(({ kind }) => kind === 'bell');
+const ring = (world) => run(world, 2, [{ type: COMMAND.USE, targetId: bellOf(world).id }]);
+
+function fleeing(world = village(), seconds = 0) {
+  ring(world);
+  ring(world);
+  if (seconds > 0) {
+    world.flight.time = seconds;
+    run(world, 0.05);
+  }
+  return world;
+}
+
+const enterGate = (world) => {
+  Object.assign(world.hero, { x: GATE.x, y: GATE.y });
+  return run(world, 0.05);
+};
+const linesOf = (events) => events.filter(({ type }) => type === EVENT.SPOKE).map(({ line }) => line);
+
+test('no way leads from the village to the edge of the page', () => {
+  const { map: { grid } } = village();
+  const flow = createFlow(grid, { breaches: true });
+  spreadFlow(grid, flow, [{ x: 29, y: 31 }]);
+  const reached = [...flow.costs.keys()].filter((cell) => flow.costs[cell] !== UNREACHED).map((cell) => cellCentre(grid, cell));
+  assert.ok(reached.length > 1000);
+  assert.deepEqual(reached.filter(({ x, y }) => x < MARGIN || y < MARGIN || x > grid.width - MARGIN || y > FRONT.end + 2), []);
+});
+
+test('the trees that close the village in do not burn', () => {
+  const world = village();
+  const tree = [...world.props.values()].find(({ kind }) => kind === 'ancientTree');
+  ignite(world, tree);
+  run(world, 1);
+  assert.ok(world.props.has(tree.id) && !tree.burning);
+});
+
+test('the bell asks once before it calls anyone', () => {
+  const world = village();
+  assert.equal(linesOf(ring(world)).length, 1);
+  assert.equal(world.flight, null);
+  ring(world);
+  assert.ok(world.flight);
+});
+
+test('the horde comes and the fire no longer keeps it off', () => {
+  const world = fleeing(village([{ kind: 'hero', x: 27.5, y: 32 }]), FLIGHT.surge);
+  run(world, 25);
+  assert.ok(world.hero.health < world.hero.maxHealth || isSettled(world));
+});
+
+test('the villagers run through the gate by themselves', () => {
+  const world = fleeing();
+  run(world, 0.05);
+  world.hero.health = world.hero.maxHealth = 1e6;
+  run(world, 40);
+  assert.deepEqual(world.folk.filter(({ kind, away }) => !away && !['mage', 'knight', 'gatekeeper'].includes(kind)), []);
+  assert.ok(world.foes.filter(({ kind }) => kind === 'warden').every(({ blanked }) => blanked));
+});
+
+test('nobody passes before the gate is open', () => {
+  const world = fleeing();
+  enterGate(world);
+  assert.ok(!isSettled(world));
+});
+
+test('walking into the upper part of the gate counts as going through', () => {
+  const world = fleeing(village(), FLIGHT.opens);
+  Object.assign(world.hero, { x: GATE.x + 4, y: GATE.y - 2.5 });
+  run(world, 1.5, [steer({ moveX: -1 })]);
+  assert.ok(isSettled(world));
+});
+
+test('whoever walks through the gate is in the refuge with everyone, and the border is lost', () => {
+  const world = fleeing(village(wholeParty({ x: 29, y: 30 })), FLIGHT.opens);
+  world.party[1].order = { type: ORDER.STAY, x: 25, y: 45, heroWasAway: false };
+  enterGate(world);
+  assert.ok(isSettled(world));
+  assert.ok(world.party.every(({ y }) => landAt(y) === landAt(REFUGE_SPOTS.camp.y)));
+  assert.ok(world.folk.every(({ y, away }) => !away && landAt(y) === landAt(REFUGE_SPOTS.camp.y)));
+  assert.ok(isBlank(world.map.grid, 27, 31));
+  assert.deepEqual(world.foes.filter(({ storms }) => storms), []);
+  assert.equal(world.nests.every(({ blanked }) => blanked), true);
+});
+
+test('a companion who fell is carried out alive but wounded', () => {
+  const world = fleeing(village(wholeParty({ x: 29, y: 30 })), FLIGHT.opens);
+  world.party[2].health = 0;
+  enterGate(world);
+  const [hero, , scribe] = world.party;
+  assert.ok(scribe.health > 0 && scribe.wounds > 0);
+  assert.equal(hero.wounds, 0);
+});
+
+test('a party that falls to the horde wakes in the refuge', () => {
+  const world = fleeing(village(), FLIGHT.closes);
+  world.hero.health = 0;
+  run(world, 4);
+  assert.ok(isSettled(world));
+  assert.ok(world.hero.health > 0 && world.hero.wounds > 0);
+});
+
+test('someone who outlasts the horde is fetched in the end', () => {
+  const world = fleeing(village(), FLIGHT.rescue);
+  assert.ok(isSettled(world) && world.hero.health > 0);
+});
+
+test('whoever falls later wakes at home in the refuge', () => {
+  const world = fleeing(village(), FLIGHT.opens);
+  enterGate(world);
+  world.hero.health = 0;
+  run(world, 4);
+  assert.ok(world.hero.health > 0 && distance(world.hero, REFUGE_SPOTS.camp) < 5);
+});
+
+test('nothing hunts in the refuge by night', () => {
+  const world = fleeing(village(), FLIGHT.opens);
+  enterGate(world);
+  Object.assign(world.hero, { x: 22, y: 160 });
+  world.night = true;
+  world.untilOuting = 0;
+  run(world, 3);
+  assert.ok(world.foes.every(({ post, blanked }) => post || blanked));
+});
+
+test('a theft is forgotten after the flight and a death is not', () => {
+  for (const [before, after, guards] of [[GRUDGE.WRONG, null, true], [GRUDGE.DEATH, GRUDGE.DEATH, false]]) {
+    const world = village();
+    world.grudge = before;
+    fleeing(world, FLIGHT.opens);
+    enterGate(world);
+    assert.equal(world.grudge, after);
+    assert.equal(world.foes.some(({ kind }) => kind === 'warden'), guards);
+  }
+});
+
+test('a flight goes on after reopening and the refuge stays settled', () => {
+  const world = fleeing(village(), FLIGHT.opens);
+  run(world, 3);
+  const reopened = readSave(writeSave(world));
+  assert.equal(reopened.flight.time, world.flight.time);
+  assert.ok(reopened.foes.some(({ storms }) => storms));
+  run(reopened, 1, [steer({})]);
+  enterGate(reopened);
+  const settled = readSave(writeSave(reopened));
+  assert.ok(isSettled(settled));
+  assert.equal(settled.props.size, reopened.props.size);
+  assert.ok(isBlank(settled.map.grid, 27, 31));
+  assert.deepEqual(settled.folk.map(({ x, y }) => [x, y]), reopened.folk.map(({ x, y }) => [x, y]));
+  run(settled, 1);
+});
+
+test('a world saved before the village was closed in gets its bell and its trees', () => {
+  const old = JSON.parse(writeSave(village()));
+  const added = ['bell', 'gate', 'wildwood'];
+  old.places = old.places.filter((name) => !added.includes(name));
+  old.props = old.props.filter(({ kind }) => kind !== 'bell' && kind !== 'ancientTree');
+  delete old.flight;
+  Object.assign(old.party[0], { x: 1, y: 30 });
+  const world = readSave(JSON.stringify(old));
+  assert.ok(bellOf(world));
+  assert.ok([...world.props.values()].some(({ kind }) => kind === 'ancientTree'));
+  assert.ok(distance(world.hero, world.map.camp) < 1);
+  assert.equal(world.flight, null);
+});

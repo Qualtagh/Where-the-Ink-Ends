@@ -1,7 +1,9 @@
 import { attack, foeNear, isHostile, isStanding, LARGEST_FOE, sees } from './combat.js';
 import { ORDER } from './commands.js';
 import { forEachNear } from './crowd.js';
+import { arrive, homeOf } from './flight.js';
 import { pathToCool } from './flow.js';
+import { isFleeing } from './gate.js';
 import { coolLine } from './grid.js';
 import { SLAM, slamSpot } from './horde.js';
 import { WEAPONS } from './items.js';
@@ -199,8 +201,9 @@ export function findCamp(world) {
 }
 
 // Whoever falls before finding the camp wakes back on the road, ahead of the blank.
-function wakingPlace({ campFound, front, map: { begins, camp } }) {
-  if (campFound || !begins) return camp;
+function wakingPlace(world) {
+  const { campFound, front, map: { begins } } = world;
+  if (campFound || !begins) return homeOf(world);
   const y = Math.min(begins.y, front - WAKES_BEFORE_BLANK);
   return { x: roadX(y), y };
 }
@@ -211,6 +214,10 @@ function wakingSpot(world, slot) {
 }
 
 function wakeUp(world) {
+  if (isFleeing(world)) {
+    arrive(world, true);
+    return;
+  }
   world.sinceDefeat = 0;
   world.party.forEach((member, slot) => {
     Object.assign(member, wakingSpot(world, slot), { health: member.maxHealth, wounds: 0, revival: 0, vx: 0, vy: 0 });

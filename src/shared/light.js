@@ -1,5 +1,6 @@
 import { isStanding } from './combat.js';
 import { forEachNear } from './crowd.js';
+import { firesOf } from './gate.js';
 import { ITEMS } from './items.js';
 import { PROP_KINDS } from './props.js';
 
@@ -11,7 +12,7 @@ export function carriedLight({ gear = {} }) {
 }
 
 export function lightsAround(world, { x, y }, within = 0) {
-  const lights = [...world.map.fires];
+  const lights = [...firesOf(world)];
   for (const member of world.party) {
     const light = isStanding(member) ? carriedLight(member) : 0;
     if (light > 0) lights.push({ x: member.x, y: member.y, light });

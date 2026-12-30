@@ -1,4 +1,5 @@
 import { isStanding } from './combat.js';
+import { firesOf, isFleeing, isSettled } from './gate.js';
 import { cellAt } from './grid.js';
 import { UNREACHED } from './flow.js';
 import { FOE_PAUSE, FOES } from './kinds.js';
@@ -18,17 +19,17 @@ export function turnSky(world) {
 }
 
 export function isHaven(world, { x, y }) {
-  return world.map.fires.some((fire) => Math.hypot(fire.x - x, fire.y - y) < HAVEN);
+  return firesOf(world).some((fire) => Math.hypot(fire.x - x, fire.y - y) < HAVEN);
 }
 
-export function isRoamer({ nest, post, raids }) {
-  return !nest && !post && !raids;
+export function isRoamer({ nest, post, raids, storms }) {
+  return !nest && !post && !raids && !storms;
 }
 
 export function passNight(world, dt) {
   world.skyLeft -= dt;
   if (world.skyLeft <= 0) turnSky(world);
-  if (!world.night || !world.map.isWild) return;
+  if (!world.night || !world.map.isWild || isFleeing(world) || isSettled(world)) return;
   world.untilOuting -= dt;
   if (world.untilOuting > 0) return;
   world.untilOuting = OUTING.pause;

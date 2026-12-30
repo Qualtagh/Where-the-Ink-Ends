@@ -1,4 +1,5 @@
 import { isStanding } from '../shared/combat.js';
+import { EVENT } from '../shared/commands.js';
 import { inDanger } from '../shared/pointing.js';
 import { writeSave } from '../shared/save.js';
 
@@ -6,7 +7,7 @@ const EVERY_SECONDS = 180;
 const CLOSEST_SECONDS = 45;
 const CALM_SECONDS = 5;
 
-// Marks points to return to: now and then while all is calm, and just before the player lays hands on others' goods.
+// Marks points to return to: now and then while all is calm, just before the player lays hands on others' goods, and when the bell is about to be rung for good.
 export function createMomentKeeper(world, moments, takePicture) {
   let sinceLast = CLOSEST_SECONDS;
   let wasCoveting = false;
@@ -21,7 +22,8 @@ export function createMomentKeeper(world, moments, takePicture) {
       const isCoveting = world.coveted !== null;
       const isTempted = isCoveting && !wasCoveting && sinceLast >= CLOSEST_SECONDS;
       wasCoveting = isCoveting;
-      if (isTempted || (sinceLast >= EVERY_SECONDS && isCalm(world))) record();
+      const isLeaving = world.events.some(({ type, isAsking }) => type === EVENT.BELL_RUNG && isAsking);
+      if (isLeaving || isTempted || (sinceLast >= EVERY_SECONDS && isCalm(world))) record();
     },
   };
 }
