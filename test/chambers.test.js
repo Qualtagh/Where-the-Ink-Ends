@@ -3,6 +3,7 @@ import test from 'node:test';
 import { COMMAND, EVENT } from '../src/shared/commands.js';
 import { isSolid } from '../src/shared/grid.js';
 import { usableAt, usablesNear } from '../src/shared/pointing.js';
+import { leaveStranger } from '../src/shared/strangers.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { addFoe, aloneWith, openMap, run, steer } from './field.js';
 
@@ -57,6 +58,25 @@ test('a secret door opens once exactly the wanted candles burn', () => {
   assert.equal(isShut(20.5), true);
   light(1);
   assert.equal(isShut(20.5), false);
+});
+
+test('a wrong change stirs the door and the right one only opens it', () => {
+  const { light } = worldWithLock(true, true);
+  const stirred = (events) => events.filter(({ type }) => type === EVENT.LOCK_STIRRED).map(({ door }) => door.lock);
+  assert.deepEqual(stirred(light(0)), ['a']);
+  assert.deepEqual(stirred(light(1)), []);
+});
+
+test('someone shut in behind the door calls out, and tells more the second time', () => {
+  const { world, light } = worldWithLock(true, true, true);
+  const said = (events) => events.filter(({ type }) => type === EVENT.SPOKE).map(({ line }) => line);
+  assert.deepEqual(said(light(0)), []);
+  leaveStranger(world, { kind: 'scribe', x: 22, y: 10 });
+  world.strangers[0].unseen = true;
+  const [first, second] = [said(light(0)), said(light(1))];
+  assert.equal(first.length, 1);
+  assert.equal(second.length, 1);
+  assert.notEqual(first[0], second[0]);
 });
 
 test('candles open only the door of their own lock', () => {

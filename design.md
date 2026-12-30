@@ -75,7 +75,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 - Fighting a garrison in the open is allowed but has a price. An alarmed hollow sentry raises a shield, which stops most of a blow, and hits harder. A party in its first gear will likely lose; one with rewards from the nests can win and pays in wounds.
 - Sentries that lose the party go back to their posts, so a failed attempt can be repeated.
 - A chamber of a cave is covered by rock until someone from the party steps into it. Its things and dwellers appear only then.
-- A secret door is told apart from the cliff by slightly different marks. It opens when the right candles burn. The picture of the right candles hangs in the outpost, so one place helps with the other. A pickaxe is a slower way in.
+- A secret door is told apart from the cliff by slightly different marks. It opens when the right candles burn. The picture of the right candles hangs in the outpost, so one place helps with the other. After every wrong change the door trembles and sheds letters, and whoever is shut in behind it calls out where to look, without giving the answer. A pickaxe is a slower way in.
 - Everything is made of a material, which decides what cuts, burns, breaks or explodes it.
 - Winning a fight brings something that changes the next one.
 - People speak in words: one or two short, plain sentences at a time. Early on they talk about what the player can see or do nearby, without in-world names or concepts. Longer texts and textual quests are for players who go looking for them.
