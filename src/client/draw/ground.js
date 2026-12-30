@@ -30,6 +30,10 @@ const TEXT = Object.freeze({
     marks: '=', weight: 1,
     night: { ink: [132, 96, 63], tone: [72, 52, 37] }, day: { ink: [160, 124, 90], tone: [208, 178, 142] },
   },
+  [TERRAIN.CAVE]: {
+    marks: '.,`°·:_', weight: 0.7,
+    night: { ink: [112, 104, 92], tone: [38, 35, 31] }, day: { ink: [128, 119, 106], tone: [198, 188, 171] },
+  },
   [TERRAIN.BLIGHT]: {
     marks: 'aeionrstlcu.,', weight: 0.8,
     night: { ink: [150, 144, 130], tone: [19, 18, 18] }, day: { ink: [168, 160, 148], tone: [236, 231, 221] },

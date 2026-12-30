@@ -1,5 +1,6 @@
 import { advanceShots, foeNear, isHostile, isStanding, loose, scorch, sees } from './combat.js';
 import { COMMAND, ORDER } from './commands.js';
+import { explore, setUpChambers } from './chambers.js';
 import { createCrowd, fillCrowd, spreadApart } from './crowd.js';
 import { gatherDrops } from './drops.js';
 import { createFlow, spreadFlow } from './flow.js';
@@ -34,6 +35,7 @@ export function createWorld(map = createMap()) {
     bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0,
   };
   setUpProps(world, map.props);
+  setUpChambers(world);
   world.party = PARTY.map((kind, slot) => ({
     ...kind, ...campSpot(world, slot), id: 1e6 + slot, maxHealth: kind.health, order: { type: ORDER.FOLLOW },
     vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: Infinity, revival: 0,
@@ -160,6 +162,7 @@ function advance(world, dt) {
 
   for (const actor of [...party, ...world.foes]) cool(actor, dt);
   passOnControl(world, standing, dt);
+  explore(world);
   hide(world);
   commandHero(world, world.steering, dt);
   party.forEach((ally, slot) => {

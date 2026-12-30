@@ -20,6 +20,8 @@ export const PROP_KINDS = Object.freeze({
   rock: { height: 1.2, material: MATERIAL.STONE, health: 14, reach: 0.45, yields: { stone: 3 } },
   grave: { height: 1.2, material: MATERIAL.STONE, health: 8, reach: 0.35, yields: { stone: 1 }, use: USE.READ },
   wall: { height: 1, tile: true, solid: true, material: MATERIAL.BRICK, health: 14, yields: { stone: 1 } },
+  cliff: { height: 1, tile: true, solid: true, material: MATERIAL.STONE, health: 30, yields: { stone: 1 } },
+  secretDoor: { height: 1, tile: true, solid: true, material: MATERIAL.STONE, health: 30, yields: { stone: 1 } },
   sign: { height: 1.4, material: MATERIAL.WOOD, health: 4, reach: 0.2, yields: { wood: 1 }, use: USE.READ },
   tent: { height: 2.3, material: MATERIAL.CLOTH, health: 12, reach: 0.95, yields: { cloth: 2 }, use: USE.REST },
   bed: { height: 1.35, material: MATERIAL.CLOTH, health: 10, reach: 0.8, yields: { cloth: 1, wood: 1 }, use: USE.SLEEP },
@@ -138,7 +140,7 @@ export function setSolid(world, prop, solid) {
 function enter(world, spot) {
   const { health } = PROP_KINDS[spot.kind];
   const prop = {
-    size: 1, ...spot, id: FIRST_ID + world.nextPropId, health, maxHealth: health, burning: false, lit: true, solid: false, opened: false,
+    size: 1, lit: true, ...spot, id: FIRST_ID + world.nextPropId, health, maxHealth: health, burning: false, solid: false, opened: false,
   };
   world.nextPropId += 1;
   world.props.set(prop.id, prop);

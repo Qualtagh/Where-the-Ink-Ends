@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND, EVENT, ORDER } from '../src/shared/commands.js';
 import { createMap } from '../src/shared/map.js';
+import { isInside } from '../src/shared/plan.js';
+import { CAVE } from '../src/shared/cave.js';
+import { OUTPOST } from '../src/shared/outpost.js';
 import { createWorld, SLOW_SECONDS, step } from '../src/shared/simulation.js';
 import { addFoe, aloneWith, distance, FRAME, openMap, run, steer } from './field.js';
 
@@ -167,4 +170,38 @@ test('the party can walk from the camp to every nest', () => {
     run(world, 12, [{ type: COMMAND.GO, slots: [1], x: nest.x, y: nest.y }]);
     assert.ok(distance(guard, nest) < 4, `stopped at ${guard.x.toFixed(1)}, ${guard.y.toFixed(1)}`);
   }
+});
+
+function heroOnRealMap() {
+  const world = createWorld(createMap());
+  const [hero] = aloneWith(world, 'hero');
+  Object.assign(hero, { speed: 20, health: 1e6, maxHealth: 1e6 });
+  const useThing = (thing, seconds) => run(world, seconds, [{ type: COMMAND.USE, targetId: thing.id }]);
+  const thingsIn = (plan, kind) => [...world.props.values()].filter((prop) => prop.kind === kind && isInside(plan, prop.x, prop.y));
+  return { world, useThing, thingsIn };
+}
+
+test('the chest of the outpost can be reached from the camp', () => {
+  const { world, useThing, thingsIn } = heroOnRealMap();
+  const [chest] = thingsIn(OUTPOST, 'chest');
+  useThing(chest, 20);
+  assert.equal(chest.opened, true, `stopped at ${world.hero.x.toFixed(1)}, ${world.hero.y.toFixed(1)}`);
+});
+
+test('lighting the candles as the outpost shows them opens the way to the secret chest', () => {
+  const { world, useThing, thingsIn } = heroOnRealMap();
+  const { hero } = world;
+  const secretChest = thingsIn(CAVE, 'chest').find(({ holds }) => holds.amulet);
+  const candles = thingsIn(CAVE, 'candle').sort((a, b) => a.x - b.x);
+  const [door] = thingsIn(CAVE, 'secretDoor');
+  const hint = thingsIn(OUTPOST, 'sign')[0].words;
+  Object.assign(hero, { x: 69.5, y: 20 });
+  run(world, 0.5, [steer({ moveY: -1 })]);
+  run(world, 0.1, [steer({})]);
+  candles.forEach((candle, i) => { if (hint[i] === 'candle') useThing(candle, 2); });
+  Object.assign(hero, { x: door.x, y: door.y + 1.5 });
+  run(world, 0.5, [steer({ moveY: -1 })]);
+  run(world, 0.1, [steer({})]);
+  useThing(secretChest, 3);
+  assert.equal(world.bag.amulet, 1);
 });

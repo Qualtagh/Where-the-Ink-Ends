@@ -1,10 +1,11 @@
+import { CAVE, caveProps, CHAMBERS } from './cave.js';
 import { cellCentre, createGrid, isSolid } from './grid.js';
 import { hash, noise } from './noise.js';
 import { OUTPOST, outpostProps, SENTRIES } from './outpost.js';
 import { isInside, tileAt } from './plan.js';
 
 export const TERRAIN = Object.freeze({
-  GRASS: 'grass', FOREST: 'forest', DIRT: 'dirt', WATER: 'water', PLANK: 'plank', BLIGHT: 'blight',
+  GRASS: 'grass', FOREST: 'forest', DIRT: 'dirt', WATER: 'water', PLANK: 'plank', BLIGHT: 'blight', CAVE: 'cave',
 });
 
 export const FIELD = Object.freeze({ width: 128, height: 60 });
@@ -34,16 +35,16 @@ const FURNITURE = Object.freeze([
 ]);
 const CLEARINGS = Object.freeze([
   { x: 18, y: 23, radius: 8.5 }, { x: 27, y: 31, radius: 8.5 }, { x: 36, y: 30.5, radius: 7 }, { x: 60.5, y: 23, radius: 5 },
-  { x: 70.5, y: 44, radius: 14 },
+  { x: 70.5, y: 44, radius: 14 }, { x: 69.5, y: 18, radius: 4 },
   ...NESTS.map(({ x, y }) => ({ x, y, radius: 5 })),
 ]);
-const TRAILS = Object.freeze([{ x: 66.5, from: 31, to: 38 }]);
+const TRAILS = Object.freeze([{ x: 66.5, from: 31, to: 38 }, { x: 69.5, from: 17, to: 30 }]);
 const INHABITANTS = Object.freeze([{ kind: 'elder', x: 24.9, y: 29.6 }, { kind: 'cow', x: 20.6, y: 31.2 }]);
 
 export function createMap() {
   const grid = createGrid(FIELD.width, FIELD.height);
   const props = [
-    ...placeProps(), ...wallTiles(), ...outpostProps(), ...TURRETS.map((spot) => ({ kind: 'turret', ...spot })),
+    ...placeProps(), ...wallTiles(), ...outpostProps(), ...caveProps(), ...TURRETS.map((spot) => ({ kind: 'turret', ...spot })),
     { kind: 'door', x: HOUSE.doorX + 0.5, y: HOUSE.bottom + 0.5 },
   ];
   for (let cell = 0; cell < grid.slow.length; cell += 1) {
@@ -51,7 +52,7 @@ export function createMap() {
     if (terrainAt(x, y) === TERRAIN.WATER) grid.slow[cell] = 1;
   }
   return {
-    ...FIELD, grid, props, turrets: TURRETS, nests: NESTS, folk: INHABITANTS, sentries: SENTRIES, fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 },
+    ...FIELD, grid, props, turrets: TURRETS, nests: NESTS, folk: INHABITANTS, sentries: SENTRIES, chambers: CHAMBERS, fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 },
   };
 }
 
@@ -67,6 +68,7 @@ export function openSpotNear(grid, x, y) {
 
 export function terrainAt(x, y) {
   if (insideHouse(x, y)) return TERRAIN.PLANK;
+  if (isInside(CAVE, x, y)) return TERRAIN.CAVE;
   const stream = Math.abs(x - streamX(y));
   if (stream < 2.6 && Math.abs(y - pathY(x)) < 1.25) return TERRAIN.PLANK;
   if (stream < 1.7 + noise(x * 0.8, y * 0.8) * 0.7) return TERRAIN.WATER;

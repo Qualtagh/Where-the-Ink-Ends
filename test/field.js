@@ -5,10 +5,10 @@ import { step } from '../src/shared/simulation.js';
 
 export const FRAME = 1 / 60;
 
-export function openMap({ width = 40, height = 20, walls = [], nests = [], turrets = [], sentries = [], props = [], folk = [], fires = [] } = {}) {
+export function openMap({ width = 40, height = 20, walls = [], nests = [], turrets = [], sentries = [], chambers = [], props = [], folk = [], fires = [] } = {}) {
   const grid = createGrid(width, height);
   for (const [left, top, right, bottom] of walls) fillCells(grid, grid.solid, left, top, right, bottom);
-  return { width, height, grid, props, folk, fires, nests, turrets, sentries, camp: { x: 5, y: 10 } };
+  return { width, height, grid, props, folk, fires, nests, turrets, sentries, chambers, camp: { x: 5, y: 10 } };
 }
 
 export function addFoe(world, kind, x, y, changes = {}) {

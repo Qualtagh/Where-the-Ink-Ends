@@ -15,7 +15,7 @@ export const FOLK = Object.freeze({
 
 export function isUsable(thing) {
   if (FOLK[thing.kind]) return true;
-  return PROP_KINDS[thing.kind]?.use !== undefined && !thing.opened && !thing.burning;
+  return PROP_KINDS[thing.kind]?.use !== undefined && !thing.opened && !thing.burning && !thing.unseen;
 }
 
 export function useThing(world, thing) {
@@ -47,6 +47,7 @@ const useProp = {
   [USE.LIGHT](world, prop) {
     prop.lit = !prop.lit;
     world.events.push({ type: EVENT.PROP_CHANGED, prop });
+    if (prop.lock) tryLock(world, prop.lock);
   },
   [USE.DOOR](world, prop) {
     const bodies = [...world.party, ...world.foes];
@@ -55,6 +56,12 @@ const useProp = {
     world.events.push({ type: EVENT.PROP_CHANGED, prop });
   },
 };
+
+function tryLock(world, lock) {
+  const parts = [...world.props.values()].filter((prop) => prop.lock === lock);
+  if (parts.some(({ wanted, lit }) => wanted !== undefined && wanted !== lit)) return;
+  for (const prop of parts) if (prop.wanted === undefined) removeProp(world, prop, null);
+}
 
 export function mend(world, member, amount) {
   member.health = Math.min(member.maxHealth, member.health + amount);

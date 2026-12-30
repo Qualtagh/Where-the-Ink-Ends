@@ -37,6 +37,7 @@ const toned = (name, emoji, options) => ({
   [dayName(name)]: colour(emoji, { ...PALE_LOOK, ...options }),
 });
 const isGreen = (red, green, blue) => green > red && green > blue;
+const isWax = (red, green, blue) => red - blue < 90;
 const vivid = (emoji) => colour(emoji, { grade: GRADE.VIVID, outline: 3 });
 
 const EXTRA_ARROW = Object.freeze({ family: FONT.SYMBOLS, colour: '#a39783', outline: 6 });
@@ -68,6 +69,7 @@ const RECIPES = Object.freeze({
   ...toned('barrel', '🛢️'),
   ...toned('vase', '🏺'),
   candle: colour('🕯️', { grade: GRADE.VIVID, outline: 3 }),
+  snuffedCandle: colour('🕯️', { grade: GRADE.VIVID, outline: 3, keeps: isWax, onlyBody: true }),
   lantern: vivid('🏮'),
   ...toned('door', '🚪'),
   ...toned('window', '🪟'),
@@ -107,6 +109,7 @@ const RECIPES = Object.freeze({
   ...toned('shield', '🛡️'),
   ...toned('ring', '💍'),
   ...toned('beads', '📿'),
+  ...toned('amulet', '🧿'),
   ...toned('bomb', '💣'),
   ...toned('bearded', '🧔'),
   ...toned('woman', '👩'),

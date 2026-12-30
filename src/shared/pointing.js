@@ -48,7 +48,7 @@ export function usableNearHero(world) {
 export function propAt(world, x, y) {
   let front = null;
   forEachNear(world.propCrowd, x, y, TALLEST, (prop) => {
-    if (isOver(prop, heightOf(prop), x, y) && !(front?.y > prop.y)) front = prop;
+    if (!prop.unseen && isOver(prop, heightOf(prop), x, y) && !(front?.y > prop.y)) front = prop;
   });
   return front;
 }

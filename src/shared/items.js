@@ -39,6 +39,7 @@ export const ITEMS = Object.freeze({
   shield: { label: 'Shield', place: PLACE.OFFHAND, armour: 0.25 },
   ring: { label: 'Ring', place: PLACE.CHARM, might: 0.15 },
   beads: { label: 'Beads: wounds close by themselves', place: PLACE.CHARM, mends: 0.6 },
+  amulet: { label: 'Amulet: softens blows and closes wounds', place: PLACE.CHARM, armour: 0.1, mends: 0.5 },
   potion: { label: 'Potion: heals well and revives the fallen', heals: 30, revives: true },
   milk: { label: 'Milk', heals: 18 },
   herb: { label: 'Healing herb', heals: 10 },

@@ -11,6 +11,8 @@ Everything the player can see should be usable or destructible in a way that fit
 | Rock | break with a pickaxe or an explosion | push onto foes; take cover behind it |
 | Grave | read, break | dig up; mourn |
 | Brick wall | break with a pickaxe or an explosion | build and repair |
+| Cliff | break with a pickaxe or an explosion | climb |
+| Secret door | opens when the right candles burn; break with a pickaxe or an explosion | other locks |
 | Door | open, close, chop, burn | lock with a key; foes break it down |
 | Window | | look through; climb in; smash |
 | Sign | read, chop, burn | write one's own; turn it to mislead foes |
@@ -24,7 +26,7 @@ Everything the player can see should be usable or destructible in a way that fit
 | Vase | breaks from anything, arrows too; holds a potion | throw to distract |
 | Chest | open once, chop, burn | store things; locks and traps |
 | Lantern | light, put out, cut, burn | carry; hang elsewhere |
-| Candle | light, put out | sets fire to what it falls on |
+| Candle | light, put out; some open a secret door | sets fire to what it falls on |
 | Campfire | keeps blighted creatures away | cook; light arrows and torches; feed with wood |
 | Turret | shoots by itself | build, move, repair, upgrade |
 | Bridge, water | water slows walking | burn or build bridges; fish; fill a bucket; put out fires |

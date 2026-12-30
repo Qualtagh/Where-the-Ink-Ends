@@ -15,7 +15,7 @@ const BOW_POINTS = -Math.PI / 4;
 
 export function createView(stage, world) {
   const effects = createEffects(stage);
-  const scenery = buildScenery(stage, world.props, effects);
+  const scenery = buildScenery(stage, world, effects);
   const members = world.party.map((member) => ({ member, figure: createFigure(stage, member), flag: createFlag(stage) }));
   const heroMark = createHeroMark(stage);
   const folk = world.folk.map((person) => createFigure(stage, person));
@@ -46,6 +46,7 @@ export function createView(stage, world) {
     [EVENT.HEALED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),
     [EVENT.SPOKE]: ({ source, words }) => effects.speak(source, words),
     [EVENT.ALARM]: ({ foe }) => effects.rise('bell', foe.x, foe.y - heightOf(foe.kind)),
+    [EVENT.CHAMBER_FOUND]: ({ chamber, props }) => scenery.reveal(chamber, props),
     [EVENT.SLEPT]: () => { stage.night = !stage.night; },
   };
 

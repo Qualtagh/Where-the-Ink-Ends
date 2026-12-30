@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { COMMAND, EVENT } from '../src/shared/commands.js';
+import { isSolid } from '../src/shared/grid.js';
+import { propAt, usablesNear } from '../src/shared/pointing.js';
+import { createWorld } from '../src/shared/simulation.js';
+import { aloneWith, openMap, run, steer } from './field.js';
+
+const ROOM = [9, 10].flatMap((row) => [12, 13, 14, 15].map((column) => ({ column, row })));
+
+function worldWithRoom({ dwellers = [], props = [] } = {}) {
+  const world = createWorld(openMap({ props, chambers: [{ cells: ROOM, dwellers }] }));
+  aloneWith(world, 'hero');
+  Object.assign(world.hero, { x: 8, y: 10 });
+  return world;
+}
+
+test('things in a chamber are out of sight until someone enters it', () => {
+  const world = worldWithRoom({ props: [{ kind: 'chest', x: 14, y: 10.5, holds: {} }] });
+  run(world, 0.1);
+  assert.equal(propAt(world, 14, 10.3), null);
+  assert.equal(usablesNear(world, 14, 10, 3).length, 0);
+  const events = run(world, 1.5, [steer({ moveX: 1 })]);
+  assert.equal(events.filter(({ type }) => type === EVENT.CHAMBER_FOUND).length, 1);
+  assert.equal(propAt(world, 14, 10.3).kind, 'chest');
+  assert.equal(usablesNear(world, 14, 10, 3).length, 1);
+});
+
+test('the dwellers of a chamber appear when it is found', () => {
+  const world = worldWithRoom({ dwellers: [{ kind: 'spider', route: [[15, 10]], facing: 0 }] });
+  run(world, 0.1);
+  assert.equal(world.foes.length, 0);
+  run(world, 1, [{ type: COMMAND.TOGGLE_SNEAK }]);
+  Object.assign(world.hero, { x: 12.5, y: 10 });
+  run(world, 0.1);
+  assert.deepEqual(world.foes.map(({ kind }) => kind), ['spider']);
+});
+
+function worldWithLock(...wanted) {
+  const props = [
+    ...wanted.map((lit, i) => ({ kind: 'candle', x: 7 + i, y: 10, lit: false, lock: 'a', wanted: lit })),
+    { kind: 'secretDoor', x: 20.5, y: 10.5, column: 20, row: 10, lock: 'a' },
+    { kind: 'secretDoor', x: 30.5, y: 10.5, column: 30, row: 10, lock: 'b' },
+  ];
+  const world = createWorld(openMap({ props }));
+  aloneWith(world, 'hero');
+  const candles = [...world.props.values()].filter(({ kind }) => kind === 'candle');
+  const light = (i) => run(world, 1.5, [{ type: COMMAND.USE, targetId: candles[i].id }]);
+  return { world, light, isShut: (x) => isSolid(world.map.grid, x, 10.5) };
+}
+
+test('a secret door opens once exactly the wanted candles burn', () => {
+  const { light, isShut } = worldWithLock(true, false, true);
+  light(0);
+  light(1);
+  light(2);
+  assert.equal(isShut(20.5), true);
+  light(1);
+  assert.equal(isShut(20.5), false);
+});
+
+test('candles open only the door of their own lock', () => {
+  const { light, isShut } = worldWithLock(true);
+  light(0);
+  assert.equal(isShut(20.5), false);
+  assert.equal(isShut(30.5), true);
+});
