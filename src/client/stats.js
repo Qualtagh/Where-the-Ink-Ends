@@ -1,5 +1,5 @@
-import { canWear, outfitWith, statsOf } from '../shared/gear.js';
-import { isGear, ITEMS, PLACE } from '../shared/items.js';
+import { canWear, outfitWith, outfitWithout, statsOf } from '../shared/gear.js';
+import { isGear, ITEMS } from '../shared/items.js';
 import { element, MARK } from './icons.js';
 
 const PIP = '◆';
@@ -56,16 +56,11 @@ export function noteOn(member, item, key) {
 
 function effectsOf(member, item) {
   const worn = isWorn(member, item);
-  if (worn && ITEMS[item].place === PLACE.HAND) return [];
   const before = statsOf(member, worn ? outfitWithout(member, item) : undefined);
   const after = statsOf(member, worn ? undefined : outfitWith(member, item));
   return STATS
     .map(({ name, mark, points }) => ({ mark, amount: inPoints(after[name].total - before[name].total, points) }))
     .filter(({ amount }) => amount !== 0);
-}
-
-function outfitWithout({ weapon, gear }, item) {
-  return { weapon, gear: Object.fromEntries(Object.entries(gear).filter(([, worn]) => worn !== item)) };
 }
 
 function inPoints(value, points) {

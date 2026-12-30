@@ -40,7 +40,7 @@ Open the printed URL in Chrome or Firefox.
 | Right mouse button, held | with a shield, cover the front; without one, gather strength for a heavy blow and let go to strike |
 | Mouse wheel | change weapon |
 | K | the skill tree; a level gives a point, and a click spends it |
-| I | inventory; drag things onto the body or into a quick slot |
+| I | inventory; drag things onto the body or into a quick slot, and click what is worn or held to put it away |
 | Click a portrait | play as that character, and show their gear in the inventory |
 | Tab, Shift+Tab | play as the next or the previous character |
 | F | have the others wait where they stand, or call them back |
