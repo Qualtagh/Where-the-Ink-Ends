@@ -26,7 +26,7 @@ export function writeSave(world) {
     offered: [...world.offered],
     props: [...world.props.values()].map(({ maxHealth, ...prop }) => prop),
     party: world.party.map((member) => ({
-      ...pick(member, MEMBER_FACTS), order: writeOrder(member.order), errandId: member.errand?.id,
+      ...pick(member, MEMBER_FACTS), order: writeOrder(member.order),
     })),
     heroId: world.hero.id,
     foes: world.foes.map((foe) => ({ ...pick(foe, FOE_FACTS), nestId: foe.nest?.id })),
@@ -58,13 +58,13 @@ export function readSave(text, map = createMap()) {
   return world;
 }
 
-function readMember(world, { order, errandId, ...facts }) {
+function readMember(world, { order, ...facts }) {
   const kind = PARTY.find((entry) => entry.kind === facts.kind);
   const member = {
     ...kind, ...facts, maxHealth: kind.health,
     // JSON has no Infinity, which is how long ago a member never hurt was hurt.
     sinceHurt: facts.sinceHurt ?? Infinity,
-    order: readOrder(world, order), errand: errandId === undefined ? null : thingById(world, errandId),
+    order: readOrder(world, order),
   };
   arm(member, facts.weapon);
   wearGear(member, facts.gear);

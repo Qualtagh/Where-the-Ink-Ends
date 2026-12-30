@@ -8,6 +8,7 @@ const DIRECT_REACH = 6;
 const PROBE = 0.55;
 const ROUTE_SECONDS = 1;
 const ROUTE_DRIFT = 0.7;
+const ROUTE_DRIFT_SHARE = 0.15;
 const SIDESTEPS = Object.freeze([0, 0.6, -0.6, 1, -1, 1.5, -1.5]);
 
 export function walk(world, actor, dx, dy, dt) {
@@ -57,13 +58,17 @@ export function face(actor, target) {
   actor.aim = Math.atan2(target.y - actor.y, target.x - actor.x);
 }
 
+export function faceAhead(actor) {
+  actor.aim = Math.atan2(actor.vy, actor.vx);
+}
+
 export function fleeHeat(world, actor, dt) {
   const { grid } = world.map;
   if (!isHot(grid, actor.x, actor.y)) return false;
   const [next] = pathToCool(grid, actor.x, actor.y);
   if (!next) return false;
   walk(world, actor, next.x - actor.x, next.y - actor.y, dt);
-  actor.aim = Math.atan2(actor.vy, actor.vx);
+  faceAhead(actor);
   return true;
 }
 
@@ -72,7 +77,8 @@ export function travel(world, actor, goal, dt) {
   const { route } = actor;
   route.flow.wary = actor !== world.hero;
   route.age += dt;
-  if (route.age > ROUTE_SECONDS || Math.hypot(route.x - goal.x, route.y - goal.y) > ROUTE_DRIFT) {
+  const drift = Math.max(ROUTE_DRIFT, Math.hypot(goal.x - actor.x, goal.y - actor.y) * ROUTE_DRIFT_SHARE);
+  if (route.age > ROUTE_SECONDS || Math.hypot(route.x - goal.x, route.y - goal.y) > drift) {
     spreadFlow(world.map.grid, route.flow, [goal]);
     Object.assign(route, { x: goal.x, y: goal.y, age: 0 });
   }

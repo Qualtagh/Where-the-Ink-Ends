@@ -1,7 +1,10 @@
 export const COMMAND = Object.freeze({
   STEER: 'steer',
   PLAY: 'play',
+  WALK: 'walk',
+  FIGHT: 'fight',
   USE: 'use',
+  HALT: 'halt',
   GO: 'go',
   STRIKE: 'strike',
   FETCH: 'fetch',

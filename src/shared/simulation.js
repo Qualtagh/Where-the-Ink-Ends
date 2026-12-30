@@ -69,7 +69,16 @@ function obey(world, command) {
       Object.assign(world.steering, command.steering);
       break;
     case COMMAND.USE:
-      if (target && isUsable(target)) world.hero.errand = target;
+      if (target && isUsable(target)) world.hero.order = { type: ORDER.FETCH, target };
+      break;
+    case COMMAND.WALK:
+      world.hero.order = journey(world, world.hero, command);
+      break;
+    case COMMAND.FIGHT:
+      if (target) world.hero.order = { type: ORDER.STRIKE, target };
+      break;
+    case COMMAND.HALT:
+      world.hero.order = { type: ORDER.FOLLOW };
       break;
     case COMMAND.PLAY:
       play(world, world.party[command.slot]);
@@ -125,7 +134,7 @@ export function thingById(world, id) {
 
 function play(world, member) {
   if (!isStanding(member) || member === world.hero) return;
-  world.hero.errand = null;
+  world.hero.order = { type: ORDER.FOLLOW };
   world.hero = member;
   member.order = { type: ORDER.FOLLOW };
   world.heroDown = 0;
@@ -144,9 +153,12 @@ function gap(a, b) {
 
 function sendTo(world, place, members) {
   members.forEach((member, i) => {
-    const { x, y } = spotInGroup(place, i, members.length);
-    member.order = { type: ORDER.GO, ...openSpotNear(world.map.grid, x, y), stalled: 0, fromX: member.x, fromY: member.y };
+    member.order = journey(world, member, spotInGroup(place, i, members.length));
   });
+}
+
+function journey(world, member, { x, y }) {
+  return { type: ORDER.GO, ...openSpotNear(world.map.grid, x, y), stalled: 0, fromX: member.x, fromY: member.y };
 }
 
 function spotInGroup({ x, y }, index, count) {
