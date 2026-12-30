@@ -67,8 +67,8 @@ Simple and light, never silly. Individual jokes are welcome; the overall look is
 
 ## Milestones
 
-1. Look prototype: one scene to judge the style.
-2. New core: the horde target above, and a static build.
+1. Done: a look prototype, one scene to judge the style.
+2. Done: the new core with the horde target above, and a static build.
 3. A small playable region: a camp, a stealth outpost, a cave with a secret door, and a blighted place that brings a horde when the player enters it.
 4. Skills, crafting, turrets, quests, saves.
 5. The wider world: the frontier war, news and story.
