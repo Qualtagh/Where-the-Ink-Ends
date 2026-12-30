@@ -24,8 +24,8 @@ const RUIN = Object.freeze([
 const TURRETS = Object.freeze([{ x: 34, y: 26.5 }, { x: 34, y: 34.5 }]);
 const NESTS = Object.freeze([
   { x: 91, y: 22, health: 120, brood: 26, pace: 0.6, reward: { crossbow: 1, shield: 1, potion: 1, bomb: 3 } },
-  { x: 97, y: 43, health: 280, brood: 90, pace: 0.2, reward: { trident: 1, ring: 1, potion: 3, bomb: 5 } },
-  { x: 113, y: 29, health: 2600, brood: 500, pace: 0.035, reward: { crown: 1, potion: 5 } },
+  { x: 97, y: 43, health: 280, brood: 90, pace: 0.2, brutes: 2, reward: { trident: 1, ring: 1, potion: 3, bomb: 5 } },
+  { x: 113, y: 29, health: 2600, brood: 500, pace: 0.035, brutes: 6, reward: { crown: 1, potion: 5 } },
 ]);
 const WAKING = Object.freeze({ x: roadX(94) - 1, y: 94 });
 const FURNITURE = Object.freeze([
@@ -51,6 +51,11 @@ const TRAILS = Object.freeze([{ x: 66.5, from: 31, to: 38 }, { x: 69.5, from: 17
 const INHABITANTS = Object.freeze([{ kind: 'elder', x: 24.9, y: 29.6 }, { kind: 'cow', x: 20.6, y: 31.2 }, ...STOREHOUSE_FOLK]);
 
 const STRANGERS = Object.freeze([{ kind: 'dog', x: 46.6, y: 45.4 }, { kind: 'cat', x: 17.6, y: 24.2 }]);
+// The bull in the road is seen from afar, and one can go around it.
+const PASS_PLACE = Object.freeze({
+  name: 'pass', plan: { left: 85, top: 29, rows: ['...', '...', '...'] }, props: [], chambers: [],
+  sentries: [{ kind: 'bull', route: [[86.5, 30.5]], facing: Math.PI, watch: 6, shout: 3 }],
+});
 const STRAYS = Object.freeze([[50, 50], [49, 49], [50.6, 48.7], [49.6, 47.6]].map(([x, y]) => ({ kind: 'rat', route: [[x, y]], facing: Math.PI / 2, watch: 4.5, shout: 5 })));
 
 export function createMap() {
@@ -65,7 +70,7 @@ export function createMap() {
   }
   eraseUnwritten(grid);
   return {
-    ...FIELD, isErased: true, grid, party: [{ kind: 'hero', weapon: 'fists', ...WAKING }], strangers: STRANGERS, strays: STRAYS, props, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE, STOREHOUSE_PLACE], fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 },
+    ...FIELD, isErased: true, grid, party: [{ kind: 'hero', weapon: 'fists', ...WAKING }], strangers: STRANGERS, strays: STRAYS, props, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE, STOREHOUSE_PLACE, PASS_PLACE], fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 },
   };
 }
 

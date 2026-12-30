@@ -3,6 +3,7 @@ import { ORDER } from './commands.js';
 import { forEachNear } from './crowd.js';
 import { pathToCool } from './flow.js';
 import { coolLine } from './grid.js';
+import { SLAM, slamSpot } from './horde.js';
 import { WEAPONS } from './items.js';
 import { TEMPER } from './kinds.js';
 import { openSpotNear } from './map.js';
@@ -10,6 +11,7 @@ import { wear } from './materials.js';
 import { face, faceAhead, fleeHeat, stand, travel, walkAroundCorners, walkToward } from './motion.js';
 import { hash } from './noise.js';
 import { girthOf, materialOf, PROP_KINDS } from './props.js';
+import { endSecondAction, readySecondAction, SECOND_PACE } from './second-action.js';
 import { isUsable, useThing } from './uses.js';
 import { SNEAK_PACE } from './watch.js';
 
@@ -18,6 +20,8 @@ const REJOIN_REACH = 2.4;
 const LEASH = 18;
 const PROGRESS = 0.6;
 const STALLED_SECONDS = 1.5;
+const SECOND_SIGHT = 5;
+const DODGE_MARGIN = 0.4;
 const FOLLOW_RING = 2.2;
 const SNEAK_RING = 1.3;
 const STROLL = 0.45;
@@ -54,16 +58,30 @@ export function commandHero(world, steering, dt) {
     hero.order = { type: ORDER.FOLLOW };
     return;
   }
+  if (steering.second) {
+    readySecondAction(hero, dt);
+    hero.gait *= SECOND_PACE;
+  }
   moveHero(world, hero, steering, dt);
+  if (steering.second) return;
+  if (hero.guarding || hero.strain > 0) endSecondAction(world, hero, secondGoal(world, hero, steering));
   if (steering.autoAttack && !steering.attack && hero.order.type !== ORDER.STRIKE) attackNearest(world, hero);
+}
+
+// With a finger there is no aim, so the nearest foe is meant.
+function secondGoal(world, hero, steering) {
+  if (steering.aiming) return { x: steering.aimX, y: steering.aimY };
+  return foeNear(world, hero.x, hero.y, Math.max(hero.reach, SECOND_SIGHT), isHostile) ?? { x: hero.x + Math.cos(hero.aim), y: hero.y + Math.sin(hero.aim) };
 }
 
 function moveHero(world, hero, steering, dt) {
   const steered = steering.moveX !== 0 || steering.moveY !== 0;
-  if (!steered && !steering.attack && pursueOwnGoal(world, hero, dt)) return;
+  const isAttacking = steering.attack && !steering.second;
+  if (!steered && !isAttacking && !steering.second && pursueOwnGoal(world, hero, dt)) return;
   hero.order = { type: ORDER.FOLLOW };
   walkAroundCorners(world, hero, steering.moveX, steering.moveY, dt);
-  if (steering.attack) {
+  if (steering.second) face(hero, secondGoal(world, hero, steering));
+  else if (isAttacking) {
     const goal = { x: steering.aimX, y: steering.aimY };
     face(hero, goal);
     if (hero.cooldown <= 0) attack(world, hero, goal);
@@ -97,7 +115,7 @@ function pursueOwnGoal(world, hero, dt) {
 
 export function commandCompanion(world, ally, slot, dt) {
   ally.gait = usualGait(world);
-  if (fleeHeat(world, ally, dt)) return;
+  if (fleeHeat(world, ally, dt) || dodge(world, ally, dt)) return;
   if (hasPost(ally) && isReleased(world.hero, ally)) ally.order = { type: ORDER.FOLLOW };
   const patient = fallenFriend(world, ally);
   if (patient) {
@@ -127,6 +145,15 @@ export function commandCompanion(world, ally, slot, dt) {
   if (calm && ally.temper !== TEMPER.FOLLOW) ally.gait = STROLL;
   if (Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) > CATCH_UP_FROM) ally.gait = CATCH_UP;
   goTo(world, ally, spot, ARRIVED, dt);
+}
+
+function dodge(world, ally, dt) {
+  const brute = foeNear(world, ally.x, ally.y, SLAM.ahead + SLAM.reach + DODGE_MARGIN, (foe) => foe.slam > 0);
+  if (!brute) return false;
+  const { x, y } = slamSpot(brute);
+  if (Math.hypot(ally.x - x, ally.y - y) > SLAM.reach + DODGE_MARGIN) return false;
+  walkAroundCorners(world, ally, ally.x - x, ally.y - y, dt);
+  return true;
 }
 
 function usualGait({ sneaking }) {

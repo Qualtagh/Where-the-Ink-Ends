@@ -39,7 +39,9 @@ The world is a written manuscript, so things are what they are written as. A bli
 - With a mouse, the left button does what fits the thing under it: it uses a chest, a herb or a person, and attacks otherwise. Near enemies it always attacks, so a fight is never interrupted by a door. WASD walks.
 - With a finger, a touch walks to a place, uses a thing, or fights a foe until it falls. A thing the weapon can break is broken.
 - The hero can attack foes within reach by oneself. This is on at first with a finger and off with a mouse. It spares sentries and nests that suspect nothing.
-- The right mouse button is kept free for a second action, such as a strong blow or a raised shield.
+- The right mouse button, or a button held with a finger, is the second action, and what is carried decides it. A shield is raised: it stops most of a blow from the front and nothing from behind. Without one, strength is gathered for a heavy blow or shot, which breaks off what the foe was doing. Both slow the steps.
+- A shield raised just before a blow dazes the attacker, and a dazed foe has no use of its hide or armour. A foe that was just dazed keeps its feet for a while, so it can't be held helpless.
+- The strongest foes, such as the bull at the pass, show where they are about to strike. Stepping away, a shield or a heavy blow answers it; trading plain blows loses.
 - Every action the game needs can be done with fingers alone. Buttons that only fingers need are shown only on touch screens.
 - One bag without a limit, shared by the party. Things on the ground are picked up by walking near them.
 - Companions act by temperament when they have no order. The guard and the scribe follow, she at a distance from foes; the dog circles and protects; the cat goes its own way and hunts small prey. Each has its own daring, retreats when badly hurt, and leaves a fight when the hero leaves.

@@ -10,6 +10,7 @@ const FIRE_LIGHT = 0xffa552;
 const WEAK_SPOT_TINT = 0xffe08a;
 const THROW_ARC = 2.2;
 const SHARDS = 14;
+const DANGER = 0xd8452f;
 const CLAY = 0xc4774f;
 const LETTERS = 'aeiousrtnlk';
 const CROWDED = 700;
@@ -238,6 +239,21 @@ export function createEffects(stage) {
           letter.rotation += speed * dt * 2;
         });
       }
+    },
+    warn({ x, y }, reach, seconds, isComing) {
+      const ring = glyphSprite('circle', 1, { anchorY: 0.5, tint: DANGER });
+      const spot = glyphSprite('disc', 1, { anchorY: 0.5, tint: DANGER, alpha: 0.25 });
+      for (const mark of [ring, spot]) {
+        mark.position.set(x, y);
+        mark.zIndex = UNDERFOOT;
+        stage.objects.addChild(mark);
+      }
+      ring.setSize(reach * 2, reach * 1.5);
+      keep(ring, seconds, () => { ring.alpha = isComing() ? 1 : 0; });
+      keep(spot, seconds, (share) => {
+        spot.setSize(reach * 2 * (1 - share), reach * 1.5 * (1 - share));
+        spot.alpha = isComing() ? 0.3 : 0;
+      });
     },
     fell(actor) {
       this.dissolve(actor.x, actor.y, heightOf(actor.kind));

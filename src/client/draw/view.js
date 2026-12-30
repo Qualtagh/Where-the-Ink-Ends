@@ -1,4 +1,5 @@
 import { EVENT, ORDER } from '../../shared/commands.js';
+import { SLAM, slamSpot } from '../../shared/horde.js';
 import { isGear, ITEMS } from '../../shared/items.js';
 import { createBlank } from './blank.js';
 import { createEffects } from './effects.js';
@@ -59,6 +60,10 @@ export function createView(stage, world) {
     [EVENT.HEALED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),
     [EVENT.SPOKE]: ({ source, line }) => effects.speak(source, line),
     [EVENT.PICTURES_SHOWN]: ({ source, words }) => effects.showPictures(source, words),
+    [EVENT.BLOCKED]: ({ target }) => effects.weakSpot(target.x + Math.cos(target.aim) * 0.6, target.y + Math.sin(target.aim) * 0.4),
+    [EVENT.DAZED]: () => {},
+    [EVENT.SLAM_BEGUN]: ({ foe }) => effects.warn(slamSpot(foe), SLAM.reach, SLAM.windUp, () => foe.slam > 0),
+    [EVENT.SLAMMED]: ({ x, y }) => effects.dissolve(x, y, 2),
     [EVENT.ALARM]: ({ foe }) => effects.rise('bell', foe.x, foe.y - heightOf(foe.kind)),
     [EVENT.CHAMBER_FOUND]: ({ chamber, props }) => scenery.reveal(chamber, props),
   };

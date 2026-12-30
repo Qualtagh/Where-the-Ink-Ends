@@ -10,7 +10,7 @@ import { judge } from './goodwill.js';
 import { createFlow, spreadFlow } from './flow.js';
 import { equip, unequip } from './gear.js';
 import { pushOutOfSolids } from './grid.js';
-import { calmFoes, CHASE_REACH, commandFoe, createNests, dropHerb, stirNest } from './horde.js';
+import { calmFoes, CHASE_REACH, commandFoe, createNests, dropLoot, stirNest } from './horde.js';
 import { QUICK_SLOTS } from './items.js';
 import { BODY_RADIUS } from './kinds.js';
 import { createMap, openSpotNear } from './map.js';
@@ -18,6 +18,7 @@ import { commandCompanion, commandHero, postAt, rest, tendFallen } from './party
 import { settle } from './places.js';
 import { burn, setUpProps } from './props.js';
 import { createMember, leaveStranger, meetStrangers } from './strangers.js';
+import { endSecondAction } from './second-action.js';
 import { apply, assign } from './supplies.js';
 import { isUsable } from './uses.js';
 import { hide, postSentry, witnessFall } from './watch.js';
@@ -36,7 +37,7 @@ export function createWorld(map = createMap()) {
     map, foes: [], shots: [], events: [], nests: createNests(map),
     partyFlow: createFlow(map.grid), breachFlow: createFlow(map.grid, { breaches: true }), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, breachFlowDue: false,
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
-    steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, autoAttack: false },
+    steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, second: false, autoAttack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
     hearths: map.fires.map(({ x, y }, i) => ({ kind: 'campfire', x, y, id: FIRST_HEARTH_ID + i, health: 1 })),
     places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], sold: [], quests: {},
@@ -127,6 +128,7 @@ export function thingById(world, id) {
 function play(world, member) {
   if (!isStanding(member) || member === world.hero) return;
   world.hero.order = member.order.type === ORDER.STAY ? postAt(world.hero) : { type: ORDER.FOLLOW };
+  endSecondAction(world, world.hero, null);
   world.hero = member;
   member.order = { type: ORDER.FOLLOW };
   // Whoever waits near the new hero goes on waiting, as nobody has come to fetch them.
@@ -180,7 +182,7 @@ function advance(world, dt) {
   if (map.isErased) advanceFront(world, dt);
   for (const member of party) rest(world, member, dt);
   for (const foe of world.foes.filter((each) => !isStanding(each))) {
-    dropHerb(world, foe);
+    dropLoot(world, foe);
     if (foe.post) witnessFall(world, foe);
   }
   world.foes = world.foes.filter((foe) => isStanding(foe) && !foe.gone);
@@ -212,6 +214,8 @@ function cool(actor, dt) {
   actor.cooldown -= dt;
   actor.swing -= dt;
   actor.hurt -= dt;
+  if (actor.dazed > 0) actor.dazed -= dt;
+  if (actor.steadied > 0) actor.steadied -= dt;
 }
 
 function commandTurret(world, turret, dt) {

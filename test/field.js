@@ -37,7 +37,7 @@ export function run(world, seconds, commands = []) {
 }
 
 export function steer(changes) {
-  return { type: COMMAND.STEER, steering: { moveX: 0, moveY: 0, aimX: 39, aimY: 10, attack: false, ...changes } };
+  return { type: COMMAND.STEER, steering: { moveX: 0, moveY: 0, aimX: 39, aimY: 10, attack: false, second: false, ...changes } };
 }
 
 export function aloneWith(world, ...kinds) {

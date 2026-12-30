@@ -25,6 +25,7 @@ export function createControls(canvas, stage, world, storage) {
   let aiming = !isTouchFirst();
   let autoAttack = JSON.parse(storage.getItem(AUTO_ATTACK_KEY)) ?? isTouchFirst();
   let attack = false;
+  let second = false;
   let alwaysAttack = false;
   let itemInHand = null;
   let revealing = false;
@@ -111,6 +112,7 @@ export function createControls(canvas, stage, world, storage) {
   window.addEventListener('blur', () => {
     held.clear();
     attack = false;
+    second = false;
     alwaysAttack = false;
     revealing = false;
   });
@@ -123,7 +125,10 @@ export function createControls(canvas, stage, world, storage) {
     aiming = true;
     readModifiers(event);
     movePointer(event);
-    if (event.button === RIGHT) itemInHand = null;
+    if (event.button === RIGHT) {
+      second = itemInHand === null;
+      itemInHand = null;
+    }
     if (event.button !== LEFT || applyItemInHand()) return;
     const spot = stage.toWorld(pointer);
     const thing = usedByClick(usableAt(world, spot.x, spot.y), spot);
@@ -132,6 +137,7 @@ export function createControls(canvas, stage, world, storage) {
   });
   window.addEventListener('mouseup', (event) => {
     if (event.button === LEFT) attack = false;
+    if (event.button === RIGHT) second = false;
   });
   canvas.addEventListener('wheel', (event) => {
     event.preventDefault();
@@ -145,6 +151,10 @@ export function createControls(canvas, stage, world, storage) {
   return {
     send,
     toggleWaiting,
+    holdSecond(held) {
+      second = held;
+      if (held) aiming = false;
+    },
     isAnyoneWaiting,
     toggleAutoAttack,
     attacksByItself: () => autoAttack,
@@ -177,7 +187,7 @@ export function createControls(canvas, stage, world, storage) {
       write(cursor, pressing ? MARK.USE : MARK.ATTACK);
       cursor.classList.toggle('pressing', pressing);
       touches.hold();
-      const steering = { moveX, moveY, aimX: aim.x, aimY: aim.y + BODY_LIFT, aiming, attack, autoAttack };
+      const steering = { moveX, moveY, aimX: aim.x, aimY: aim.y + BODY_LIFT, aiming, attack, second, autoAttack };
       const commands = [{ type: COMMAND.STEER, steering }, ...pending];
       pending = [];
       return commands;
@@ -185,7 +195,7 @@ export function createControls(canvas, stage, world, storage) {
   };
 }
 
-function isTouchFirst() {
+export function isTouchFirst() {
   return matchMedia('(pointer: coarse)').matches;
 }
 

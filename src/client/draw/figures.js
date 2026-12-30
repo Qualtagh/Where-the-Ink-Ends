@@ -1,5 +1,6 @@
 import { Container } from 'pixi.js';
 import { ATTACK, WEAPONS } from '../../shared/items.js';
+import { SLAM } from '../../shared/horde.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
 
 const LOOKS = Object.freeze({
@@ -18,6 +19,7 @@ const LOOKS = Object.freeze({
   spider: { beast: 'blightSpider', height: 0.95, glow: 'blighted' },
   scorpion: { beast: 'blightScorpion', height: 1.2, glow: 'blighted' },
   rhino: { beast: 'blightRhino', height: 1.3, glow: 'blighted' },
+  bull: { beast: 'blightBull', height: 1.9, glow: 'blighted' },
   hollow: { head: 'blightSkull', gear: { body: 'blightCoat', feet: 'blightBoot' }, weapon: 'blightSword', height: 1.8, glow: 'blighted' },
 });
 const WEAPON_POINTS = Object.freeze({
@@ -43,6 +45,8 @@ const GLOW = Object.freeze({
   blighted: { radius: 2, tint: 0xd8d0bc, strength: 0.75 },
 });
 const CROUCH = 0.86;
+const RAISED_SHIELD = 0.95;
+const STAR_TINT = 0xffe08a;
 const HIDDEN_ALPHA = 0.5;
 const HURT_TINT = 0xe05a44;
 const BAR_WIDTH = 0.9;
@@ -104,6 +108,8 @@ export function createFigure(stage, actor) {
   };
   const plea = actor.revival === undefined ? null : glyphSprite('heart', 0.5);
   if (plea) root.addChild(plea);
+  const guard = createGuard(stage, root);
+  const stars = createStars(root);
   const bar = createBar();
   root.addChild(bar.view);
   stage.objects.addChild(root);
@@ -127,7 +133,7 @@ export function createFigure(stage, actor) {
       const mirrored = Math.cos(actor.aim) > 0 ? -1 : 1;
       crouch += ((sneaking && standing ? CROUCH : 1) - crouch) * 0.2;
       body.scale.set(mirrored, crouch + (moving || !standing ? 0 : Math.sin(time * 2.4 + seed) * 0.015));
-      body.y = -Math.abs(stride) * 0.09;
+      body.y = -Math.abs(stride) * 0.09 - reared(actor);
       body.rotation = standing ? stride * 0.05 : Math.PI / 2;
       body.alpha = standing ? 1 : 0.7;
       root.alpha = actor.hidden ? HIDDEN_ALPHA : 1;
@@ -135,9 +141,11 @@ export function createFigure(stage, actor) {
       boots.forEach((boot, i) => { boot.y = -Math.max(0, i === 0 ? stride : -stride) * 0.16; });
       if (weapon) {
         if (held !== weapon) hold(weapon);
-        hand.visible = standing;
-        poseWeapon(hand, weapon, actor);
+        hand.visible = standing && !actor.guarding;
+        poseWeapon(hand, weapon, actor, time);
       }
+      guard(actor, standing);
+      stars(actor, time, looks.height);
       if (plea) {
         plea.visible = !standing;
         plea.y = -1.1 + Math.sin(time * 5) * 0.08;
@@ -172,6 +180,34 @@ export function createBar() {
   };
 }
 
+function createGuard(stage, root) {
+  let shown = null;
+  let sprite = null;
+  return ({ guarding, gear, aim }, standing) => {
+    const name = guarding && standing ? gear.offhand : null;
+    if (name !== shown) {
+      sprite?.destroy({ children: true });
+      sprite = name ? scenerySprite(stage, name, RAISED_SHIELD) : null;
+      if (sprite) root.addChild(sprite);
+      shown = name;
+    }
+    sprite?.position.set(Math.cos(aim) * 0.5, -0.05 + Math.sin(aim) * 0.35);
+  };
+}
+
+function createStars(root) {
+  const stars = [0, 1, 2].map(() => glyphSprite('spark', 0.3, { anchorY: 0.5, tint: STAR_TINT }));
+  root.addChild(...stars);
+  return ({ dazed = 0 }, time, height) => stars.forEach((star, i) => {
+    star.visible = dazed > 0;
+    star.position.set(Math.cos(time * 6 + i * 2.1) * 0.5, -height - 0.1 + Math.sin(time * 6 + i * 2.1) * 0.16);
+  });
+}
+
+function reared({ slam = 0 }) {
+  return slam > 0 ? Math.min(0.45, (SLAM.windUp - slam) * 0.9) : 0;
+}
+
 export function centre(view) {
   for (const sprite of view.children.length > 0 ? view.children : [view]) sprite.anchor.set(0.5);
 }
@@ -181,13 +217,16 @@ function barTint(looks, standing) {
   return looks.glow === 'blighted' ? BAR_TINT.blight : BAR_TINT.life;
 }
 
-function poseWeapon(weapon, name, actor) {
-  const raised = actor.swing > 0 ? 1.3 - actor.swing * 14 : -0.7;
+function poseWeapon(weapon, name, actor, time) {
+  const { strain = 0 } = actor;
+  const raised = actor.swing > 0 ? 1.3 - actor.swing * 14 : -0.7 - strain * 0.9;
   const swing = isSwung(name) ? raised * (Math.cos(actor.aim) < 0 ? -1 : 1) : 0;
-  const angle = actor.aim + swing;
+  const angle = actor.aim + swing + (strain >= 1 ? Math.sin(time * 40) * 0.05 : 0);
   const grip = LONG_GRIP[name] ?? GRIP;
   weapon.rotation = angle;
-  weapon.scale.y = Math.cos(actor.aim) > 0 ? -1 : 1;
+  const size = 1 + strain * 0.25;
+  weapon.scale.set(size, Math.cos(actor.aim) > 0 ? -size : size);
+  weapon.tint = strain >= 1 ? STAR_TINT : 0xffffff;
   weapon.position.set(Math.cos(angle) * grip, -0.5 + Math.sin(angle) * 0.4);
 }
 

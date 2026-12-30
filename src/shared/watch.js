@@ -111,7 +111,7 @@ function raiseGuard(foe) {
 }
 
 function lowerGuard(foe) {
-  Object.assign(foe, { gear: {}, armour: 0, damage: FOES[foe.kind].damage });
+  Object.assign(foe, { gear: {}, armour: FOES[foe.kind].armour ?? 0, damage: FOES[foe.kind].damage });
 }
 
 function mostSuspicious(world, foe) {
