@@ -55,6 +55,16 @@ export function bakeStack(base, top, overlap) {
   return result;
 }
 
+export function bakeBadge(thing, badge, share) {
+  const result = createCanvas(thing.width, thing.height);
+  const ctx = context(result);
+  const height = thing.height * share;
+  const width = (badge.width / badge.height) * height;
+  ctx.drawImage(thing, 0, 0);
+  ctx.drawImage(badge, (thing.width - width) / 2, thing.height * 0.92 - height, width, height);
+  return result;
+}
+
 export function bakeOnWheels(body, wheel, places) {
   const size = body.height * 0.85;
   const result = createCanvas(body.width, body.height + size * 0.5);

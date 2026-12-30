@@ -4,7 +4,7 @@ import { holdsAll, spend } from './goodwill.js';
 
 export const EXCHANGE_REACH = 4;
 
-// A rare thing is given once, and a stored one only while it lies in the storehouse.
+// A rare thing is given once, a stored one only while it lies in the storehouse, and one for the front only after a nest is closed.
 export const OFFERS = Object.freeze({
   trader: [
     { asks: { wood: 5 }, item: 'milk', count: 1 },
@@ -13,19 +13,16 @@ export const OFFERS = Object.freeze({
     { asks: { stone: 8 }, item: 'bomb', count: 2 },
     { asks: { wood: 14, stone: 6 }, item: 'shield', count: 1, rare: true },
     { asks: { wood: 10, stone: 12, herb: 6 }, item: 'ring', count: 1, stored: true },
+    { asks: { herb: 5, cloth: 2 }, item: 'medkit', count: 1 },
   ],
   table: [
     { asks: { stone: 2 }, item: 'wall', count: 2 },
-    { asks: { wood: 3 }, item: 'door', count: 1 },
-    { asks: { wood: 8, stone: 4, cloth: 2 }, item: 'turret', count: 1 },
-    { asks: { wood: 6, stone: 6 }, item: 'beacon', count: 1 },
-    { asks: { wood: 3, stone: 4 }, item: 'pickaxe', count: 1 },
-    { asks: { wood: 5, cloth: 2 }, item: 'bow', count: 1 },
-    { asks: { cloth: 4 }, item: 'coat', count: 1 },
+    { asks: { wood: 3 }, item: 'door', count: 1, forFront: true },
+    { asks: { wood: 8, stone: 4, cloth: 2 }, item: 'turret', count: 1, forFront: true },
+    { asks: { wood: 6, stone: 6 }, item: 'beacon', count: 1, forFront: true },
   ],
   campfire: [
     { asks: { mushroom: 3, herb: 1 }, item: 'stew', count: 1 },
-    { asks: { herb: 5, mushroom: 2, milk: 1 }, item: 'potion', count: 1 },
   ],
 });
 
@@ -39,6 +36,7 @@ export function openOffers(world, source) {
 
 export function isOffered(world, offer) {
   if (offer.stored) return storeOf(world, offer) !== undefined;
+  if (offer.forFront) return world.nests.some(({ closed }) => closed);
   return !offer.rare || !world.sold.includes(offer.item);
 }
 

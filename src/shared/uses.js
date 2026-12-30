@@ -3,10 +3,10 @@ import { EVENT } from './commands.js';
 import { collect, scatter } from './drops.js';
 import { openOffers } from './exchange.js';
 import { makeAmends } from './goodwill.js';
-import { turnSky } from './night.js';
 import { PROP_KINDS, removeProp, setSolid, USE } from './props.js';
 import { openBranch } from './skills.js';
 import { talkOfBrother } from './quests.js';
+import { sleep } from './sleep.js';
 import { approach, callThroughWall, STRANGERS } from './strangers.js';
 
 const FULL_UDDER_SECONDS = 45;
@@ -16,7 +16,7 @@ export const FOLK = Object.freeze({
   elder: {
     lines: [
       'My son\'s house stands empty. Sleep there, and take what you need.',
-      'Eat herbs when you\'re hurt. They help.',
+      'A short rest helps a little. Real wounds need food or sleep.',
       'Soldiers of bone took a young man to the ruin in the south.',
       'Give the cat some milk. It will follow you anywhere.',
       'South of here they trade for wood and stone.',
@@ -85,13 +85,7 @@ const useProp = {
     showPictures(world, prop, prop.words);
     if (prop.teaches) openBranch(world, prop.teaches);
   },
-  [USE.REST](world) {
-    restoreParty(world);
-  },
-  [USE.SLEEP](world) {
-    restoreParty(world);
-    turnSky(world);
-  },
+  [USE.SLEEP]: sleep,
   [USE.LIGHT](world, prop) {
     prop.lit = !prop.lit;
     world.events.push({ type: EVENT.PROP_CHANGED, prop });
@@ -116,16 +110,6 @@ function tryLock(world, lock) {
       callThroughWall(world, door);
     }
   }
-}
-
-export function mend(world, member, amount) {
-  member.health = Math.min(member.maxHealth, member.health + amount);
-  member.revival = 0;
-  world.events.push({ type: EVENT.HEALED, member });
-}
-
-function restoreParty(world) {
-  for (const member of world.party) mend(world, member, member.maxHealth);
 }
 
 function showPictures(world, source, words) {

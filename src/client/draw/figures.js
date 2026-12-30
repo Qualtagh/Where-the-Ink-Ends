@@ -56,7 +56,7 @@ const HIDDEN_ALPHA = 0.5;
 const HURT_TINT = 0xe05a44;
 const BAR_WIDTH = 0.9;
 const BAR_HEIGHT = 0.1;
-const BAR_TINT = Object.freeze({ life: 0x93a860, blight: 0xe6dcc6, revival: 0xe0b070 });
+const BAR_TINT = Object.freeze({ life: 0x93a860, blight: 0xe6dcc6, revival: 0xe0b070, wounds: 0x8e2f26 });
 
 export function heightOf(kind) {
   return LOOKS[kind].height;
@@ -157,7 +157,7 @@ export function createFigure(stage, actor) {
         plea.visible = !standing;
         plea.y = -1.1 + Math.sin(time * 5) * 0.08;
       }
-      bar.show(-looks.height - 0.12, standing ? actor.health / actor.maxHealth : actor.revival, barTint(looks, standing));
+      bar.show(-looks.height - 0.12, standing ? actor.health / actor.maxHealth : actor.revival, barTint(looks, standing), standing ? (actor.wounds ?? 0) / actor.maxHealth : 0);
     },
     remove() {
       root.destroy({ children: true });
@@ -175,15 +175,19 @@ export function createBar() {
   back.setSize(BAR_WIDTH + 0.08, BAR_HEIGHT + 0.08);
   back.position.set(-BAR_WIDTH / 2 - 0.04, 0.04);
   fill.x = -BAR_WIDTH / 2;
-  view.addChild(back, fill);
+  const wounds = glyphSprite('block', BAR_HEIGHT, { anchorX: 1, tint: BAR_TINT.wounds });
+  wounds.x = BAR_WIDTH / 2;
+  view.addChild(back, fill, wounds);
   return {
     view,
-    show(y, share, tint) {
+    show(y, share, tint, wounded = 0) {
       view.visible = share > 0 && share < 1;
       if (!view.visible) return;
       view.y = y;
       fill.tint = tint;
       fill.setSize(BAR_WIDTH * share, BAR_HEIGHT);
+      wounds.visible = wounded > 0;
+      if (wounds.visible) wounds.setSize(BAR_WIDTH * wounded, BAR_HEIGHT);
     },
   };
 }

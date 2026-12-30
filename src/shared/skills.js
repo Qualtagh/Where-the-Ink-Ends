@@ -19,7 +19,7 @@ export const SKILLS = Object.freeze({
   quickness: { label: 'Strike and shoot more often', gives: { quick: 0.15 } },
   whirl: { label: 'A heavy blow strikes all around' },
   hardiness: { label: 'Everyone has more health', gives: { health: 0.25 } },
-  mending: { label: 'Wounds close by themselves, even in a fight', gives: { mends: 0.4 } },
+  mending: { label: 'Health returns even in a fight', gives: { mends: 0.4 } },
   parry: { label: 'A shield can be raised earlier and still daze the attacker' },
   softStep: { label: 'Sneak almost as fast as you walk' },
   stillness: { label: 'Sentries are slower to notice anyone', gives: { hush: 0.6 } },

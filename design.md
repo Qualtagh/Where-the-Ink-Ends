@@ -39,6 +39,8 @@ The world is a written manuscript, so things are what they are written as. A bli
 ## Playing
 
 - One lasting, saved world. No separate runs.
+- Stepping away from a fight brings health back within seconds, but every blow leaves part of its harm as a wound, up to half of one's health. Only food, a healer's bag or sleep closes wounds, so an unprepared party can always go on, with less to spare.
+- A bed, or a tent out of doors, passes the time until dusk or dawn and closes every wound. The front moves on meanwhile, and nobody sleeps with foes near. A healer's bag does the same for wounds at once.
 - A fallen party member can be revived by another. When everyone falls, the party wakes at the camp, or on the road if it has not found the camp yet, keeps its belongings, and time has passed at the frontier.
 - The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. Each is won in its own way: the dog by a bone from a fallen foe, the cat by milk, the prisoner of the outpost by opening the door, the scribe by opening the secret door. None is needed to go on, and they can be found in any order. People use weapons. Animals fight as animals do: they bite and scratch.
 - With a mouse, the left button does what fits the thing under it: it uses a chest, a herb or a person, and attacks otherwise. Near enemies it always attacks, so a fight is never interrupted by a door. WASD walks.
@@ -59,7 +61,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 - Attack, defence and speed are shown on one scale for everyone, so a dog visibly outruns a person: green for one's own, gold for what gear adds, red for what is lost.
 - A nest wakes when it is hit, from any distance.
 - A sentry sees ahead of it and hears footsteps close by, and walls and rocks block its sight. Its gaze is drawn on the ground, and an eye above it opens as it grows suspicious. Then it calls the others nearby. An explosion alarms them too.
-- Night comes and goes by itself. A bed or the menu changes it at once.
+- Night comes and goes by itself. A bed, a tent or the menu changes it at once.
 - By night sentries see less than half as far, except where a lamp burns or something is on fire. Putting out their lamps is a way in. A carried lantern shows whoever holds it, even in ferns, and takes the hand that could hold a shield.
 - Panthers hunt by night. They shun every light and circle just outside it, so a lantern trades hiding from people for safety from beasts. A lantern on the move brings bats instead, which are only a nuisance. Holes let out bats in place of rats.
 - Nothing hunts between the first house and the stream.
@@ -72,7 +74,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 - The storehouse south of the camp is held by people, and nothing there attacks a visitor. Their things can be traded for, stolen, or taken by force. A theft counts only if someone sees or hears it.
 - A wrong that is seen turns the people against the party and closes their trade. It can be paid for through the old woman. A death there can never be paid for.
 - The soldiers of the ruin were people once. The sister in the storehouse asks for a picture from the ruin and pays only if nobody there has died. If someone already has, she knows.
-- Things are made at any table and meals at the campfire, from what the party gathers. A wall, a door or a turret is then built where the player points, a few steps from the hero; the same wall mends a damaged one. A turret can be taken up and moved, and foes can break it.
+- Things are made at any table and meals at the campfire, from what the party gathers. At first there is one thing to make at each: a wall and a stew. A door, a turret and a beacon can be made once a nest is closed. A wall, a door or a turret is then built where the player points, a few steps from the hero; the same wall mends a damaged one. A turret can be taken up and moved, and foes can break it.
 - Fighting a garrison in the open is allowed but has a price. An alarmed hollow sentry raises a shield, which stops most of a blow, and hits harder. A party in its first gear will likely lose; one with rewards from the nests can win and pays in wounds.
 - Sentries that lose the party go back to their posts, so a failed attempt can be repeated.
 - A chamber of a cave is covered by rock until someone from the party steps into it. Its things and dwellers appear only then.

@@ -7,6 +7,7 @@ import { HARM } from './materials.js';
 import { blast, girthOf, harmProp, igniteAround, PROP_KINDS, propNear } from './props.js';
 import { knows } from './skills.js';
 import { lure } from './watch.js';
+import { wound } from './wounds.js';
 
 export const CHEST = 0.55;
 const ARROW_SPEED = 22;
@@ -131,7 +132,9 @@ export function hurt(world, target, blow, harm, source = null) {
   const offGuard = isOffGuard(target);
   const surprised = offGuard && target.notice < WARY_NOTICE;
   const factor = (target.takes?.[harm] ?? 1) * (surprised ? SURPRISE_FACTOR * (knows(world, 'ambush') ? 2 : 1) : 1) * (harm === HARM.FIRE ? heatOf(world, target) : 1);
-  target.health = Math.max(0, target.health - damage * factor * (1 - (target.dazed > 0 ? 0 : target.armour ?? 0)));
+  const harmDone = Math.min(target.health, damage * factor * (1 - (target.dazed > 0 ? 0 : target.armour ?? 0)));
+  target.health -= harmDone;
+  if (target.wounds !== undefined) wound(target, harmDone);
   target.hurt = HURT_SECONDS;
   if (FOES[target.kind]?.people) world.misdeeds.push({ victim: target });
   if (factor >= WEAK_SPOT_FACTOR) world.events.push({ type: EVENT.WEAK_SPOT, x: target.x, y: target.y });
