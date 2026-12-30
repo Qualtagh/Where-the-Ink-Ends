@@ -1,6 +1,6 @@
 import { advanceShots, foeNear, isHostile, isStanding, loose, scorch, sees } from './combat.js';
 import { COMMAND, ORDER } from './commands.js';
-import { explore, setUpChambers } from './chambers.js';
+import { explore } from './chambers.js';
 import { createCrowd, fillCrowd, spreadApart } from './crowd.js';
 import { gatherDrops } from './drops.js';
 import { createFlow, spreadFlow } from './flow.js';
@@ -11,10 +11,11 @@ import { QUICK_SLOTS } from './items.js';
 import { BODY_RADIUS, PARTY } from './kinds.js';
 import { createMap, openSpotNear } from './map.js';
 import { campSpot, canHarm, commandCompanion, commandHero, rest, tendFallen } from './party.js';
+import { settle } from './places.js';
 import { burn, setUpProps } from './props.js';
 import { apply, assign } from './supplies.js';
 import { isUsable } from './uses.js';
-import { hide, postSentry } from './watch.js';
+import { hide } from './watch.js';
 
 export const SLOW_PACE = 0.2;
 export const SLOW_SECONDS = 6;
@@ -32,10 +33,9 @@ export function createWorld(map = createMap()) {
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, attack: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
-    bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0,
+    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, slowLeft: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0,
   };
   setUpProps(world, map.props);
-  setUpChambers(world);
   world.party = PARTY.map((kind, slot) => ({
     ...kind, ...campSpot(world, slot), id: 1e6 + slot, maxHealth: kind.health, order: { type: ORDER.FOLLOW },
     vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: Infinity, revival: 0,
@@ -44,7 +44,7 @@ export function createWorld(map = createMap()) {
     arm(member, member.weapon);
     wearGear(member, member.gear);
   }
-  for (const sentry of map.sentries) postSentry(world, sentry);
+  for (const place of map.places) settle(world, place);
   [world.hero] = world.party;
   return world;
 }
@@ -111,12 +111,15 @@ function obey(world, command) {
     case COMMAND.TOGGLE_SNEAK:
       world.sneaking = !world.sneaking;
       break;
+    case COMMAND.TOGGLE_NIGHT:
+      world.night = !world.night;
+      break;
     default:
       throw new Error(`Unknown command: ${command.type}`);
   }
 }
 
-function thingById(world, id) {
+export function thingById(world, id) {
   return world.props.get(id) ?? [...world.foes, ...world.nests, ...world.folk].find((thing) => thing.id === id) ?? null;
 }
 

@@ -1,7 +1,7 @@
-import { CAVE, caveProps, CHAMBERS } from './cave.js';
+import { CAVE, CAVE_PLACE } from './cave.js';
 import { cellCentre, createGrid, isSolid } from './grid.js';
 import { hash, noise } from './noise.js';
-import { OUTPOST, outpostProps, SENTRIES } from './outpost.js';
+import { OUTPOST, OUTPOST_PLACE } from './outpost.js';
 import { isInside, tileAt } from './plan.js';
 
 export const TERRAIN = Object.freeze({
@@ -44,7 +44,7 @@ const INHABITANTS = Object.freeze([{ kind: 'elder', x: 24.9, y: 29.6 }, { kind: 
 export function createMap() {
   const grid = createGrid(FIELD.width, FIELD.height);
   const props = [
-    ...placeProps(), ...wallTiles(), ...outpostProps(), ...caveProps(), ...TURRETS.map((spot) => ({ kind: 'turret', ...spot })),
+    ...placeProps(), ...wallTiles(), ...TURRETS.map((spot) => ({ kind: 'turret', ...spot })),
     { kind: 'door', x: HOUSE.doorX + 0.5, y: HOUSE.bottom + 0.5 },
   ];
   for (let cell = 0; cell < grid.slow.length; cell += 1) {
@@ -52,7 +52,7 @@ export function createMap() {
     if (terrainAt(x, y) === TERRAIN.WATER) grid.slow[cell] = 1;
   }
   return {
-    ...FIELD, grid, props, turrets: TURRETS, nests: NESTS, folk: INHABITANTS, sentries: SENTRIES, chambers: CHAMBERS, fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 },
+    ...FIELD, grid, props, turrets: TURRETS, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE], fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 },
   };
 }
 

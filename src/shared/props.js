@@ -49,7 +49,30 @@ export function setUpProps(world, placed) {
   world.props = new Map();
   world.burning = new Set();
   world.propCrowd = createCrowd(world.map.width);
+  addProps(world, placed);
+}
+
+export function addProps(world, placed) {
   for (const spot of placed) enter(world, spot);
+  indexProps(world);
+}
+
+export function clearProps(world, isUnwanted) {
+  for (const prop of [...world.props.values()].filter(isUnwanted)) {
+    setSolid(world, prop, false);
+    world.props.delete(prop.id);
+    world.burning.delete(prop);
+  }
+  indexProps(world);
+}
+
+export function restoreProps(world, saved) {
+  for (const { solid, ...facts } of saved) {
+    const prop = { ...facts, maxHealth: PROP_KINDS[facts.kind].health, solid: false };
+    world.props.set(prop.id, prop);
+    setSolid(world, prop, solid);
+    if (prop.burning) world.burning.add(prop);
+  }
   indexProps(world);
 }
 

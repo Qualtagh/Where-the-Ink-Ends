@@ -46,9 +46,9 @@ const DWELLERS = Object.freeze({
 // What the outpost knows about the candles of the cave.
 export const CANDLE_HINT = Object.freeze(CANDLES_WANTED.map((lit) => (lit ? 'candle' : 'snuffedCandle')));
 
-export const CHAMBERS = Object.freeze(['1', '2', '3'].map((mark) => ({ cells: cellsMarked(CAVE, mark), dwellers: DWELLERS[mark] ?? [] })));
+const CHAMBERS = Object.freeze(['1', '2', '3'].map((mark) => ({ cells: cellsMarked(CAVE, mark), dwellers: DWELLERS[mark] ?? [] })));
 
-export function caveProps() {
+function caveProps() {
   return [
     ...cellsMarked(CAVE, MARK.TILE).map((cell) => tileAt('cliff', cell)),
     ...cellsMarked(CAVE, SECRET).map((cell) => tileAt('secretDoor', cell, { lock: LOCK })),
@@ -56,3 +56,5 @@ export function caveProps() {
     ...FURNITURE.map(([kind, x, y, contents]) => ({ kind, x, y, ...contents })),
   ];
 }
+
+export const CAVE_PLACE = Object.freeze({ name: 'cave', plan: CAVE, props: caveProps(), sentries: [], chambers: CHAMBERS });

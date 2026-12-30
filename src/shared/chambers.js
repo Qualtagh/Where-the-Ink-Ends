@@ -2,9 +2,18 @@ import { isStanding } from './combat.js';
 import { EVENT } from './commands.js';
 import { postSentry } from './watch.js';
 
-export function setUpChambers(world) {
-  world.chambers = world.map.chambers.map((chamber) => ({ ...chamber, found: false }));
-  for (const prop of world.props.values()) prop.unseen = world.chambers.some((chamber) => holds(chamber, prop));
+export function addChambers(world, place) {
+  const chambers = chambersOf(place);
+  world.chambers.push(...chambers);
+  for (const prop of world.props.values()) if (chambers.some((chamber) => holds(chamber, prop))) prop.unseen = true;
+}
+
+export function restoreChambers(world, place, found) {
+  world.chambers.push(...chambersOf(place).map((chamber) => ({ ...chamber, found: found.includes(chamber.name) })));
+}
+
+function chambersOf({ name, chambers }) {
+  return chambers.map((chamber, i) => ({ ...chamber, name: `${name}:${i}`, found: false }));
 }
 
 export function explore(world) {

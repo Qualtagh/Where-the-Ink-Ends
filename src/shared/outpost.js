@@ -32,7 +32,7 @@ const FURNITURE = Object.freeze([
   ['fern', 71.4, 47.4], ['fern', 71.2, 41.4], ['rock', 70.4, 35.2], ['rock', 81.8, 38.2],
 ]);
 
-export const SENTRIES = Object.freeze([
+const SENTRIES = Object.freeze([
   { kind: 'hollow', route: [[59.8, 41], [59.8, 52.6], [80.2, 52.6], [59.8, 52.6]] },
   { kind: 'hollow', route: [[67.6, 40.4], [67.6, 42.4], [63.6, 42.9], [67.6, 42.4]] },
   { kind: 'hollow', route: [[72.8, 42], [76.4, 43.2], [76.4, 48.4], [72.8, 47.8]] },
@@ -40,10 +40,12 @@ export const SENTRIES = Object.freeze([
   { kind: 'hollow', route: [[64.4, 47.4], [71, 48]] },
 ]);
 
-export function outpostProps() {
+function outpostProps() {
   return [
     ...cellsMarked(OUTPOST, MARK.TILE).map((cell) => tileAt('wall', cell, { ruined: true })),
     ...cellsMarked(OUTPOST, MARK.DOOR).map((cell) => tileAt('door', cell, { shut: true })),
     ...FURNITURE.map(([kind, x, y, contents]) => ({ kind, x, y, ...contents })),
   ];
 }
+
+export const OUTPOST_PLACE = Object.freeze({ name: 'outpost', plan: OUTPOST, props: outpostProps(), sentries: SENTRIES, chambers: [] });

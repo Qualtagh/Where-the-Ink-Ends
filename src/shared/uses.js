@@ -42,7 +42,7 @@ const useProp = {
   },
   [USE.SLEEP](world) {
     restoreParty(world);
-    world.events.push({ type: EVENT.SLEPT });
+    world.night = !world.night;
   },
   [USE.LIGHT](world, prop) {
     prop.lit = !prop.lit;

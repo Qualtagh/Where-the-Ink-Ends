@@ -8,6 +8,10 @@ export function isInside(plan, x, y) {
   return markAt(plan, x, y) !== MARK.OUTSIDE;
 }
 
+export function hasTileWithin(plan, { x, y }, margin) {
+  return [-margin, 0, margin].some((down) => [-margin, 0, margin].some((across) => isInside(plan, x + across, y + down)));
+}
+
 export function cellsMarked({ left, top, rows }, mark) {
   return rows.flatMap((row, down) => [...row].flatMap((found, across) => (
     found === mark ? [{ column: left + across, row: top + down }] : []
