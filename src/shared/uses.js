@@ -7,7 +7,7 @@ import { turnSky } from './night.js';
 import { PROP_KINDS, removeProp, setSolid, USE } from './props.js';
 import { openBranch } from './skills.js';
 import { talkOfBrother } from './quests.js';
-import { approach, STRANGERS } from './strangers.js';
+import { approach, callThroughWall, STRANGERS } from './strangers.js';
 
 const FULL_UDDER_SECONDS = 45;
 const DOOR_KEEPS_CLEAR = 0.8;
@@ -107,8 +107,15 @@ const useProp = {
 
 function tryLock(world, lock) {
   const parts = [...world.props.values()].filter((prop) => prop.lock === lock);
-  if (parts.some(({ wanted, lit }) => wanted !== undefined && wanted !== lit)) return;
-  for (const prop of parts) if (prop.wanted === undefined) removeProp(world, prop, null);
+  const doors = parts.filter(({ wanted }) => wanted === undefined);
+  const isSolved = parts.every(({ wanted, lit }) => wanted === undefined || wanted === lit);
+  for (const door of doors) {
+    if (isSolved) removeProp(world, door, null);
+    else {
+      world.events.push({ type: EVENT.LOCK_STIRRED, door });
+      callThroughWall(world, door);
+    }
+  }
 }
 
 export function mend(world, member, amount) {

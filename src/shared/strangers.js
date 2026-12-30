@@ -7,6 +7,7 @@ import { PARTY } from './kinds.js';
 
 const FIRST_ID = 1e6;
 const RESCUE_REACH = 3.2;
+const CALL_REACH = 6;
 
 export const WON_BY = Object.freeze({ BONE: 'bone', MILK: 'milk', RESCUE: 'rescue' });
 
@@ -14,7 +15,7 @@ export const STRANGERS = Object.freeze({
   dog: { wonBy: WON_BY.BONE },
   cat: { wonBy: WON_BY.MILK },
   guard: { wonBy: WON_BY.RESCUE, line: 'Thank you! I thought I\'d end up like them. My sword is in one of those chests.' },
-  scribe: { wonBy: WON_BY.RESCUE, line: 'Thank you! I hid here from the soldiers of bone, and then I couldn\'t get out.' },
+  scribe: { wonBy: WON_BY.RESCUE, line: 'Thank you! I hid here from the soldiers of bone, and then I couldn\'t get out.', calls: ['Hello? The wall just moved! What did you touch?', 'I saw a picture of these candles in the ruin, down south. Not all of them burned.'] },
 });
 
 export function createMember(placed) {
@@ -39,6 +40,17 @@ export function meetStrangers(world) {
     const isRescued = STRANGERS[stranger.kind].wonBy === WON_BY.RESCUE && !stranger.unseen && !stranger.blanked && hasVisitor(world, stranger);
     if (isRescued) join(world, stranger);
   }
+}
+
+export function callThroughWall(world, wall) {
+  const captive = world.strangers.find((stranger) => (
+    stranger.unseen && STRANGERS[stranger.kind].calls && Math.hypot(stranger.x - wall.x, stranger.y - wall.y) < CALL_REACH
+  ));
+  if (!captive) return;
+  const { calls } = STRANGERS[captive.kind];
+  const told = wall.told ?? 0;
+  world.events.push({ type: EVENT.SPOKE, source: wall, line: calls[Math.min(told, calls.length - 1)] });
+  wall.told = told + 1;
 }
 
 export function approach(world, stranger) {
