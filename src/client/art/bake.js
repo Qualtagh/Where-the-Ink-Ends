@@ -1,6 +1,6 @@
 import { FONT } from './fonts.js';
 import { GRADE, gradePixels, hexToRgb, INK } from './colour.js';
-import { enclosedArea, inkBounds } from './silhouette.js';
+import { enclosedArea, inkBounds, largestPiece } from './silhouette.js';
 
 const DRAW_PX = 160;
 const MARGIN = 48;
@@ -11,13 +11,26 @@ export async function loadFonts() {
   await Promise.all(Object.values(FONT).map((family) => document.fonts.load(`${DRAW_PX}px "${family}"`, 'A🔥')));
 }
 
-export function bakeColour(character, { grade = GRADE.MUTED, outline = 5, rim = INK } = {}) {
+export function bakeColour(character, { grade = GRADE.MUTED, outline = 5, rim = INK, onlyBody = false } = {}) {
   const canvas = drawGlyph(character, FONT.EMOJI, '#000');
+  if (onlyBody) repaint(canvas, dropLoosePieces);
   repaint(canvas, (data) => gradePixels(data, grade));
   return withOutline(trim(canvas), outline, rim);
 }
 
-export function bakeEngraved(emoji, { line, fill, rim = INK, outline = 4, weight = 400 }) {
+export function bakeFan(canvas, count, spread) {
+  const size = Math.hypot(canvas.width, canvas.height) * 1.2;
+  const result = createCanvas(size, size);
+  const ctx = context(result);
+  for (let i = 0; i < count; i += 1) {
+    ctx.setTransform(1, 0, 0, 1, size / 2, size / 2);
+    ctx.rotate((i - (count - 1) / 2) * spread);
+    ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+  }
+  return trim(result);
+}
+
+export function bakeEngraved(emoji, { line, fill, rim = INK, outline = 4, weight = 400, onlyBody = false }) {
   const character = emoji.replace(COLOUR_PRESENTATION, '');
   const canvas = drawGlyph(character, FONT.EMOJI_LINE, line, weight);
   const backing = drawGlyph(character, FONT.EMOJI_LINE, line, weight);
@@ -30,6 +43,7 @@ export function bakeEngraved(emoji, { line, fill, rim = INK, outline = 4, weight
     }
   });
   context(backing).drawImage(canvas, 0, 0);
+  if (onlyBody) repaint(backing, dropLoosePieces);
   return withOutline(trim(backing), outline, rim);
 }
 
@@ -69,6 +83,15 @@ function drawGlyph(character, family, colour, weight = 400) {
   ctx.fillStyle = colour;
   ctx.fillText(character, canvas.width / 2, canvas.height / 2);
   return canvas;
+}
+
+function dropLoosePieces(data, width, height) {
+  const body = largestPiece(alphaOf(data), width, height);
+  for (let i = 0; i < body.length; i += 1) {
+    const x = i % width;
+    const touchesBody = body[i] || (x > 0 && body[i - 1]) || (x < width - 1 && body[i + 1]) || body[i - width] || body[i + width];
+    if (!touchesBody) data[i * 4 + 3] = 0;
+  }
 }
 
 function repaint(canvas, change) {

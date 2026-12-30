@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { GRADE, gradeColour } from '../src/client/art/colour.js';
-import { enclosedArea, inkBounds } from '../src/client/art/silhouette.js';
+import { enclosedArea, inkBounds, largestPiece } from '../src/client/art/silhouette.js';
 
 const spread = (rgb) => Math.max(...rgb) - Math.min(...rgb);
 
@@ -38,6 +38,13 @@ test('a closed outline is filled and its surroundings are not', () => {
 test('an outline with a gap is not filled', () => {
   const { alpha, width, height } = alphaMap(['.....', '.#.#.', '.#.#.', '.###.', '.....']);
   assert.equal(enclosedArea(alpha, width, height)[2 * width + 2], 0);
+});
+
+test('loose specks are not part of the largest piece', () => {
+  const { alpha, width, height } = alphaMap(['#....', '...##', '...##', '.....']);
+  const body = largestPiece(alpha, width, height);
+  assert.equal(body[0], 0);
+  assert.equal(body.reduce((sum, value) => sum + value), 4);
 });
 
 test('ink bounds hug the drawn pixels', () => {

@@ -30,6 +30,34 @@ export function enclosedArea(alpha, width, height) {
   return outside.map((value) => 1 - value);
 }
 
+export function largestPiece(alpha, width, height) {
+  const piece = new Int32Array(alpha.length);
+  let largest = 0;
+  let largestSize = 0;
+  for (let start = 0, name = 1; start < alpha.length; start += 1) {
+    if (alpha[start] < SOLID_ALPHA || piece[start] !== 0) continue;
+    const queue = [start];
+    piece[start] = name;
+    let size = 0;
+    while (queue.length > 0) {
+      const at = queue.pop();
+      const x = at % width;
+      size += 1;
+      for (const next of [x > 0 ? at - 1 : -1, x < width - 1 ? at + 1 : -1, at - width, at + width]) {
+        if (next < 0 || next >= alpha.length || alpha[next] < SOLID_ALPHA || piece[next] !== 0) continue;
+        piece[next] = name;
+        queue.push(next);
+      }
+    }
+    if (size > largestSize) {
+      largest = name;
+      largestSize = size;
+    }
+    name += 1;
+  }
+  return Uint8Array.from(piece, (name) => (name === largest && largest > 0 ? 1 : 0));
+}
+
 export function inkBounds(alpha, width, height, threshold = 12) {
   let left = width;
   let top = height;

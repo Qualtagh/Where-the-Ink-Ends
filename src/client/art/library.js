@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
 import { FONT } from './fonts.js';
-import { bakeColour, bakeEngraved, bakeGlow, bakeText } from './bake.js';
+import { bakeColour, bakeEngraved, bakeFan, bakeGlow, bakeText } from './bake.js';
 import { GRADE } from './colour.js';
 
 const LEAF = Object.freeze({
@@ -31,9 +31,10 @@ const scenery = (name, emoji, inks) => ({
   [dayName(name)]: engraved(emoji, inks.day),
 });
 const colour = (emoji, options) => () => bakeColour(emoji, options);
-const toned = (name, emoji) => ({
-  [name]: colour(emoji),
-  [dayName(name)]: colour(emoji, { grade: GRADE.PALE, rim: '#4a3829' }),
+const PALE_LOOK = Object.freeze({ grade: GRADE.PALE, rim: '#4a3829' });
+const toned = (name, emoji, options) => ({
+  [name]: colour(emoji, options),
+  [dayName(name)]: colour(emoji, { ...PALE_LOOK, ...options }),
 });
 const vivid = (emoji) => colour(emoji, { grade: GRADE.VIVID, outline: 3 });
 
@@ -41,7 +42,7 @@ const RECIPES = Object.freeze({
   ...scenery('pine', '🌲', PINE),
   ...scenery('oak', '🌳', LEAF),
   ...scenery('fern', '🌿', LEAF),
-  ...scenery('herb', '🌱', LEAF),
+  ...toned('herb', '🌱'),
   ...toned('mushroom', '🍄'),
   ...scenery('deadTree', '🌳', ERASED_LAND),
   ...scenery('rock', '🪨', STONE),
@@ -64,7 +65,23 @@ const RECIPES = Object.freeze({
   fire: vivid('🔥'),
   ...toned('wood', '🪵'),
   ...toned('bow', '🏹'),
-  ...toned('sword', '🗡️'),
+  crossbow: () => bakeFan(bakeColour('🏹'), 3, 0.38),
+  [dayName('crossbow')]: () => bakeFan(bakeColour('🏹', PALE_LOOK), 3, 0.38),
+  ...toned('sword', '🗡️', { onlyBody: true }),
+  ...toned('axe', '🪓'),
+  ...toned('pickaxe', '⛏️'),
+  ...toned('trident', '🔱'),
+  ...toned('potion', '🧪'),
+  ...toned('milk', '🥛'),
+  ...toned('stone', '🪨'),
+  ...toned('cloth', '🧵'),
+  ...toned('chest', '🧰'),
+  ...toned('grandmother', '👵'),
+  ...toned('cow', '🐄'),
+  heart: vivid('❤️'),
+  bubble: () => bakeText('█', { family: FONT.SYMBOLS, colour: '#f6ecd6' }),
+  to: () => bakeText('→', { family: FONT.SANS, colour: '#5c4633' }),
+  wait: () => bakeEngraved('⏳', { line: '#5c4633', fill: '#f6ecd6', outline: 0 }),
   ...toned('wand', '🪄'),
   ...toned('boot', '👢'),
   ...toned('coat', '🧥'),
@@ -77,13 +94,13 @@ const RECIPES = Object.freeze({
   ...toned('dog', '🐕‍🦺'),
   ...toned('cat', '🐈‍⬛'),
   blightRat: engraved('🐀', BLIGHTED),
-  blightBull: engraved('🐂', BLIGHTED),
+  blightBoar: engraved('🐗', BLIGHTED),
   blightSpider: engraved('🕷️', BLIGHTED),
   blightScorpion: engraved('🦂', BLIGHTED),
   blightSkull: engraved('💀', BLIGHTED),
   blightCoat: engraved('🧥', BLIGHTED),
   blightBoot: engraved('👢', BLIGHTED),
-  blightSword: engraved('🗡️', BLIGHTED),
+  blightSword: engraved('🗡️', { ...BLIGHTED, onlyBody: true }),
   block: () => bakeText('█', { family: FONT.SYMBOLS }),
   arrow: () => bakeText('➳', { family: FONT.SYMBOLS, colour: '#e8d9b4', outline: 6 }),
   nest: engraved('🕳️', { line: BLIGHTED.fill, fill: BLIGHTED.line }),
