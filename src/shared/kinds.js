@@ -29,6 +29,10 @@ export const PARTY = Object.freeze([
   },
 ]);
 
+export function isAnimal(kind) {
+  return PARTY.find((entry) => entry.kind === kind)?.places === ANIMAL_PLACES;
+}
+
 export const FOES = Object.freeze({
   rat: { health: 3, speed: 4.3, damage: 1, size: 0.24, sight: 11, patience: 5, courage: 3, takes: { [HARM.CLAW]: 3 } },
   spider: { health: 4, speed: 3.8, damage: 1.2, size: 0.3, sight: 10, patience: 4, flanks: true },

@@ -6,7 +6,7 @@ export function arm(member, weapon) {
 }
 
 export function wearGear(member, gear) {
-  Object.assign(member, { gear, ...qualitiesOf(gear) });
+  Object.assign(member, { gear, ...qualitiesOf(member, gear) });
 }
 
 export function canWear(member, item) {
@@ -19,11 +19,12 @@ export function outfitWith({ weapon, gear }, item) {
 }
 
 export function statsOf(member, { weapon, gear } = member) {
-  const { armour, might, haste } = qualitiesOf(gear);
+  const { armour, might, haste, quick } = qualitiesOf(member, gear);
   const { damage, pause } = WEAPONS[weapon];
   const harmPerSecond = damage / pause;
+  const { might: ownMight = 0 } = member.training ?? {};
   return {
-    attack: { own: harmPerSecond, total: harmPerSecond * (1 + might) },
+    attack: { own: harmPerSecond * (1 + ownMight) * (1 + quick), total: harmPerSecond * (1 + might) * (1 + quick) },
     defence: { own: 0, total: armour },
     speed: { own: member.speed, total: member.speed * (1 + haste) },
   };
@@ -46,9 +47,9 @@ export function unequip(world, member, place) {
   wearGear(member, rest);
 }
 
-function qualitiesOf(gear) {
-  const total = (quality) => Object.values(gear).reduce((sum, item) => sum + (ITEMS[item][quality] ?? 0), 0);
-  return { armour: total('armour'), might: total('might'), haste: total('haste'), mends: total('mends'), hush: total('hush') };
+function qualitiesOf({ training = {} }, gear) {
+  const total = (quality) => Object.values(gear).reduce((sum, item) => sum + (ITEMS[item][quality] ?? 0), training[quality] ?? 0);
+  return { armour: total('armour'), might: total('might'), haste: total('haste'), mends: total('mends'), hush: total('hush'), quick: total('quick') };
 }
 
 export function handToUnarmed(world, item) {

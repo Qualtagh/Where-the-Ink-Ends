@@ -77,6 +77,9 @@ The world is a written manuscript, so things are what they are written as. A bli
 - People speak in words: one or two short, plain sentences at a time. Early on they talk about what the player can see or do nearby, without in-world names or concepts. Longer texts and textual quests are for players who go looking for them.
 - Animals, signs, books and graves show small pictures.
 - Skills are a classic tree, visible in full from the start. Levels give points, which the player spends whenever they like; nothing pops up. Some branches open through discoveries in the world.
+- The whole party shares the tree and its points, so changing character loses nothing. There is a point for every skill in the end; the choice is what comes first.
+- Points come from more than killing: a closed nest, a new companion, a chamber found and a kept promise count too. Killing people teaches nothing.
+- Three branches are open from the start: strength, endurance and stealth. Building opens with the first thing built, fire with a book in the old ruin or with the scribe, and beasts with the friendship of an animal.
 - A new player can start playing at once: no long introduction, no required tutorial, no long conversations.
 
 ## Avoid

@@ -3,6 +3,7 @@ import { isBlank } from './erasure.js';
 import { cellAt, cellsWithin } from './grid.js';
 import { ITEMS, take } from './items.js';
 import { tileAt } from './plan.js';
+import { BRANCH, knows, openBranch } from './skills.js';
 import { addProp, mendProp, propNear, removeProp } from './props.js';
 
 export const BUILD_REACH = 5;
@@ -25,13 +26,14 @@ export function build(world, item, spot) {
   if (!ITEMS[item].built || !canBuild(world, item, spot)) return;
   const place = tileAt(item, tileUnder(spot));
   take(world.bag, item);
+  openBranch(world, BRANCH.HANDS);
   const damaged = damagedAt(world, place);
   if (damaged) {
     mendProp(world, damaged);
     return;
   }
   for (const prop of undergrowthOn(world, place)) removeProp(world, prop, null);
-  addProp(world, place);
+  addProp(world, { ...place, sturdy: knows(world, 'sturdiness') });
 }
 
 function undergrowthOn(world, place) {

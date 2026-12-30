@@ -5,15 +5,16 @@ import { pathToCool } from './flow.js';
 import { coolLine } from './grid.js';
 import { SLAM, slamSpot } from './horde.js';
 import { WEAPONS } from './items.js';
-import { TEMPER } from './kinds.js';
+import { isAnimal, TEMPER } from './kinds.js';
 import { openSpotNear } from './map.js';
 import { wear } from './materials.js';
 import { face, faceAhead, fleeHeat, stand, travel, walkAroundCorners, walkToward } from './motion.js';
 import { hash } from './noise.js';
 import { girthOf, materialOf, PROP_KINDS } from './props.js';
 import { endSecondAction, readySecondAction, SECOND_PACE } from './second-action.js';
+import { knows } from './skills.js';
 import { isUsable, useThing } from './uses.js';
-import { SNEAK_PACE } from './watch.js';
+import { sneakPace } from './watch.js';
 
 const POST_REACH = 7;
 const REJOIN_REACH = 2.4;
@@ -156,8 +157,8 @@ function dodge(world, ally, dt) {
   return true;
 }
 
-function usualGait({ sneaking }) {
-  return sneaking ? SNEAK_PACE : 1;
+function usualGait(world) {
+  return world.sneaking ? sneakPace(world) : 1;
 }
 
 export function canHarm(actor, target) {
@@ -168,7 +169,7 @@ export function tendFallen(world, dt) {
   const { party } = world;
   for (const member of party) {
     if (isStanding(member)) continue;
-    const helped = party.some((other) => isStanding(other) && Math.hypot(other.x - member.x, other.y - member.y) < REVIVE_REACH);
+    const helped = (isAnimal(member.kind) && knows(world, 'nineLives')) || party.some((other) => isStanding(other) && Math.hypot(other.x - member.x, other.y - member.y) < REVIVE_REACH);
     member.revival = helped ? member.revival + dt / REVIVE_SECONDS : Math.max(0, member.revival - dt / REVIVE_SECONDS);
     if (member.revival < 1) continue;
     member.health = member.maxHealth * REVIVED_SHARE;

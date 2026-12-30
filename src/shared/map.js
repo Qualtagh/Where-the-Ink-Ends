@@ -5,6 +5,7 @@ import { hash, noise } from './noise.js';
 import { OUTPOST, OUTPOST_PLACE } from './outpost.js';
 import { isInside, tileAt } from './plan.js';
 import { isUnwritten, PAGE_END, roadX, SHORE } from './road.js';
+import { BRANCH } from './skills.js';
 import { STOREHOUSE, STOREHOUSE_FOLK, STOREHOUSE_PLACE } from './storehouse.js';
 
 export const TERRAIN = Object.freeze({
@@ -56,6 +57,10 @@ const PASS_PLACE = Object.freeze({
   name: 'pass', plan: { left: 85, top: 29, rows: ['...', '...', '...'] }, props: [], chambers: [],
   sentries: [{ kind: 'bull', route: [[86.5, 30.5]], facing: Math.PI, watch: 6, shout: 3 }],
 });
+const FIRE_BOOK_PLACE = Object.freeze({
+  name: 'fireBook', plan: { left: 61, top: 22, rows: ['.'] }, room: 0, chambers: [], sentries: [],
+  props: [{ kind: 'books', x: 61.9, y: 22.9, teaches: BRANCH.FIRE, words: ['fire', 'to', 'wait', 'to', 'heart'] }],
+});
 const STRAYS = Object.freeze([[50, 50], [49, 49], [50.6, 48.7], [49.6, 47.6]].map(([x, y]) => ({ kind: 'rat', route: [[x, y]], facing: Math.PI / 2, watch: 4.5, shout: 5 })));
 
 export function createMap() {
@@ -70,7 +75,7 @@ export function createMap() {
   }
   eraseUnwritten(grid);
   return {
-    ...FIELD, isErased: true, isWild: true, grid, party: [{ kind: 'hero', weapon: 'fists', ...WAKING }], strangers: STRANGERS, strays: STRAYS, props, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE, STOREHOUSE_PLACE, PASS_PLACE], fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 },
+    ...FIELD, isErased: true, isWild: true, grid, party: [{ kind: 'hero', weapon: 'fists', ...WAKING }], strangers: STRANGERS, strays: STRAYS, props, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE, STOREHOUSE_PLACE, PASS_PLACE, FIRE_BOOK_PLACE], fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 },
   };
 }
 

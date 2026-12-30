@@ -3,6 +3,7 @@ import { cellAt } from './grid.js';
 import { UNREACHED } from './flow.js';
 import { FOE_PAUSE, FOES } from './kinds.js';
 import { carriedLight } from './light.js';
+import { knows } from './skills.js';
 import { hash } from './noise.js';
 
 export const SKY = Object.freeze({ day: 600, night: 300 });
@@ -40,6 +41,7 @@ function sendOut(world) {
   const people = world.party.filter(isStanding);
   const isLightCarried = people.some((member) => carriedLight(member) > 0);
   const kind = isLightCarried ? 'bat' : 'panther';
+  if (kind === 'panther' && knows(world, 'nightKin')) return;
   const count = isLightCarried ? 2 + people.length : Math.ceil(people.length / 2);
   const spot = edgeOfSight(world);
   if (!spot) return;

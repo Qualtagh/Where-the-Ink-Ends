@@ -1,5 +1,6 @@
 import { isStanding } from './combat.js';
 import { EVENT } from './commands.js';
+import { gainInsight, INSIGHT } from './skills.js';
 import { postSentry } from './watch.js';
 
 export function addChambers(world, place) {
@@ -20,6 +21,7 @@ export function explore(world) {
   for (const chamber of world.chambers) {
     if (chamber.found || !world.party.some((member) => isStanding(member) && holds(chamber, member))) continue;
     chamber.found = true;
+    gainInsight(world, INSIGHT.chamber);
     const props = [...world.props.values()].filter((prop) => prop.unseen && holds(chamber, prop));
     for (const thing of [...props, ...world.strangers.filter((stranger) => holds(chamber, stranger))]) thing.unseen = false;
     for (const dweller of chamber.dwellers) postSentry(world, dweller);

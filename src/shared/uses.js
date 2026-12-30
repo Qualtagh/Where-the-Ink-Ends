@@ -4,6 +4,7 @@ import { openOffers } from './exchange.js';
 import { makeAmends } from './goodwill.js';
 import { turnSky } from './night.js';
 import { PROP_KINDS, removeProp, setSolid, USE } from './props.js';
+import { openBranch } from './skills.js';
 import { talkOfBrother } from './quests.js';
 import { approach, STRANGERS } from './strangers.js';
 
@@ -78,6 +79,7 @@ const useProp = {
   },
   [USE.READ](world, prop) {
     showPictures(world, prop, prop.words);
+    if (prop.teaches) openBranch(world, prop.teaches);
   },
   [USE.REST](world) {
     restoreParty(world);

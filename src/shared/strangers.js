@@ -2,6 +2,7 @@ import { isStanding, sees } from './combat.js';
 import { EVENT, ORDER } from './commands.js';
 import { arm, wearGear } from './gear.js';
 import { take } from './items.js';
+import { gainInsight, INSIGHT, train } from './skills.js';
 import { PARTY } from './kinds.js';
 
 const FIRST_ID = 1e6;
@@ -24,7 +25,7 @@ export function createMember(placed) {
   const facts = PARTY[slot];
   const member = {
     ...facts, ...placed, id: FIRST_ID + slot, maxHealth: facts.health, order: { type: ORDER.FOLLOW },
-    vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: Infinity, revival: 0, trust: 0,
+    vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: Infinity, revival: 0, trust: 0, training: {},
   };
   arm(member, member.weapon);
   wearGear(member, member.gear);
@@ -80,6 +81,8 @@ function visitor(world, stranger, reach) {
 function join(world, stranger) {
   world.strangers = world.strangers.filter((other) => other !== stranger);
   world.party.push(stranger);
+  train(world, stranger);
+  gainInsight(world, INSIGHT.friend);
   world.events.push({ type: EVENT.JOINED, member: stranger });
   const { line } = STRANGERS[stranger.kind];
   if (line) world.events.push({ type: EVENT.SPOKE, source: stranger, line });

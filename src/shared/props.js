@@ -4,6 +4,7 @@ import { scatter } from './drops.js';
 import { TOUGHEST } from './flow.js';
 import { CELL, cellCentre, cellsWithin, fillCircle } from './grid.js';
 import { HARM, MATERIAL, wear } from './materials.js';
+import { knows } from './skills.js';
 import { hash } from './noise.js';
 
 export const USE = Object.freeze({
@@ -40,6 +41,7 @@ export const PROP_KINDS = Object.freeze({
   turret: { height: 1.8, material: MATERIAL.WOOD, health: 24, reach: 0.4, yields: { wood: 4 }, taken: { turret: 1 }, use: USE.TAKE },
 });
 
+const GATHERED = new Set(['wood', 'stone', 'cloth']);
 const FIRST_ID = 2e6;
 const SPREAD_REACH = 2.1;
 const SCORCH_REACH = 0.9;
@@ -89,7 +91,7 @@ export function mendProp(world, prop) {
 
 export function restoreProps(world, saved) {
   for (const { solid, ...facts } of saved) {
-    const prop = { ...facts, maxHealth: PROP_KINDS[facts.kind].health, solid: false };
+    const prop = { ...facts, maxHealth: fullHealthOf(facts), solid: false };
     register(world, prop);
     setSolid(world, prop, solid);
     if (prop.burning) startBurning(world, prop);
@@ -232,7 +234,7 @@ function cellsUnder(world, prop) {
 }
 
 function enter(world, spot) {
-  const { health } = PROP_KINDS[spot.kind];
+  const health = fullHealthOf(spot);
   const prop = {
     size: 1, lit: true, opened: false, ...spot, id: FIRST_ID + world.nextPropId, health, maxHealth: health, burning: false, solid: false,
   };
@@ -240,6 +242,10 @@ function enter(world, spot) {
   register(world, prop);
   setSolid(world, prop, blocks(prop));
   return prop;
+}
+
+function fullHealthOf({ kind, sturdy }) {
+  return PROP_KINDS[kind].health * (sturdy ? 2 : 1);
 }
 
 function blocks({ kind, shut }) {
@@ -261,17 +267,22 @@ function breakProp(world, prop, harm) {
   const { yields, remains } = PROP_KINDS[prop.kind];
   removeProp(world, prop, harm);
   if (harm !== HARM.FIRE) {
-    scatter(world, prop.x, prop.y, { ...yields, ...(prop.opened ? {} : prop.holds) });
+    scatter(world, prop.x, prop.y, { ...(knows(world, 'gathering') ? plenty(yields) : yields), ...(prop.opened ? {} : prop.holds) });
   } else if (prop.holds && !prop.opened) scatter(world, prop.x, prop.y, prop.holds);
   if (remains) addProp(world, { kind: remains, x: prop.x, y: prop.y });
 }
 
-export function blast(world, { x, y }, scorch) {
-  world.events.push({ type: EVENT.BURST, x, y, size: 1.7 });
-  scorch(x, y, BLAST.reach, BLAST.damage, HARM.CRUSH);
+function plenty(yields = {}) {
+  return Object.fromEntries(Object.entries(yields).map(([item, count]) => [item, GATHERED.has(item) ? count + 1 : count]));
+}
+
+export function blast(world, { x, y }, scorch, width = 1) {
+  const reach = BLAST.reach * width;
+  world.events.push({ type: EVENT.BURST, x, y, size: 1.7 * width });
+  scorch(x, y, reach, BLAST.damage, HARM.CRUSH);
   forEachNear(world.foeCrowd, x, y, BLAST.loudness, (foe) => { if (foe.post) foe.provoked = true; });
   const near = [];
-  forEachNear(world.propCrowd, x, y, BLAST.reach, (prop) => near.push(prop));
+  forEachNear(world.propCrowd, x, y, reach, (prop) => near.push(prop));
   for (const prop of near) if (prop.health > 0) harmProp(world, prop, HARM.CRUSH, BLAST.breaks);
-  igniteAround(world, x, y, BLAST.reach, 3);
+  igniteAround(world, x, y, reach, 3);
 }
