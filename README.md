@@ -32,4 +32,6 @@ Open the printed URL in Chrome. WASD moves, the mouse aims and fires, and a clic
 
 The server listens on port 4173. Set `PORT` or pass `--port` to use another port.
 
+To see the new visual style, open `/look.html` on the same server: a small playable scene with a day and night switch in the corner.
+
 To inspect beam glyph directions, open `/beam-test.html` on the same server. The page draws `layoutBeam` at 16 angles around a full turn.
