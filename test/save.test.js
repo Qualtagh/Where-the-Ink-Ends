@@ -3,6 +3,7 @@ import test from 'node:test';
 import { openWorld, storeWorld } from '../src/client/world-store.js';
 import { COMMAND, ORDER } from '../src/shared/commands.js';
 import { isSolid } from '../src/shared/grid.js';
+import { ignite } from '../src/shared/props.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { addFoe, aloneWith, distance, FRAME, openMap, run, steer } from './field.js';
@@ -70,6 +71,19 @@ test('a fire goes on burning after reopening', () => {
   const reopened = reopen(world, layout);
   run(reopened, 10);
   assert.ok([...reopened.props.values()].every(({ kind }) => kind !== 'pine'));
+});
+
+test('companions keep out of a fire that was burning before reopening', () => {
+  const layout = { props: [{ kind: 'pine', x: 12, y: 10 }] };
+  const world = createWorld(openMap(layout));
+  ignite(world, [...world.props.values()][0]);
+  const reopened = reopen(world, layout);
+  const [, guard] = aloneWith(reopened, 'hero', 'guard');
+  Object.assign(guard, { x: 9, y: 10 });
+  run(reopened, 2, [{ type: COMMAND.GO, slots: [1], x: 16, y: 10 }]);
+  assert.equal(guard.health, guard.maxHealth);
+  run(reopened, 6);
+  assert.ok(reopened.map.grid.hot.every((count) => count === 0));
 });
 
 test('a companion sent at a foe still goes for it after reopening', () => {

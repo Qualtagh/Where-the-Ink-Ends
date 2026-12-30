@@ -33,8 +33,8 @@ export const FOES = Object.freeze({
   rat: { health: 3, speed: 4.3, damage: 1, size: 0.24, sight: 11, patience: 5, courage: 3, takes: { [HARM.CLAW]: 3 } },
   spider: { health: 4, speed: 3.8, damage: 1.2, size: 0.3, sight: 10, patience: 4, flanks: true },
   scorpion: { health: 8, speed: 3.4, damage: 2, size: 0.34, sight: 9, patience: 2.5 },
-  rhino: { health: 16, speed: 3, damage: 3.5, size: 0.44, sight: 12, patience: 7, charges: true },
-  hollow: { health: 22, speed: 2.6, damage: 5, size: 0.36, sight: 16, patience: 25, takes: { [HARM.PIERCE]: 0.4 } },
+  rhino: { health: 16, speed: 3, damage: 3.5, size: 0.44, sight: 12, patience: 7, charges: true, breaches: true },
+  hollow: { health: 22, speed: 2.6, damage: 5, size: 0.36, sight: 16, patience: 25, breaches: true, takes: { [HARM.PIERCE]: 0.4 } },
 });
 
 export const FOE_ORDER = Object.freeze([

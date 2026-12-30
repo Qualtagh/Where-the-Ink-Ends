@@ -3,7 +3,7 @@ export const CELL = 0.5;
 export function createGrid(width, height) {
   const columns = Math.ceil(width / CELL);
   const rows = Math.ceil(height / CELL);
-  return { width, height, columns, rows, solid: new Uint8Array(columns * rows), slow: new Uint8Array(columns * rows) };
+  return { width, height, columns, rows, solid: new Uint8Array(columns * rows), tough: new Uint16Array(columns * rows), slow: new Uint8Array(columns * rows), hot: new Uint8Array(columns * rows) };
 }
 
 export function cellAt(grid, x, y) {
@@ -17,10 +17,27 @@ export function cellCentre(grid, cell) {
   return { x: (column + 0.5) * CELL, y: ((cell - column) / grid.columns + 0.5) * CELL };
 }
 
-export function fillCells(grid, layer, left, top, right, bottom, change = 1) {
+export function cellsWithin(grid, left, top, right, bottom) {
+  const cells = [];
   for (let y = top + CELL / 2; y < bottom; y += CELL) {
-    for (let x = left + CELL / 2; x < right; x += CELL) layer[cellAt(grid, x, y)] += change;
+    for (let x = left + CELL / 2; x < right; x += CELL) cells.push(cellAt(grid, x, y));
   }
+  return cells;
+}
+
+export function fillCells(grid, layer, left, top, right, bottom, change = 1) {
+  for (const cell of cellsWithin(grid, left, top, right, bottom)) layer[cell] += change;
+}
+
+export function fillCircle(grid, layer, x, y, radius, change = 1) {
+  for (const cell of new Set(cellsWithin(grid, x - radius, y - radius, x + radius, y + radius))) {
+    const centre = cellCentre(grid, cell);
+    if (Math.hypot(centre.x - x, centre.y - y) < radius) layer[cell] += change;
+  }
+}
+
+export function isHot(grid, x, y) {
+  return grid.hot[cellAt(grid, x, y)] !== 0;
 }
 
 export function isSolid(grid, x, y) {
@@ -29,11 +46,19 @@ export function isSolid(grid, x, y) {
 }
 
 export function clearLine(grid, fromX, fromY, toX, toY) {
+  return lineAvoids(isSolid, grid, fromX, fromY, toX, toY);
+}
+
+export function coolLine(grid, fromX, fromY, toX, toY) {
+  return lineAvoids(isHot, grid, fromX, fromY, toX, toY);
+}
+
+function lineAvoids(isBad, grid, fromX, fromY, toX, toY) {
   const distance = Math.hypot(toX - fromX, toY - fromY);
   const steps = Math.ceil(distance / (CELL / 2));
   for (let step = 1; step <= steps; step += 1) {
     const part = step / steps;
-    if (isSolid(grid, fromX + (toX - fromX) * part, fromY + (toY - fromY) * part)) return false;
+    if (isBad(grid, fromX + (toX - fromX) * part, fromY + (toY - fromY) * part)) return false;
   }
   return true;
 }
