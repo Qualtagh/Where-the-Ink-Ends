@@ -1,4 +1,4 @@
-# Emojis
+# Where the Ink Ends
 
 An open-world 2D game in the browser, drawn entirely with emoji and characters. What a symbol looks like is what it does: fire burns, water douses, a key opens a lock.
 
@@ -39,7 +39,8 @@ Open the printed URL in Chrome.
 | 1–0 | use what is in that quick slot: eat, drink, throw a bomb at the cursor, or put on gear |
 | Mouse wheel | change weapon |
 | I | inventory; drag things onto the body or into a quick slot |
-| Click a portrait, or Tab | play as that character, or the next one |
+| Click a portrait | play as that character, and show their gear in the inventory |
+| Tab, Shift+Tab | play as the next or the previous character |
 | Right mouse button, click | send everyone else to a place, at an enemy, or to use or destroy a thing; on oneself, call them back |
 | Right mouse button, hold | send one companion there: release over its portrait |
 | F | call everyone back |

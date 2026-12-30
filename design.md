@@ -43,7 +43,9 @@ The world is a written manuscript, so things are what they are written as. A bli
 - The player can be any member of the party, animals included. The others then act by temperament. When the played one falls, control passes to the nearest one standing.
 - An order to go somewhere ends on arrival. The companion waits there, joins the hero who passes by, and comes after a hero who walks far away.
 - People wear gear on the head, body and feet, a weapon and a shield, and a charm; animals wear only a charm. Gear softens blows, strengthens attacks or quickens steps.
-- Every kind of foe has weaknesses: rats to claws, spiders to fire and blades, scorpions to axes and pickaxes, rhinos to the trident, hollow ones to the dog and to axes. Melee does more harm than shooting, because it takes more risk.
+- A foe has a weakness or a resistance only where it makes plain sense: a cat is deadly to rats, and arrows mostly slip between a skeleton's bones. Melee does more harm than shooting, because it takes more risk.
+- Companions come to help whoever is under attack nearby, even from a post, and then return to it.
+- Attack, defence and speed are shown on one scale for everyone, so a dog visibly outruns a person: green for one's own, gold for what gear adds, red for what is lost.
 - A nest wakes when it is hit, from any distance.
 - Everything is made of a material, which decides what cuts, burns, breaks or explodes it.
 - Winning a fight brings something that changes the next one.
@@ -68,6 +70,8 @@ Simple and light, never silly. Individual jokes are welcome; the overall look is
 - Characters are assembled from emoji parts: head, clothes, boots, hat, weapon. What a person wears and holds is what is drawn.
 - Living things keep muted colour. Scenery is engraved: lines over a flat fill, light on dark at night and dark on pale by day. The blight drains colour, so blighted creatures are black with bone-white lines, and blighted ground is a page being emptied of its letters.
 - Magic is shown by what it does: flames, sparks, frost, light. It is never a written word. The dead fall apart into letters.
+- The interface is an old book: dark leather, tooled in gold with rows of small type ornaments, the way binders stamped it. The panel is the spine and the inventory is the cover, and it should be plain to see that the gold is made of characters.
+- Key hints appear only in tooltips, drawn as keycaps.
 - Day is a pale sepia page with soft ink, light and calm. Night is dark, lit by fires and lanterns.
 
 ## Technical direction
