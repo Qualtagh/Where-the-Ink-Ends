@@ -48,7 +48,7 @@ export function unequip(world, member, place) {
 
 function qualitiesOf(gear) {
   const total = (quality) => Object.values(gear).reduce((sum, item) => sum + (ITEMS[item][quality] ?? 0), 0);
-  return { armour: total('armour'), might: total('might'), haste: total('haste'), mends: total('mends') };
+  return { armour: total('armour'), might: total('might'), haste: total('haste'), mends: total('mends'), hush: total('hush') };
 }
 
 export function handToUnarmed(world, item) {

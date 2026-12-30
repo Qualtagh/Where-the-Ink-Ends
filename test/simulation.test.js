@@ -5,6 +5,7 @@ import { createMap } from '../src/shared/map.js';
 import { isInside } from '../src/shared/plan.js';
 import { CAVE } from '../src/shared/cave.js';
 import { OUTPOST } from '../src/shared/outpost.js';
+import { STOREHOUSE } from '../src/shared/storehouse.js';
 import { createWorld, SLOW_SECONDS, step } from '../src/shared/simulation.js';
 import { addFoe, aloneWith, distance, FRAME, openMap, run, steer, wholeParty } from './field.js';
 
@@ -203,4 +204,18 @@ test('the prisoner of the outpost can be freed from the camp', () => {
   for (const door of doors) useThing(door, 5);
   run(world, 2, [{ type: COMMAND.WALK, x: 64.5, y: 42.5 }]);
   assert.ok(world.party.some(({ kind }) => kind === 'guard'));
+});
+
+test('the picture in the ruin and the chest of the storehouse can be reached from the camp', () => {
+  for (const [plan, holds] of [[OUTPOST, 'portrait'], [STOREHOUSE, 'ring']]) {
+    const { world, useThing, thingsIn } = heroOnRealMap();
+    if (holds === 'portrait') {
+      const sister = world.folk.find(({ kind }) => kind === 'sister');
+      useThing(sister, 6);
+      useThing(sister, 1);
+    }
+    const chest = thingsIn(plan, 'chest').find((each) => each.holds[holds]);
+    useThing(chest, 8);
+    assert.equal(chest.opened, true, `${holds}: stopped at ${world.hero.x.toFixed(1)}, ${world.hero.y.toFixed(1)}`);
+  }
 });

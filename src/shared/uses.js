@@ -1,7 +1,10 @@
 import { EVENT } from './commands.js';
 import { collect, scatter } from './drops.js';
+import { makeAmends } from './goodwill.js';
 import { PROP_KINDS, removeProp, setSolid, USE } from './props.js';
+import { talkOfBrother } from './quests.js';
 import { approach, STRANGERS } from './strangers.js';
+import { greet } from './trade.js';
 
 const FULL_UDDER_SECONDS = 45;
 const DOOR_KEEPS_CLEAR = 0.8;
@@ -12,6 +15,7 @@ export const FOLK = Object.freeze({
       'Eat herbs when you\'re hurt. They help.',
       'Soldiers of bone took a young man to the ruin in the south.',
       'Give the cat some milk. It will follow you anywhere.',
+      'South of here they trade for wood and stone.',
       'Rats pour out of a hole in the east. It hides a fine bow.',
       'A woman went into the cave with a candle. She never came out.',
       'Nobody hunts rats like a cat.',
@@ -22,6 +26,11 @@ export const FOLK = Object.freeze({
     ],
     gift: { herb: 4, milk: 1, strawHat: 1 },
   },
+  trader: {},
+  sister: {},
+  warden: {
+    lines: ['Look around, but keep your hands to yourself.', 'The trader takes wood and stone.', 'If you hear something break, that\'s the cat again. I hope.'],
+  },
   cow: { gives: 'milk' },
 });
 
@@ -30,19 +39,28 @@ export function isPerson({ kind }) {
 }
 
 export function isUsable(thing) {
-  if (isPerson(thing)) return !thing.unseen;
+  if (isPerson(thing)) return !thing.unseen && thing.awake !== true;
   return PROP_KINDS[thing.kind]?.use !== undefined && !thing.opened && !thing.burning && !thing.unseen;
 }
 
 export function useThing(world, thing) {
-  if (thing.kind === 'elder') talk(world, thing);
-  else if (thing.kind === 'cow') milk(world, thing);
+  if (thing.owned && TAKING.has(PROP_KINDS[thing.kind].use)) world.misdeeds.push({ spot: thing });
+  if (FOLK[thing.kind]) (meet[thing.kind] ?? talk)(world, thing);
   else if (STRANGERS[thing.kind]) {
     if (world.strangers.includes(thing)) approach(world, thing);
   } else useProp[PROP_KINDS[thing.kind].use](world, thing);
 }
 
+const TAKING = new Set([USE.OPEN, USE.GATHER, USE.TAKE]);
+
+const meet = { cow: milk, trader: greet, sister: talkOfBrother, elder: consult };
+
 const useProp = {
+  [USE.TAKE](world, prop) {
+    removeProp(world, prop, null);
+    collect(world, 'vase', 1, prop.x, prop.y);
+    scatter(world, prop.x, prop.y, PROP_KINDS[prop.kind].yields);
+  },
   [USE.GATHER](world, prop) {
     removeProp(world, prop, null);
     for (const [item, count] of Object.entries(PROP_KINDS[prop.kind].yields)) collect(world, item, count, prop.x, prop.y);
@@ -95,11 +113,16 @@ function showPictures(world, source, words) {
   world.events.push({ type: EVENT.PICTURES_SHOWN, source, words });
 }
 
+function consult(world, elder) {
+  if (world.grudge) world.events.push({ type: EVENT.SPOKE, source: elder, line: makeAmends(world) });
+  else talk(world, elder);
+}
+
 function talk(world, person) {
   const { lines, gift } = FOLK[person.kind];
-  world.events.push({ type: EVENT.SPOKE, source: person, line: lines[person.told % lines.length] });
-  if (person.told === 0) scatter(world, person.x, person.y + 0.7, gift);
-  person.told += 1;
+  world.events.push({ type: EVENT.SPOKE, source: person, line: lines[(person.told ?? 0) % lines.length] });
+  if (gift && person.told === 0) scatter(world, person.x, person.y + 0.7, gift);
+  person.told = (person.told ?? 0) + 1;
 }
 
 function milk(world, cow) {

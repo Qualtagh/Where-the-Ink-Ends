@@ -23,16 +23,17 @@ Everything the player can see should be usable or destructible in a way that fit
 | Chair | chop, burn | sit |
 | Crate | break, burn; holds a herb | push; store things |
 | Oil barrel | explodes when burnt or hacked | roll; spill oil |
-| Vase | breaks from anything, arrows too; holds a potion | throw to distract |
+| Vase | breaks from anything, arrows too; holds a potion; picked up and thrown, its noise draws sentries | |
 | Chest | open once, chop, burn | store things; locks and traps |
 | Lantern | light, put out, cut, burn | carry; hang elsewhere |
 | Candle | light, put out; some open a secret door | sets fire to what it falls on |
 | Campfire | keeps blighted creatures away | cook; light arrows and torches; feed with wood |
 | Turret | shoots by itself | build, move, repair, upgrade |
 | Bridge, water | water slows walking | burn or build bridges; fish; fill a bucket; put out fires |
-| Sentry | sneak past it; fell it with one blow from behind; it calls the others and raises a shield | distract it with a noise |
+| Sentry | sneak past it; fell it with one blow from behind; it calls the others and raises a shield; a noise draws it away | |
+| Warden, trader, sister | talk, trade, steal behind their backs, wrong them and pay for it | more errands; other goods |
 | Nest | shoot it or beat its brood; leaves a reward | throw something in; seal it early |
-| Old woman | talks, gives herbs once | trade; errands |
+| Old woman | talks, gives herbs once, pays for the party's wrongs | errands |
 | Cart | open once, chop, burn | push; load with goods |
 | Dog, cat, prisoner, scribe | met in the world and won over, each in a different way | errands of their own |
 | Cow | gives milk every 45 seconds | feed, lead, ride |

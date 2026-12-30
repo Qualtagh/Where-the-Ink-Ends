@@ -8,7 +8,9 @@ import { addLight, glyphSprite } from './stage.js';
 const EMBER_COLOURS = Object.freeze([0xffe0a0, 0xffb45c, 0xf0803c]);
 const FIRE_LIGHT = 0xffa552;
 const WEAK_SPOT_TINT = 0xffe08a;
-const BOMB_ARC = 2.2;
+const THROW_ARC = 2.2;
+const SHARDS = 14;
+const CLAY = 0xc4774f;
 const LETTERS = 'aeiousrtnlk';
 const CROWDED = 700;
 const FALL = 13;
@@ -99,6 +101,20 @@ export function createEffects(stage) {
     });
   };
 
+  const fly = (shot, name, trail = () => {}) => {
+    const sprite = glyphSprite(name, 0.6, { anchorY: 0.5 });
+    stage.effects.addChild(sprite);
+    flights.set(shot, {
+      sprite,
+      animate(dt) {
+        const share = shot.left / shot.total;
+        sprite.position.set(shot.x, shot.y - CHEST * share - Math.sin(share * Math.PI) * THROW_ARC);
+        sprite.rotation += dt * 9;
+        trail(sprite);
+      },
+    });
+  };
+
   return {
     arrow(shot) {
       const sprite = glyphSprite('arrow', 0.3, { anchorY: 0.5 });
@@ -128,17 +144,23 @@ export function createEffects(stage) {
       });
     },
     bomb(shot) {
-      const sprite = glyphSprite('bomb', 0.6, { anchorY: 0.5 });
-      stage.effects.addChild(sprite);
-      flights.set(shot, {
-        sprite,
-        animate(dt) {
-          const share = shot.left / shot.total;
-          sprite.position.set(shot.x, shot.y - CHEST * share - Math.sin(share * Math.PI) * BOMB_ARC);
-          sprite.rotation += dt * 9;
-          ember(sprite.x, sprite.y - 0.3, Math.random() * Math.PI * 2, 1.5);
-        },
-      });
+      fly(shot, 'bomb', (sprite) => ember(sprite.x, sprite.y - 0.3, Math.random() * Math.PI * 2, 1.5));
+    },
+    vase(shot) {
+      fly(shot, 'vase');
+    },
+    shatter(x, y) {
+      for (let i = 0; i < SHARDS; i += 1) {
+        const angle = (i / SHARDS) * Math.PI * 2 + Math.random();
+        const shard = glyphSprite('▴', 0.16 + Math.random() * 0.14, { anchorY: 0.5, tint: CLAY });
+        shard.position.set(x, y);
+        add(shard, 0.5 + Math.random() * 0.4, (share, dt) => {
+          shard.x += Math.cos(angle) * 3.5 * share * dt;
+          shard.y += Math.sin(angle) * 2 * share * dt;
+          shard.rotation += dt * 8 * share;
+          shard.alpha = Math.min(1, share * 3);
+        });
+      }
     },
     weakSpot(x, y) {
       if (live.length > CROWDED) return;

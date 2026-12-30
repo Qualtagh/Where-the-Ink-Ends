@@ -1,9 +1,11 @@
 import { EVENT } from './commands.js';
 import { forEachNear, nearestOf } from './crowd.js';
 import { clearLine, isSolid } from './grid.js';
-import { ATTACK, WEAPONS } from './items.js';
+import { ATTACK, ITEMS, WEAPONS } from './items.js';
+import { FOES } from './kinds.js';
 import { HARM } from './materials.js';
 import { blast, girthOf, harmProp, igniteAround, PROP_KINDS, propNear } from './props.js';
+import { lure } from './watch.js';
 
 export const CHEST = 0.55;
 const ARROW_SPEED = 22;
@@ -14,9 +16,10 @@ const TRUNK = 0.35;
 const SOLID_THING_REACH = 1.3;
 const FIREBALL_SPEED = 13;
 const FIREBALL_RADIUS = 2.1;
-const BOMB_SPEED = 11;
-const BOMB_REACH = 10;
-const BOMB_PAUSE = 0.6;
+const THROW_SPEED = 11;
+const THROW_REACH = 10;
+const THROW_PAUSE = 0.6;
+const CRASH_LOUDNESS = 9;
 const BITE_ARC = 1.2;
 const WEAK_SPOT_FACTOR = 1.5;
 const SURPRISE_FACTOR = 5;
@@ -37,6 +40,10 @@ export function isHostile(foe) {
 
 export function isOffGuard(foe) {
   return foe.post !== undefined && !foe.awake;
+}
+
+export function isPeaceful(world, foe) {
+  return FOES[foe.kind]?.people === true && !world.grudge;
 }
 
 export function sees(world, from, target) {
@@ -74,11 +81,11 @@ export function attack(world, actor, goal, target = null) {
   else hew(world, actor, angle, { harm: weapon.harm, arc: BITE_ARC }, null);
 }
 
-export function throwBomb(world, actor, goal) {
-  actor.cooldown = BOMB_PAUSE;
+export function throwItem(world, actor, item, goal) {
+  actor.cooldown = THROW_PAUSE;
   actor.swing = SWING_SECONDS;
-  const shot = lob(world, actor, goal, { attack: ATTACK.BOMB, reach: BOMB_REACH, speed: BOMB_SPEED });
-  world.events.push({ type: EVENT.BOMB, shot });
+  const shot = lob(world, actor, goal, { attack: ITEMS[item].thrown, reach: THROW_REACH, speed: THROW_SPEED });
+  world.events.push({ type: EVENT.THROWN, shot });
 }
 
 export function loose(world, source, angle, damage, pierces = 0) {
@@ -97,6 +104,7 @@ export function hurt(world, target, damage, harm) {
   const factor = (target.takes?.[harm] ?? 1) * (surprised ? SURPRISE_FACTOR : 1);
   target.health = Math.max(0, target.health - damage * factor * (1 - (target.armour ?? 0)));
   target.hurt = HURT_SECONDS;
+  if (FOES[target.kind]?.people) world.misdeeds.push({ victim: target });
   if (factor >= WEAK_SPOT_FACTOR) world.events.push({ type: EVENT.WEAK_SPOT, x: target.x, y: target.y });
   if (isNest(target) || offGuard) target.provoked = true;
   if (!isNest(target) && !isStanding(target)) world.events.push({ type: EVENT.FELL, actor: target });
@@ -201,6 +209,10 @@ const land = {
   },
   [ATTACK.BOMB](world, { goalX: x, goalY: y }) {
     blast(world, { x, y }, (...harmed) => scald(world, world.foeCrowd, ...harmed));
+  },
+  [ATTACK.VASE](world, { goalX: x, goalY: y }) {
+    lure(world, x, y, CRASH_LOUDNESS);
+    world.events.push({ type: EVENT.SHATTERED, x, y });
   },
 };
 

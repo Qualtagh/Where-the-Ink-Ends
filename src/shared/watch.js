@@ -1,4 +1,4 @@
-import { isOffGuard, isStanding, sees } from './combat.js';
+import { isOffGuard, isPeaceful, isStanding, sees } from './combat.js';
 import { EVENT } from './commands.js';
 import { forEachNear } from './crowd.js';
 import { FOES } from './kinds.js';
@@ -21,6 +21,8 @@ const LOOK_SECONDS = 2.4;
 const LOOK_SWAY = 0.9;
 const LOOK_RATE = 1.3;
 const AT_POST = 0.5;
+const LURED_SECONDS = 9;
+const AT_NOISE = 1.2;
 const FIRST_ID = 4e6;
 
 export function postSentry(world, { kind, route, facing = 0, watch = WATCH.reach, shout = SHOUT_REACH }) {
@@ -40,7 +42,25 @@ export function hide(world) {
   }
 }
 
+export function lure(world, x, y, loudness) {
+  forEachNear(world.foeCrowd, x, y, loudness, (foe) => {
+    if (!isOffGuard(foe)) return;
+    foe.post.lure = { x, y, left: LURED_SECONDS };
+    world.events.push({ type: EVENT.LURED, foe });
+  });
+}
+
+export function isWatching(world, foe, spot, earshot) {
+  const distance = Math.hypot(spot.x - foe.x, spot.y - foe.y);
+  return isInView(world, foe, spot, distance) || (distance < earshot && sees(world, foe, spot));
+}
+
 export function keepWatch(world, foe, dt) {
+  if (isPeaceful(world, foe)) {
+    Object.assign(foe, { notice: 0, provoked: false, gait: PATROL_PACE });
+    patrol(world, foe, dt);
+    return;
+  }
   const suspect = mostSuspicious(world, foe);
   foe.notice = Math.max(0, foe.notice + (suspect ? dt / suspect.seconds : -dt / FORGET_SECONDS));
   if (foe.provoked || foe.notice >= 1) {
@@ -70,10 +90,11 @@ export function returnToPost(foe) {
   standDown(foe);
   Object.assign(foe, { x, y, health: foe.maxHealth, vx: 0, vy: 0, aim: foe.post.facing });
   Object.assign(foe.post, { leg: 0, looked: 0 });
+  delete foe.post.lure;
 }
 
-function raiseAlarm(world, foe) {
-  forEachNear(world.foeCrowd, foe.x, foe.y, foe.post.shout ?? SHOUT_REACH, (other) => { if (isOffGuard(other)) alert(other); });
+export function raiseAlarm(world, foe) {
+  forEachNear(world.foeCrowd, foe.x, foe.y, foe.post.shout ?? SHOUT_REACH, (other) => { if (isOffGuard(other) && !isPeaceful(world, other)) alert(other); });
   alert(foe);
   world.sneaking = false;
   world.events.push({ type: EVENT.ALARM, foe });
@@ -105,9 +126,9 @@ function mostSuspicious(world, foe) {
 function secondsToNotice(world, foe, member) {
   const distance = Math.hypot(member.x - foe.x, member.y - foe.y);
   const { near, far, heard } = NOTICE_SECONDS;
-  if (isInView(world, foe, member, distance)) return near + (far - near) * (distance / foe.post.watch);
+  if (isInView(world, foe, member, distance)) return (near + (far - near) * (distance / foe.post.watch)) * (1 + (member.hush ?? 0));
   const audible = !world.sneaking && Math.hypot(member.vx, member.vy) > AUDIBLE_SPEED;
-  return audible && distance < HEARING ? heard : Infinity;
+  return audible && distance < HEARING ? heard * (1 + (member.hush ?? 0)) : Infinity;
 }
 
 function isInView(world, foe, member, distance) {
@@ -117,8 +138,27 @@ function isInView(world, foe, member, distance) {
   return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < WATCH.halfAngle && sees(world, foe, member);
 }
 
+function investigate(world, foe, dt) {
+  const { lure: noise } = foe.post;
+  noise.left -= dt;
+  foe.post.looked = 0;
+  if (Math.hypot(noise.x - foe.x, noise.y - foe.y) > AT_NOISE) {
+    foe.gait = 1;
+    travel(world, foe, noise, dt);
+    foe.aim = Math.atan2(foe.vy, foe.vx);
+  } else {
+    stand(world, foe, dt);
+    foe.aim += Math.cos(noise.left * LOOK_RATE) * LOOK_SWAY * LOOK_RATE * dt;
+  }
+  if (noise.left <= 0) delete foe.post.lure;
+}
+
 function patrol(world, foe, dt) {
   const { post } = foe;
+  if (post.lure) {
+    investigate(world, foe, dt);
+    return;
+  }
   const [x, y] = post.route[post.leg];
   if (Math.hypot(x - foe.x, y - foe.y) > AT_POST) {
     travel(world, foe, { x, y }, dt);
