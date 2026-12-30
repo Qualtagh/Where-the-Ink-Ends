@@ -54,7 +54,6 @@
 - Treat standing on a world glyph as the order itself: rest on a bed, aim on a target, wait at a door.
 - Give units personality through mood drift, favorite-glyph detours, stubborn finishes, and curiosity that opens unlabeled symbols.
 - Show loyalty as visual adhesion: low-loyalty units wander toward favorite glyphs, matching faces pull them close, and extraction counts only who is still in sight.
-- Between auto-battler fights, buy, freeze, reroll, position, and combine emoji units on a small board, then let the formation resolve on its own.
 - Draw a path that units follow into enemies, so the player’s stroke is the tactic.
 - Split a beam across the squad, with one member typing the core stroke and another inking the fringe.
 - Put callout bubbles above units as real glyphs that can be shot down to silence coordination.
@@ -71,7 +70,6 @@
 - Show rarity in the drawing itself: busier strokes, flicker, world uniqueness, or a legendary that also inconveniences the holder.
 - Hide misprints and lookalikes in loot, so an almost-apple does the wrong verb until it is identified.
 - Attach enchantments and curses as freeze, flame, poison, or unwanted combining marks that an ink well can strip.
-- Feed growth with between-run shops, level-up cards, duplicate collection, and pack unlocks.
 - Craft by spelling: place complementary letters at an ink well to fuse a ligature, with recipes that look like their results.
 - Grow a run as a word that gains a letter on each real success, then read that word back at extraction.
 - Treat world literacy as progression, so early glyphs are scenery and later the same drawings gain verbs the squad can use.
