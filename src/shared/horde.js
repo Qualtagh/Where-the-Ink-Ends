@@ -1,27 +1,41 @@
-import { attack, isStanding } from './combat.js';
-import { ATTACK, FOE_ORDER, FOE_PAUSE, FOE_REACH, FOES } from './kinds.js';
+import { isStanding, hurt } from './combat.js';
 import { EVENT } from './commands.js';
-import { nearestOf } from './crowd.js';
+import { forEachNear } from './crowd.js';
+import { scatter } from './drops.js';
+import { FOE_ORDER, FOE_PAUSE, FOE_REACH, FOES } from './kinds.js';
 import { UNREACHED } from './flow.js';
 import { cellAt } from './grid.js';
 import { openSpotNear } from './map.js';
-import { face, stand, walk, walkToward } from './motion.js';
+import { face, stand, walk, walkAroundCorners, walkToward } from './motion.js';
+import { hash } from './noise.js';
 
-export const LEASH = 34;
+export const CHASE_REACH = 60;
 const WAKE_REACH = 10;
-const PREY_REACH = 7;
-const NEST_HEALTH = 60;
 const FORGET_REACH = 2;
+const PROWL = 0.55;
+const PROWL_SWAY = 0.7;
+const FRIEND_REACH = 4;
+const COURAGE_SECONDS = 0.6;
+const TIMID_DISTANCE = 5.5;
+const FLANK_FROM = 9;
+const FLANK_UNTIL = 3.5;
+const HERB_CHANCE = 0.035;
+const CHARGE = Object.freeze({ from: 3, until: 7.5, brace: 0.5, seconds: 0.75, pace: 3.4, pause: 4, reach: 1.1 });
 
 export function createNests(map) {
   return map.nests.map((nest, index) => ({
-    ...nest, id: -1 - index, health: NEST_HEALTH, maxHealth: NEST_HEALTH, size: 0.8, left: nest.brood, untilNext: 0, awake: false, hurt: 0,
+    ...nest, id: -1 - index, maxHealth: nest.health, size: 0.8, left: nest.brood, untilNext: 0, awake: false, hurt: 0,
   }));
 }
 
 export function stirNest(world, nest, dt) {
-  if (!isStanding(nest)) return;
+  if (nest.closed) return;
   nest.hurt -= dt;
+  const spent = nest.left === 0 && nest.awake && !world.foes.some((foe) => foe.nest === nest);
+  if (!isStanding(nest) || spent) {
+    closeNest(world, nest);
+    return;
+  }
   const watched = world.party.some((member) => isStanding(member) && Math.hypot(member.x - nest.x, member.y - nest.y) < WAKE_REACH);
   if (watched && !nest.awake) {
     nest.awake = true;
@@ -38,54 +52,136 @@ export function stirNest(world, nest, dt) {
 }
 
 export function calmNests(world) {
+  for (const foe of world.foes) foe.nest.left += 1;
+  world.foes = [];
   for (const nest of world.nests) {
-    if (!isStanding(nest)) continue;
-    Object.assign(nest, { awake: false, left: nest.brood, untilNext: 0, health: nest.maxHealth });
+    if (!nest.closed) Object.assign(nest, { awake: false, untilNext: 0, health: nest.maxHealth });
   }
 }
 
 export function commandFoe(world, foe, dt) {
-  const { nest } = foe;
-  const lost = Math.hypot(foe.x - nest.x, foe.y - nest.y) > LEASH;
-  const cost = world.partyFlow.costs[cellAt(world.map.grid, foe.x, foe.y)];
-  if (lost) foe.homesick = true;
-  if (foe.homesick || cost === UNREACHED) {
-    goHome(world, foe, dt);
+  foe.gait = 1;
+  if (foe.charge > 0) {
+    charge(world, foe, dt);
     return;
   }
-  const prey = nearestOf(world.partyCrowd, foe.x, foe.y, PREY_REACH, isStanding);
-  if (!prey) {
-    walkToward(world, foe, world.hero, world.partyFlow, dt);
+  const prey = nearestPrey(world, foe);
+  const distance = prey ? Math.hypot(prey.x - foe.x, prey.y - foe.y) : Infinity;
+  const reachable = world.partyFlow.costs[cellAt(world.map.grid, foe.x, foe.y)] !== UNREACHED;
+  foe.interest = reachable && distance < foe.sight ? foe.patience : foe.interest - dt;
+  if (!prey || foe.interest <= 0) {
+    prowlHome(world, foe, dt);
+    return;
+  }
+  if (distance < FOE_REACH + foe.size) {
+    face(foe, prey);
+    stand(world, foe, dt);
+    if (foe.cooldown <= 0) bite(world, foe, prey);
+    return;
+  }
+  if (foe.courage && distance < TIMID_DISTANCE && !hasCourage(world, foe, dt)) {
+    walkAroundCorners(world, foe, foe.x - prey.x, foe.y - prey.y, dt);
     foe.aim = Math.atan2(foe.vy, foe.vx);
     return;
   }
-  face(foe, prey);
-  if (Math.hypot(prey.x - foe.x, prey.y - foe.y) > FOE_REACH + foe.size) {
-    walkToward(world, foe, prey, world.partyFlow, dt);
+  if (foe.charges && foe.cooldown <= 0 && distance > CHARGE.from && distance < CHARGE.until) {
+    face(foe, prey);
+    foe.charge = CHARGE.brace + CHARGE.seconds;
     return;
   }
-  stand(world, foe, dt);
-  if (foe.cooldown <= 0) attack(world, foe, foe.aim, prey);
+  walkToward(world, foe, foe.flanks ? flankSpot(foe, prey, distance) : prey, world.partyFlow, dt);
+  face(foe, prey);
 }
 
-function goHome(world, foe, dt) {
+function closeNest(world, nest) {
+  nest.closed = true;
+  nest.health = 0;
+  world.events.push({ type: EVENT.NEST_FELL, nest });
+  scatter(world, nest.x, nest.y, nest.reward);
+}
+
+function bite(world, foe, prey) {
+  foe.cooldown = FOE_PAUSE;
+  foe.swing = 0.18;
+  world.events.push({ type: EVENT.SWING, attack: 'bite', x: foe.x, y: foe.y, angle: foe.aim });
+  hurt(world, prey, foe.damage);
+}
+
+function nearestPrey(world, foe) {
+  let best = null;
+  let bestDistance = Infinity;
+  for (const member of world.party) {
+    if (!isStanding(member) || isLit(world, member)) continue;
+    const distance = Math.hypot(member.x - foe.x, member.y - foe.y);
+    if (distance >= bestDistance) continue;
+    best = member;
+    bestDistance = distance;
+  }
+  return best;
+}
+
+function isLit(world, { x, y }) {
+  return world.map.fires.some((fire) => Math.hypot(fire.x - x, fire.y - y) < fire.light);
+}
+
+function hasCourage(world, foe, dt) {
+  foe.courageAge = (foe.courageAge ?? Infinity) + dt;
+  if (foe.courageAge > COURAGE_SECONDS) {
+    foe.courageAge = hash(foe.id, 1) * 0.2;
+    let friends = -1;
+    forEachNear(world.foeCrowd, foe.x, foe.y, FRIEND_REACH, () => { friends += 1; });
+    foe.brave = friends >= foe.courage;
+  }
+  return foe.brave;
+}
+
+function charge(world, foe, dt) {
+  foe.charge -= dt;
+  if (foe.charge > CHARGE.seconds) {
+    stand(world, foe, dt);
+    return;
+  }
+  foe.gait = CHARGE.pace;
+  walk(world, foe, Math.cos(foe.aim), Math.sin(foe.aim), dt);
+  const prey = nearestPrey(world, foe);
+  const hit = prey && Math.hypot(prey.x - foe.x, prey.y - foe.y) < CHARGE.reach;
+  if (hit) bite(world, foe, prey);
+  if (!hit && foe.charge > 0) return;
+  foe.charge = 0;
+  foe.cooldown = CHARGE.pause;
+}
+
+function flankSpot(foe, prey, distance) {
+  if (distance > FLANK_FROM || distance < FLANK_UNTIL) return prey;
+  const side = foe.id % 2 === 0 ? 1 : -1;
+  const angle = Math.atan2(foe.y - prey.y, foe.x - prey.x) + side * 0.9;
+  return { x: prey.x + Math.cos(angle) * distance * 0.75, y: prey.y + Math.sin(angle) * distance * 0.75 };
+}
+
+function prowlHome(world, foe, dt) {
   const { nest } = foe;
   if (Math.hypot(foe.x - nest.x, foe.y - nest.y) < FORGET_REACH) {
     foe.gone = true;
-    if (isStanding(nest)) nest.left += 1;
+    if (!nest.closed) nest.left += 1;
     return;
   }
-  walk(world, foe, nest.x - foe.x, nest.y - foe.y, dt);
+  foe.gait = PROWL;
+  const heading = Math.atan2(nest.y - foe.y, nest.x - foe.x) + Math.sin(world.time * 0.7 + foe.id) * PROWL_SWAY;
+  walkAroundCorners(world, foe, Math.cos(heading), Math.sin(heading), dt);
   foe.aim = Math.atan2(foe.vy, foe.vx);
+}
+
+export function dropHerb(world, foe) {
+  if (hash(foe.id, 77) < HERB_CHANCE) scatter(world, foe.x, foe.y, { herb: 1 });
 }
 
 function hatch(world, nest) {
   const kind = FOE_ORDER[world.nextId % FOE_ORDER.length];
   const angle = world.nextId * 2.4;
   const spot = openSpotNear(world.map.grid, nest.x + Math.cos(angle) * 1.8, nest.y + Math.sin(angle) * 1.4);
-  const { health } = FOES[kind];
+  const { health, patience } = FOES[kind];
   world.foes.push({
-    ...FOES[kind], ...spot, kind, id: world.nextId, nest, maxHealth: health, pause: FOE_PAUSE, attack: ATTACK.BITE,
+    ...FOES[kind], ...spot, kind, id: world.nextId, nest, maxHealth: health, interest: patience,
     vx: 0, vy: 0, aim: Math.PI, cooldown: FOE_PAUSE, swing: 0, hurt: 0,
   });
   world.nextId += 1;

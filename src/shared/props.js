@@ -1,0 +1,175 @@
+import { EVENT } from './commands.js';
+import { createCrowd, fillCrowd, forEachNear, nearestOf } from './crowd.js';
+import { scatter } from './drops.js';
+import { fillCells } from './grid.js';
+import { HARM, MATERIAL, wear } from './materials.js';
+import { hash } from './noise.js';
+
+export const USE = Object.freeze({
+  GATHER: 'gather', OPEN: 'open', READ: 'read', REST: 'rest', SLEEP: 'sleep', LIGHT: 'light', DOOR: 'door',
+});
+
+export const PROP_KINDS = Object.freeze({
+  pine: { material: MATERIAL.TREE, health: 12, reach: 0.3, yields: { wood: 2 }, remains: 'stump' },
+  oak: { material: MATERIAL.TREE, health: 15, reach: 0.3, yields: { wood: 3 }, remains: 'stump' },
+  deadTree: { material: MATERIAL.DEAD_TREE, health: 8, reach: 0.3, yields: { wood: 1 }, remains: 'stump' },
+  fern: { material: MATERIAL.PLANT, health: 1 },
+  herb: { material: MATERIAL.PLANT, health: 1, yields: { herb: 1 }, use: USE.GATHER },
+  mushroom: { material: MATERIAL.PLANT, health: 1, yields: { mushroom: 1 }, use: USE.GATHER },
+  stump: { material: MATERIAL.WOOD, health: 8, reach: 0.25, yields: { wood: 1 } },
+  rock: { material: MATERIAL.STONE, health: 14, reach: 0.45, yields: { stone: 3 } },
+  grave: { material: MATERIAL.STONE, health: 8, reach: 0.35, yields: { stone: 1 }, use: USE.READ },
+  wall: { material: MATERIAL.BRICK, health: 14, yields: { stone: 1 } },
+  sign: { material: MATERIAL.WOOD, health: 4, reach: 0.2, yields: { wood: 1 }, use: USE.READ },
+  tent: { material: MATERIAL.CLOTH, health: 12, reach: 0.95, yields: { cloth: 2 }, use: USE.REST },
+  bed: { material: MATERIAL.CLOTH, health: 10, reach: 0.8, yields: { cloth: 1, wood: 1 }, use: USE.SLEEP },
+  books: { material: MATERIAL.PAPER, health: 2, hit: 0.35, use: USE.READ },
+  table: { material: MATERIAL.WOOD, health: 6, reach: 0.4, yields: { wood: 1 } },
+  chair: { material: MATERIAL.WOOD, health: 4, hit: 0.35, yields: { wood: 1 } },
+  crate: { material: MATERIAL.WOOD, health: 5, reach: 0.35, yields: { wood: 1, herb: 1 } },
+  barrel: { material: MATERIAL.OIL, health: 6, reach: 0.35 },
+  vase: { material: MATERIAL.PORCELAIN, health: 1, hit: 0.35, yields: { potion: 1 } },
+  chest: { material: MATERIAL.WOOD, health: 10, reach: 0.35, use: USE.OPEN },
+  lantern: { material: MATERIAL.PAPER, health: 1, hit: 0.3, use: USE.LIGHT },
+  candle: { material: MATERIAL.IRON, health: 1, use: USE.LIGHT },
+  door: { material: MATERIAL.WOOD, health: 10, yields: { wood: 1 }, use: USE.DOOR },
+  turret: { material: MATERIAL.IRON, health: 1, reach: 0.4 },
+});
+
+const FIRST_ID = 2e6;
+const SPREAD_REACH = 2.1;
+const SCORCH_REACH = 0.9;
+const SCORCH_PAUSE = 0.5;
+const SCORCH_DAMAGE = 1;
+const BLAST = Object.freeze({ reach: 3.2, damage: 14, breaks: 9 });
+
+export function setUpProps(world, placed) {
+  world.props = new Map();
+  world.burning = new Set();
+  world.propCrowd = createCrowd(world.map.width);
+  for (const spot of placed) enter(world, spot);
+  indexProps(world);
+}
+
+export function addProp(world, spot) {
+  const prop = enter(world, spot);
+  indexProps(world);
+  world.events.push({ type: EVENT.PROP_ADDED, prop });
+  return prop;
+}
+
+export function propNear(world, x, y, reach, accept) {
+  return nearestOf(world.propCrowd, x, y, reach, accept);
+}
+
+export function materialOf(prop) {
+  return PROP_KINDS[prop.kind].material;
+}
+
+export function girthOf(prop) {
+  const { reach, hit } = PROP_KINDS[prop.kind];
+  return reach ?? hit ?? 0.5;
+}
+
+export function harmProp(world, prop, harm, damage) {
+  const factor = wear(materialOf(prop), harm);
+  if (factor > 0) prop.health -= damage * factor;
+  world.events.push({ type: EVENT.PROP_HIT, prop, worn: factor > 0 });
+  if (factor > 0 && harm === HARM.FIRE) ignite(world, prop);
+  if (prop.health <= 0) breakProp(world, prop, harm);
+}
+
+export function ignite(world, prop) {
+  const { burns } = materialOf(prop);
+  if (!burns || prop.burning) return;
+  prop.burning = true;
+  prop.spreadsIn = burns / 2;
+  prop.scorchesIn = SCORCH_PAUSE;
+  world.burning.add(prop);
+  world.events.push({ type: EVENT.PROP_CHANGED, prop });
+}
+
+export function igniteAround(world, x, y, reach, keenness = 1) {
+  const caught = [];
+  forEachNear(world.propCrowd, x, y, reach, (prop) => {
+    if (hash(prop.id, x + y) < (materialOf(prop).catches ?? 0) * keenness) caught.push(prop);
+  });
+  for (const prop of caught) ignite(world, prop);
+}
+
+export function burn(world, dt, scorch) {
+  for (const prop of [...world.burning]) {
+    if (!world.burning.has(prop)) continue;
+    prop.health -= (prop.maxHealth / materialOf(prop).burns) * dt;
+    prop.scorchesIn -= dt;
+    if (prop.scorchesIn <= 0) {
+      prop.scorchesIn += SCORCH_PAUSE;
+      scorch(prop.x, prop.y, SCORCH_REACH, SCORCH_DAMAGE);
+    }
+    const spreading = prop.spreadsIn > 0;
+    prop.spreadsIn -= dt;
+    if (spreading && prop.spreadsIn <= 0) igniteAround(world, prop.x, prop.y, SPREAD_REACH);
+    if (prop.health > 0) continue;
+    breakProp(world, prop, HARM.FIRE);
+    if (materialOf(prop).explodes) blast(world, prop, scorch);
+  }
+}
+
+export function removeProp(world, prop, harm) {
+  prop.health = 0;
+  world.props.delete(prop.id);
+  world.burning.delete(prop);
+  setSolid(world, prop, false);
+  indexProps(world);
+  world.events.push({ type: EVENT.PROP_BROKE, prop, harm });
+}
+
+export function setSolid(world, prop, solid) {
+  if (prop.solid === solid) return;
+  prop.solid = solid;
+  const { left, top, right, bottom } = footprint(prop);
+  fillCells(world.map.grid, world.map.grid.solid, left, top, right, bottom, solid ? 1 : -1);
+}
+
+function enter(world, spot) {
+  const { health } = PROP_KINDS[spot.kind];
+  const prop = {
+    size: 1, ...spot, id: FIRST_ID + world.nextPropId, health, maxHealth: health, burning: false, lit: true, solid: false, opened: false,
+  };
+  world.nextPropId += 1;
+  world.props.set(prop.id, prop);
+  setSolid(world, prop, blocks(prop));
+  return prop;
+}
+
+function blocks({ kind }) {
+  return kind === 'wall' || PROP_KINDS[kind].reach !== undefined;
+}
+
+function footprint({ kind, x, y }) {
+  if (kind === 'wall' || kind === 'door') return { left: x - 0.5, top: y - 0.5, right: x + 0.5, bottom: y + 0.5 };
+  const { reach } = PROP_KINDS[kind];
+  return { left: x - reach, top: y - 0.4, right: x + reach, bottom: y + 0.1 };
+}
+
+function indexProps(world) {
+  fillCrowd(world.propCrowd, world.props.values());
+}
+
+function breakProp(world, prop, harm) {
+  const { yields, remains } = PROP_KINDS[prop.kind];
+  removeProp(world, prop, harm);
+  if (harm !== HARM.FIRE) {
+    scatter(world, prop.x, prop.y, { ...yields, ...(prop.opened ? {} : prop.holds) });
+  } else if (prop.holds && !prop.opened) scatter(world, prop.x, prop.y, prop.holds);
+  if (remains) addProp(world, { kind: remains, x: prop.x, y: prop.y });
+}
+
+function blast(world, { x, y }, scorch) {
+  world.events.push({ type: EVENT.BURST, x, y, size: 1.7 });
+  scorch(x, y, BLAST.reach, BLAST.damage);
+  const near = [];
+  forEachNear(world.propCrowd, x, y, BLAST.reach, (prop) => near.push(prop));
+  for (const prop of near) if (prop.health > 0) harmProp(world, prop, HARM.MINE, BLAST.breaks);
+  igniteAround(world, x, y, BLAST.reach, 3);
+}

@@ -24,7 +24,7 @@ export function createStage(app) {
   app.stage.addChild(world, lightOverlay, effects);
 
   let darkness = -1;
-  const daylightListeners = [];
+  let daylightListeners = [];
   const shiftDaylight = (dt) => {
     const goal = stage.night ? 1 : 0;
     const next = darkness < 0 ? goal : darkness + Math.max(-dt / DUSK_SECONDS, Math.min(dt / DUSK_SECONDS, goal - darkness));
@@ -33,12 +33,14 @@ export function createStage(app) {
     ground.day.alpha = 1 - darkness;
     shadows.alpha = 0.45 + darkness * 0.55;
     document.body.classList.toggle('night', darkness > 0.5);
-    for (const listener of daylightListeners) listener(1 - darkness);
+    daylightListeners = daylightListeners.filter(({ owner }) => !owner.destroyed);
+    for (const { listener } of daylightListeners) listener(1 - darkness);
   };
   const stage = {
     objects, shadows, effects, lights, night: false, unit: 1, x: 0, y: 0,
-    onDaylight(listener) {
-      daylightListeners.push(listener);
+    onDaylight(owner, listener) {
+      daylightListeners.push({ owner, listener });
+      if (darkness >= 0) listener(1 - darkness);
     },
     follow(target, dt) {
       const { width, height } = app.screen;
@@ -89,7 +91,7 @@ export function scenerySprite(stage, name, height) {
   const night = glyphSprite(name, height);
   if (!hasDayLook(name)) return night;
   const day = glyphSprite(dayName(name), height);
-  stage.onDaylight((daylight) => {
+  stage.onDaylight(day, (daylight) => {
     day.alpha = daylight;
     night.visible = daylight < 1;
   });

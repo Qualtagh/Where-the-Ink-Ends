@@ -31,7 +31,7 @@ stage.follow(world.hero, 0);
 app.ticker.add((ticker) => {
   const seconds = Math.min(LONGEST_FRAME, ticker.deltaMS / 1000);
   step(world, seconds, controls.read());
-  view.update(seconds * (world.slowLeft > 0 ? SLOW_PACE : 1));
+  view.update(seconds * (world.slowLeft > 0 ? SLOW_PACE : 1), controls.pointed());
   stage.follow(world.hero, seconds);
   stage.drawLight(seconds);
   panel.update();

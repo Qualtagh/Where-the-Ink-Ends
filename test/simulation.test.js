@@ -3,33 +3,7 @@ import test from 'node:test';
 import { COMMAND, EVENT, ORDER } from '../src/shared/commands.js';
 import { createMap } from '../src/shared/map.js';
 import { createWorld, SLOW_SECONDS, step } from '../src/shared/simulation.js';
-import { addFoe, openMap } from './field.js';
-
-const FRAME = 1 / 60;
-
-function run(world, seconds, commands = []) {
-  const events = [];
-  step(world, FRAME, commands);
-  events.push(...world.events);
-  for (let time = FRAME; time < seconds; time += FRAME) {
-    step(world, FRAME);
-    events.push(...world.events);
-  }
-  return events;
-}
-
-function steer(changes) {
-  return { type: COMMAND.STEER, steering: { moveX: 0, moveY: 0, aimX: 39, aimY: 10, attack: false, ...changes } };
-}
-
-function aloneWith(world, ...kinds) {
-  world.party = world.party.filter(({ kind }) => kinds.includes(kind));
-  return world.party;
-}
-
-function distance(a, b) {
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
+import { addFoe, aloneWith, distance, FRAME, openMap, run, steer } from './field.js';
 
 test('the hero does not walk through a wall', () => {
   const world = createWorld(openMap({ walls: [[8, 0, 9, 20]] }));
@@ -50,7 +24,7 @@ test('the hero slides around a stump however he meets it', () => {
 test('companions keep up with the hero', () => {
   const world = createWorld(openMap());
   run(world, 5, [steer({ moveX: 1 })]);
-  assert.ok(world.party.every((member) => distance(member, world.hero) < 6));
+  assert.ok(world.party.every((member) => distance(member, world.hero) < 8));
 });
 
 test('an ordered companion goes around a wall and stays there', () => {
@@ -70,7 +44,7 @@ test('a called companion returns to the hero', () => {
   const world = createWorld(openMap());
   const [, guard] = aloneWith(world, 'hero', 'guard');
   run(world, 4, [{ type: COMMAND.GO, x: 22, y: 10 }]);
-  run(world, 5, [{ type: COMMAND.FOLLOW }]);
+  run(world, 5, [{ type: COMMAND.FOLLOW, slots: [1] }]);
   assert.ok(distance(guard, world.hero) < 4);
 });
 
@@ -89,17 +63,18 @@ test('an arrow stops at a wall', () => {
   const world = createWorld(openMap({ walls: [[10, 8, 11, 12]] }));
   aloneWith(world, 'hero');
   Object.assign(world.hero, { x: 6, y: 10 });
-  const foe = addFoe(world, 'bull', 14, 10, { speed: 0 });
+  const foe = addFoe(world, 'boar', 14, 10, { speed: 0 });
   run(world, 1, [steer({ attack: true })]);
   assert.equal(foe.health, foe.maxHealth);
 });
 
 test('a fireball hurts every foe around its goal', () => {
   const world = createWorld(openMap());
+  world.hero.x = 5;
   aloneWith(world, 'scribe');
-  const near = addFoe(world, 'bull', 12, 10, { speed: 0 });
-  const beside = addFoe(world, 'bull', 13, 10, { speed: 0 });
-  const away = addFoe(world, 'bull', 18, 10, { speed: 0 });
+  const near = addFoe(world, 'boar', 12, 10, { speed: 0 });
+  const beside = addFoe(world, 'boar', 13, 10, { speed: 0 });
+  const away = addFoe(world, 'boar', 18, 10, { speed: 0 });
   run(world, 1.2);
   assert.ok(near.health < near.maxHealth);
   assert.ok(beside.health < beside.maxHealth);
@@ -115,7 +90,7 @@ test('a companion revives a fallen friend', () => {
 });
 
 test('a fully beaten party wakes at the camp and its nests go quiet', () => {
-  const world = createWorld(openMap({ nests: [{ x: 30, y: 10, brood: 5, pace: 0.1 }] }));
+  const world = createWorld(openMap({ nests: [{ x: 30, y: 10, health: 60, brood: 5, pace: 0.1 }] }));
   world.nests[0].awake = true;
   for (const member of world.party) Object.assign(member, { x: 24, y: 10, health: 0 });
   addFoe(world, 'rat', 26, 10);
@@ -126,7 +101,7 @@ test('a fully beaten party wakes at the camp and its nests go quiet', () => {
 });
 
 test('companions leave a sleeping nest alone until told to strike it', () => {
-  const world = createWorld(openMap({ width: 60, nests: [{ x: 18, y: 10, brood: 0, pace: 1 }] }));
+  const world = createWorld(openMap({ width: 60, nests: [{ x: 18, y: 10, health: 60, brood: 0, pace: 1 }] }));
   aloneWith(world, 'hero', 'guard');
   const [nest] = world.nests;
   Object.assign(world.party[0], { x: 7, y: 10 });
@@ -138,7 +113,7 @@ test('companions leave a sleeping nest alone until told to strike it', () => {
 });
 
 test('a nest wakes when the party comes near and hatches no more than its brood', () => {
-  const world = createWorld(openMap({ width: 60, nests: [{ x: 45, y: 10, brood: 6, pace: 0.05 }] }));
+  const world = createWorld(openMap({ width: 60, nests: [{ x: 45, y: 10, health: 60, brood: 6, pace: 0.05 }] }));
   run(world, 1);
   assert.equal(world.foes.length, 0);
   for (const member of world.party) Object.assign(member, { x: 38, health: 1e6, maxHealth: 1e6, damage: 0 });
@@ -147,12 +122,12 @@ test('a nest wakes when the party comes near and hatches no more than its brood'
   assert.equal(events.filter(({ type }) => type === EVENT.NEST_WOKE).length, 1);
 });
 
-test('foes give up the chase far from their nest', () => {
+test('a foe that loses sight of the party wanders home', () => {
   const world = createWorld(openMap({ width: 100, nests: [] }));
   const nest = { x: 90, y: 10, health: 1, left: 0 };
-  const foe = addFoe(world, 'rat', 20, 10, { nest });
-  run(world, 4);
-  assert.ok(foe.x > 25);
+  const foe = addFoe(world, 'rat', 30, 10, { nest, interest: 1 });
+  run(world, 6);
+  assert.ok(foe.x > 35);
 });
 
 test('a crowd standing on one spot spreads out without being flung away', () => {

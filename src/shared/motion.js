@@ -1,17 +1,19 @@
 import { clearLine, isSolid, cellAt } from './grid.js';
-import { flowTarget } from './flow.js';
+import { createFlow, flowTarget, spreadFlow } from './flow.js';
 import { BODY_RADIUS } from './kinds.js';
 
 const TURN_RATE = 12;
 const SLOW_PACE = 0.55;
 const DIRECT_REACH = 6;
 const PROBE = 0.55;
+const ROUTE_SECONDS = 1;
+const ROUTE_DRIFT = 0.7;
 const SIDESTEPS = Object.freeze([0, 0.6, -0.6, 1, -1, 1.5, -1.5]);
 
 export function walk(world, actor, dx, dy, dt) {
   const length = Math.hypot(dx, dy);
   const pace = world.map.grid.slow[cellAt(world.map.grid, actor.x, actor.y)] === 1 ? SLOW_PACE : 1;
-  const speed = length > 0 ? actor.speed * pace : 0;
+  const speed = length > 0 ? actor.speed * pace * (actor.gait ?? 1) : 0;
   const ease = 1 - Math.exp(-dt * TURN_RATE);
   actor.vx += ((length > 0 ? (dx / length) * speed : 0) - actor.vx) * ease;
   actor.vy += ((length > 0 ? (dy / length) * speed : 0) - actor.vy) * ease;
@@ -52,4 +54,15 @@ export function walkToward(world, actor, goal, flow, dt) {
 
 export function face(actor, target) {
   actor.aim = Math.atan2(target.y - actor.y, target.x - actor.x);
+}
+
+export function travel(world, actor, goal, dt) {
+  actor.route ??= { flow: createFlow(world.map.grid), x: Infinity, y: Infinity, age: 0 };
+  const { route } = actor;
+  route.age += dt;
+  if (route.age > ROUTE_SECONDS || Math.hypot(route.x - goal.x, route.y - goal.y) > ROUTE_DRIFT) {
+    spreadFlow(world.map.grid, route.flow, [goal]);
+    Object.assign(route, { x: goal.x, y: goal.y, age: 0 });
+  }
+  walkToward(world, actor, goal, route.flow, dt);
 }

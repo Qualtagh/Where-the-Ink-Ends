@@ -1,32 +1,68 @@
-import { attack, foeNear, isStanding, sees } from './combat.js';
+import { attack, foeNear, isHostile, isStanding, sees } from './combat.js';
 import { ORDER } from './commands.js';
-import { createFlow, spreadFlow } from './flow.js';
-import { face, stand, walkAroundCorners, walkToward } from './motion.js';
+import { forEachNear } from './crowd.js';
+import { WEAPONS } from './items.js';
+import { TEMPER } from './kinds.js';
+import { openSpotNear } from './map.js';
+import { wear } from './materials.js';
+import { face, stand, travel, walkAroundCorners, walkToward } from './motion.js';
+import { hash } from './noise.js';
+import { girthOf, materialOf, PROP_KINDS } from './props.js';
+import { isUsable, useThing } from './uses.js';
 
-const FOLLOW_REACH = 9;
 const HOLD_REACH = 7;
 const FOLLOW_RING = 2.2;
+const STROLL = 0.45;
+const CATCH_UP = 1.35;
+const CATCH_UP_FROM = 4.5;
+const STROLL_REACH = 5;
+const PATROL_RING = 4;
+const PATROL_TURN = 0.55;
+const ROAM_REACH = 5.5;
+const ROAM_SECONDS = 3.5;
+const CLOSE_RANKS = 3;
+const CROWD_REACH = 5;
+const BREAK_AWAY = 2;
+const COVER_DISTANCE = 2.5;
 const ARRIVED = 0.5;
+const USE_REACH = 1.3;
+const RESCUE_REACH = 18;
 const REVIVE_REACH = 1.3;
 const REVIVE_SECONDS = 2.5;
 const REVIVED_SHARE = 0.5;
 const REST_DELAY = 5;
 const REST_RATE = 0.06;
-const DANGER_REACH = 5;
+const DANGER_REACH = 3.5;
 const WAKE_DELAY = 3;
 
 export function commandHero(world, steering, dt) {
   const { hero } = world;
-  if (!isStanding(hero)) return;
-  hero.aim = Math.atan2(steering.aimY - hero.y, steering.aimX - hero.x);
+  if (!isStanding(hero)) {
+    hero.errand = null;
+    return;
+  }
+  if (steering.moveX !== 0 || steering.moveY !== 0 || steering.attack) hero.errand = null;
+  if (hero.errand) {
+    if (!runErrand(world, hero, hero.errand, dt)) hero.errand = null;
+    return;
+  }
+  const goal = { x: steering.aimX, y: steering.aimY };
+  face(hero, goal);
   walkAroundCorners(world, hero, steering.moveX, steering.moveY, dt);
-  if (steering.attack && hero.cooldown <= 0) attack(world, hero, hero.aim);
+  if (steering.attack && hero.cooldown <= 0) attack(world, hero, goal);
 }
 
 export function commandCompanion(world, ally, slot, dt) {
+  ally.gait = 1;
+  if (obeyOrder(world, ally, dt)) return;
   const patient = fallenFriend(world, ally);
-  if (patient && ally.order.type === ORDER.FOLLOW) {
+  if (patient) {
     goTo(world, ally, patient, REVIVE_REACH * 0.7, dt);
+    return;
+  }
+  const threat = foeNear(world, ally.x, ally.y, CROWD_REACH, isHostile);
+  if (threat && ally.health < ally.maxHealth * ally.retreatsAt) {
+    takeCover(world, ally, threat, dt);
     return;
   }
   const foe = chooseFoe(world, ally);
@@ -34,16 +70,15 @@ export function commandCompanion(world, ally, slot, dt) {
     fight(world, ally, foe, dt);
     return;
   }
-  if (ally.order.type === ORDER.STRIKE) ally.order = { type: ORDER.FOLLOW };
-  goTo(world, ally, restingSpot(world, ally, slot), ARRIVED, dt);
+  const spot = restingSpot(world, ally, slot);
+  const calm = ally.order.type === ORDER.FOLLOW && Math.hypot(world.hero.vx, world.hero.vy) < 1 && Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) < STROLL_REACH + 1.5;
+  if (calm && ally.temper !== TEMPER.FOLLOW) ally.gait = STROLL;
+  if (ally.order.type === ORDER.FOLLOW && Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) > CATCH_UP_FROM) ally.gait = CATCH_UP;
+  goTo(world, ally, spot, ARRIVED, dt);
 }
 
-export function order(world, ally, next) {
-  ally.order = next;
-  if (next.type === ORDER.HOLD) {
-    ally.flow ??= createFlow(world.map.grid);
-    spreadFlow(world.map.grid, ally.flow, [next]);
-  }
+export function canHarm(actor, target) {
+  return !PROP_KINDS[target.kind] || wear(materialOf(target), WEAPONS[actor.weapon].harm) > 0;
 }
 
 export function tendFallen(world, dt) {
@@ -83,57 +118,96 @@ function wakeAtCamp(world) {
   });
 }
 
+function obeyOrder(world, ally, dt) {
+  const { type, target } = ally.order;
+  if (type === ORDER.STRIKE && isStanding(target) && canHarm(ally, target)) {
+    fight(world, ally, target, dt);
+    return true;
+  }
+  if (type === ORDER.FETCH && runErrand(world, ally, target, dt)) return true;
+  if (type === ORDER.STRIKE || type === ORDER.FETCH) ally.order = { type: ORDER.FOLLOW };
+  return false;
+}
+
+function runErrand(world, actor, thing, dt) {
+  if (!isUsable(thing) || thing.health <= 0) return false;
+  const distance = Math.hypot(thing.x - actor.x, thing.y - actor.y);
+  if (distance > USE_REACH + (PROP_KINDS[thing.kind] ? girthOf(thing) : 0)) {
+    travel(world, actor, thing, dt);
+    actor.aim = Math.atan2(actor.vy, actor.vx);
+    return true;
+  }
+  face(actor, thing);
+  stand(world, actor, dt);
+  useThing(world, thing);
+  return false;
+}
+
 function fallenFriend(world, ally) {
   if (foeNear(world, ally.x, ally.y, DANGER_REACH, isHostile)) return null;
-  return world.party.find((member) => !isStanding(member) && Math.hypot(member.x - ally.x, member.y - ally.y) < FOLLOW_REACH * 2);
+  return world.party.find((member) => !isStanding(member) && Math.hypot(member.x - ally.x, member.y - ally.y) < RESCUE_REACH);
 }
 
 function chooseFoe(world, ally) {
-  if (ally.order.type === ORDER.STRIKE && isStanding(ally.order.target)) return ally.order.target;
   const holding = ally.order.type === ORDER.HOLD;
-  const centre = holding || !isStanding(world.hero) ? (holding ? ally.order : ally) : world.hero;
-  const reach = Math.max(ally.reach, holding ? HOLD_REACH : FOLLOW_REACH);
-  const close = foeNear(world, ally.x, ally.y, ally.reach, isHostile);
-  if (close && sees(world, ally, close)) return close;
-  return foeNear(world, ally.x, ally.y, reach, (foe) => (
-    isHostile(foe) && Math.hypot(foe.x - centre.x, foe.y - centre.y) < reach && sees(world, ally, foe)
+  const centre = holding ? ally.order : world.hero;
+  const outnumbered = !holding && countFoes(world, ally) > ally.nerve;
+  const limit = holding ? Math.max(HOLD_REACH, ally.reach) : outnumbered ? CLOSE_RANKS : ally.boldness;
+  if (Math.hypot(ally.x - centre.x, ally.y - centre.y) > limit + BREAK_AWAY) return null;
+  return foeNear(world, ally.x, ally.y, limit + BREAK_AWAY, (foe) => (
+    isHostile(foe) && !(foe.size > ally.biggestPrey)
+    && Math.hypot(foe.x - centre.x, foe.y - centre.y) < limit && sees(world, ally, foe)
   ));
 }
 
-function isHostile(foe) {
-  return foe.awake !== false;
+function countFoes(world, ally) {
+  let count = 0;
+  forEachNear(world.foeCrowd, ally.x, ally.y, CROWD_REACH, () => { count += 1; });
+  return count;
 }
 
 function fight(world, ally, foe, dt) {
   const distance = Math.hypot(foe.x - ally.x, foe.y - ally.y);
   face(ally, foe);
   if (!sees(world, ally, foe)) {
-    walkToward(world, ally, foe, strikeFlow(world, ally, foe, dt), dt);
+    travel(world, ally, foe, dt);
     return;
   }
-  if (distance > ally.reach + foe.size) {
+  if (distance > ally.reach + (foe.solid ? girthOf(foe) : foe.size)) {
     walkAroundCorners(world, ally, foe.x - ally.x, foe.y - ally.y, dt);
     return;
   }
-  stand(world, ally, dt);
-  if (ally.cooldown <= 0) attack(world, ally, ally.aim, foe);
+  if (ally.cooldown <= 0) {
+    stand(world, ally, dt);
+    attack(world, ally, foe, foe);
+  } else if (distance < ally.comfort && !PROP_KINDS[foe.kind]) {
+    walkAroundCorners(world, ally, ally.x - foe.x, ally.y - foe.y, dt);
+    face(ally, foe);
+  } else stand(world, ally, dt);
 }
 
-function strikeFlow(world, ally, foe, dt) {
-  ally.flow ??= createFlow(world.map.grid);
-  ally.flowAge = (ally.flowAge ?? Infinity) + dt;
-  if (ally.flowAge > 0.4) {
-    spreadFlow(world.map.grid, ally.flow, [foe]);
-    ally.flowAge = 0;
-  }
-  return ally.flow;
+function takeCover(world, ally, threat, dt) {
+  const { hero } = world;
+  const angle = Math.atan2(hero.y - threat.y, hero.x - threat.x);
+  goTo(world, ally, { x: hero.x + Math.cos(angle) * COVER_DISTANCE, y: hero.y + Math.sin(angle) * COVER_DISTANCE }, ARRIVED, dt);
+  if (ally.cooldown <= 0 && Math.hypot(threat.x - ally.x, threat.y - ally.y) < ally.reach) attack(world, ally, threat, threat);
 }
 
 function restingSpot(world, ally, slot) {
   if (ally.order.type === ORDER.HOLD) return ally.order;
   const { hero } = world;
+  if (ally.temper === TEMPER.PATROL) return around(world, world.time * PATROL_TURN, PATROL_RING);
+  if (ally.temper === TEMPER.ROAM) {
+    const turn = Math.floor(world.time / ROAM_SECONDS);
+    return around(world, hash(turn, slot) * Math.PI * 2, 1.5 + hash(slot, turn) * (ROAM_REACH - 1.5));
+  }
   const angle = slot * 1.7 + 2.2;
   return { x: hero.x + Math.cos(angle) * FOLLOW_RING, y: hero.y + Math.sin(angle) * FOLLOW_RING * 0.8 };
+}
+
+function around(world, angle, distance) {
+  const { hero, map } = world;
+  return openSpotNear(map.grid, hero.x + Math.cos(angle) * distance, hero.y + Math.sin(angle) * distance * 0.8);
 }
 
 function goTo(world, ally, spot, near, dt) {
@@ -141,8 +215,7 @@ function goTo(world, ally, spot, near, dt) {
     stand(world, ally, dt);
     return;
   }
-  const holding = ally.order.type === ORDER.HOLD;
-  walkToward(world, ally, spot, holding ? ally.flow : world.heroFlow, dt);
+  if (ally.order.type === ORDER.HOLD) travel(world, ally, spot, dt);
+  else walkToward(world, ally, spot, world.heroFlow, dt);
   if (Math.hypot(ally.vx, ally.vy) > 0.5) ally.aim = Math.atan2(ally.vy, ally.vx);
 }
-

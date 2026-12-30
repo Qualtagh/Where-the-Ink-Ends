@@ -1,4 +1,4 @@
-import { cellCentre, createGrid, fillCells, isSolid } from './grid.js';
+import { cellCentre, createGrid, isSolid } from './grid.js';
 import { hash, noise } from './noise.js';
 
 export const TERRAIN = Object.freeze({
@@ -7,7 +7,7 @@ export const TERRAIN = Object.freeze({
 
 export const FIELD = Object.freeze({ width: 128, height: 60 });
 export const HOUSE = Object.freeze({ left: 13, top: 19, right: 23, bottom: 26, doorX: 18 });
-export const CAMPFIRE = Object.freeze({ x: 27.5, y: 31 });
+export const CAMPFIRE = Object.freeze({ x: 27.5, y: 31, light: 9 });
 
 const BLIGHT_START = 84;
 const PLANT_SPACING = 1.7;
@@ -16,41 +16,39 @@ const RUIN = Object.freeze([
 ]);
 const TURRETS = Object.freeze([{ x: 34, y: 26.5 }, { x: 34, y: 34.5 }]);
 const NESTS = Object.freeze([
-  { x: 91, y: 22, brood: 40, pace: 0.35 },
-  { x: 97, y: 43, brood: 90, pace: 0.2 },
-  { x: 113, y: 29, brood: 500, pace: 0.03 },
+  { x: 91, y: 22, health: 120, brood: 40, pace: 0.35, reward: { crossbow: 1, potion: 1 } },
+  { x: 97, y: 43, health: 280, brood: 90, pace: 0.2, reward: { trident: 1, potion: 3 } },
+  { x: 113, y: 29, health: 2600, brood: 500, pace: 0.035, reward: { potion: 5 } },
 ]);
 const FURNITURE = Object.freeze([
-  ['bed', 15.5, 22.4], ['books', 17.4, 21.4], ['table', 20.4, 23.2], ['candle', 20.4, 22.55],
+  ['bed', 15.5, 22.4], ['books', 17.4, 21.4, { words: ['pine', 'cat', 'woman', 'to', 'a', 'to', 'wait'] }], ['table', 20.4, 23.2], ['candle', 20.4, 22.55],
   ['chair', 21.8, 23.8], ['barrel', 22.2, 21.5], ['crate', 15, 25.2], ['vase', 19.1, 21.4],
   ['crate', 24.8, 26.4], ['barrel', 25.7, 26.7], ['stump', 25.6, 31.8], ['stump', 29.3, 32.3],
-  ['tent', 22.6, 33.5], ['sign', 32.2, 28.3], ['lantern', 19.6, 27.6], ['lantern', 36.2, 29],
+  ['tent', 22.6, 33.5], ['sign', 32.2, 28.3, { words: ['to', 'nest', 'blightRat'] }], ['lantern', 19.6, 27.6], ['lantern', 36.2, 29],
   ['lantern', 36.2, 32.6], ['rock', 45.5, 22], ['rock', 46.8, 37], ['lantern', 61, 29], ['crate', 60.6, 22.2],
-  ['vase', 61.9, 21.6], ['grave', 77.4, 27], ['grave', 78.8, 28.2], ['grave', 80.1, 26.6], ['sign', 74.5, 28.6], ['rock', 88, 34],
+  ['vase', 61.9, 21.6], ['grave', 77.4, 27, { words: ['bearded', 'to', 'k'] }], ['grave', 78.8, 28.2, { words: ['woman', 'to', 'e'] }],
+  ['grave', 80.1, 26.6, { words: ['dog', 'to', 'r'] }], ['chest', 16.9, 24.6, { holds: { axe: 1, potion: 1 } }],
+  ['chest', 60.6, 23.6, { holds: { pickaxe: 1, potion: 2 } }], ['sign', 74.5, 28.6, { words: ['nest', 'nest', 'to', 'nest', 'blightSkull', 'blightSkull'] }], ['rock', 88, 34],
 ]);
 const CLEARINGS = Object.freeze([
   { x: 18, y: 23, radius: 8.5 }, { x: 27, y: 31, radius: 8.5 }, { x: 36, y: 30.5, radius: 7 }, { x: 60.5, y: 23, radius: 5 },
   ...NESTS.map(({ x, y }) => ({ x, y, radius: 5 })),
 ]);
-const TRUNK = Object.freeze({
-  pine: 0.3, oak: 0.3, deadTree: 0.3, rock: 0.45, grave: 0.35, stump: 0.25, tent: 0.95, bed: 0.8, table: 0.4,
-  crate: 0.35, barrel: 0.35, sign: 0.2, turret: 0.4,
-});
+const INHABITANTS = Object.freeze([{ kind: 'elder', x: 24.9, y: 29.6 }, { kind: 'cow', x: 20.6, y: 31.2 }]);
 
 export function createMap() {
   const grid = createGrid(FIELD.width, FIELD.height);
-  const walls = wallTiles();
-  const props = placeProps();
-  for (const { x, y } of walls) fillCells(grid, grid.solid, x, y, x + 1, y + 1);
-  for (const { kind, x, y } of [...props, ...TURRETS.map((spot) => ({ kind: 'turret', ...spot }))]) {
-    const reach = TRUNK[kind];
-    if (reach) fillCells(grid, grid.solid, x - reach, y - 0.4, x + reach, y + 0.1);
-  }
+  const props = [
+    ...placeProps(), ...wallTiles(), ...TURRETS.map((spot) => ({ kind: 'turret', ...spot })),
+    { kind: 'door', x: HOUSE.doorX + 0.5, y: HOUSE.bottom + 0.5 },
+  ];
   for (let cell = 0; cell < grid.slow.length; cell += 1) {
     const { x, y } = cellCentre(grid, cell);
     if (terrainAt(x, y) === TERRAIN.WATER) grid.slow[cell] = 1;
   }
-  return { ...FIELD, grid, walls, props, turrets: TURRETS, nests: NESTS, camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 } };
+  return {
+    ...FIELD, grid, props, turrets: TURRETS, nests: NESTS, folk: INHABITANTS, fires: [CAMPFIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 },
+  };
 }
 
 export function openSpotNear(grid, x, y) {
@@ -83,18 +81,22 @@ export function streamX(y) {
 
 function wallTiles() {
   const { left, top, right, bottom, doorX } = HOUSE;
-  const tiles = RUIN.map(([x, y]) => ({ x, y, ruined: true }));
+  const tiles = RUIN.map(([x, y]) => wallTile(x, y, true));
   for (let y = top; y <= bottom; y += 1) {
     for (let x = left; x <= right; x += 1) {
       const edge = x === left || x === right || y === top || y === bottom;
-      if (edge && !(x === doorX && y === bottom)) tiles.push({ x, y, ruined: false });
+      if (edge && !(x === doorX && y === bottom)) tiles.push(wallTile(x, y, false));
     }
   }
   return tiles;
 }
 
+function wallTile(column, row, ruined) {
+  return { kind: 'wall', x: column + 0.5, y: row + 0.5, column, row, ruined };
+}
+
 function placeProps() {
-  const props = FURNITURE.map(([kind, x, y]) => ({ kind, x, y, size: 1 }));
+  const props = FURNITURE.map(([kind, x, y, contents]) => ({ kind, x, y, ...contents }));
   for (let row = 0; row < FIELD.height / PLANT_SPACING; row += 1) {
     for (let column = 0; column < FIELD.width / PLANT_SPACING; column += 1) {
       const x = (column + hash(column, row)) * PLANT_SPACING;

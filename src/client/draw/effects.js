@@ -1,4 +1,6 @@
+import { Container } from 'pixi.js';
 import { CHEST } from '../../shared/combat.js';
+import { dayName, hasDayLook } from '../art/library.js';
 import { heightOf } from './figures.js';
 import { addLight, glyphSprite } from './stage.js';
 
@@ -8,21 +10,47 @@ const LETTERS = 'aeiousrtnlk';
 const CROWDED = 700;
 const FALL = 13;
 const UNDERFOOT = -0.5;
+const STUCK_SECONDS = 3;
+const TOPPLE_SECONDS = 1.1;
+const SPEECH_SECONDS = 5;
+const BUBBLE_LIFT = 2.1;
+const WORD_WIDTH = 0.85;
 const STRIKES = Object.freeze({
   slash: { glyph: 'slash', height: 1.7, reach: 1.15 },
   bite: { glyph: 'scratch', height: 0.35, reach: 0.85 },
   scratch: { glyph: 'scratch', height: 0.6, reach: 0.85 },
 });
 
+function buildBubble(words) {
+  const bubble = new Container();
+  const paper = glyphSprite('bubble', 1, { anchorY: 0.5 });
+  paper.setSize(words.length * WORD_WIDTH + 0.4, 1.1);
+  bubble.addChild(paper);
+  words.forEach((word, i) => {
+    const sprite = glyphSprite(hasDayLook(word) ? dayName(word) : word, 0.7, { anchorY: 0.5 });
+    const fit = Math.min(1, 0.75 / Math.max(sprite.width, sprite.height));
+    sprite.scale.set(sprite.scale.x * fit);
+    if (word.length === 1) sprite.tint = 0x5c4633;
+    sprite.x = (i - (words.length - 1) / 2) * WORD_WIDTH;
+    bubble.addChild(sprite);
+  });
+  return bubble;
+}
+
 export function createEffects(stage) {
   let live = [];
   let arriving = [];
   const flights = new Map();
 
-  const keep = (sprite, seconds, animate) => arriving.push({ sprite, seconds, total: seconds, animate });
+  const speech = new Map();
+  const keep = (sprite, seconds, animate) => {
+    const item = { sprite, seconds, total: seconds, animate };
+    arriving.push(item);
+    return item;
+  };
   const add = (sprite, seconds, animate) => {
     stage.effects.addChild(sprite);
-    keep(sprite, seconds, animate);
+    return keep(sprite, seconds, animate);
   };
   const flash = (x, y, radius) => {
     const light = addLight(stage, x, y, radius, FIRE_LIGHT);
@@ -67,20 +95,50 @@ export function createEffects(stage) {
         },
       });
     },
-    burst(x, y) {
+    stick(x, y, angle) {
+      const sprite = glyphSprite('arrow', 0.3, { anchorY: 0.5 });
+      sprite.rotation = angle;
+      sprite.position.set(x, y - CHEST);
+      add(sprite, STUCK_SECONDS, (share) => { sprite.alpha = Math.min(1, share * 5); });
+    },
+    rise(item, x, y) {
+      const sprite = glyphSprite(item, 0.6);
+      sprite.position.set(x, y - 0.6);
+      add(sprite, 0.9, (share, dt) => {
+        sprite.y -= dt * 1.6 * share;
+        sprite.alpha = Math.min(1, share * 2);
+      });
+    },
+    topple(sprite) {
+      const side = sprite.scale.x > 0 ? 1 : -1;
+      keep(sprite, TOPPLE_SECONDS, (share) => {
+        const fallen = Math.min(1, (1 - share) * 1.7);
+        sprite.rotation = side * fallen * fallen * (Math.PI / 2);
+        sprite.alpha = Math.min(1, share * 4);
+      });
+    },
+    speak(source, words) {
+      speech.get(source)?.end();
+      const bubble = buildBubble(words);
+      bubble.position.set(source.x, source.y - BUBBLE_LIFT);
+      const item = add(bubble, SPEECH_SECONDS, (share) => { bubble.alpha = Math.min(1, share * 8); });
+      speech.set(source, { end: () => { item.seconds = 0; } });
+    },
+    burst(x, y, scale = 1) {
       const burst = glyphSprite('burst', 1, { anchorY: 0.5 });
       const size = burst.scale.x;
       burst.position.set(x, y - 0.4);
       add(burst, 0.24, (share) => {
-        burst.scale.set(size * (3 - share * 2));
+        burst.scale.set(size * scale * (3 - share * 2));
         burst.alpha = share;
       });
       for (let i = 0; i < 18; i += 1) ember(x, y - 0.4, (i / 18) * Math.PI * 2 + Math.random() * 0.4, 4 + Math.random() * 5);
-      flash(x, y, 6.5);
+      flash(x, y, 6.5 * scale);
     },
-    swing({ attack, x, y, angle }) {
-      const { glyph, height, reach } = STRIKES[attack];
-      const sprite = glyphSprite(glyph, height, { anchorY: 0.5 });
+    swing({ attack, x, y, angle, reach: weaponReach = 0 }) {
+      const { glyph, height, reach: usualReach } = STRIKES[attack];
+      const reach = Math.max(usualReach, weaponReach - 0.5);
+      const sprite = glyphSprite(glyph, (height * reach) / usualReach, { anchorY: 0.5 });
       sprite.position.set(x + Math.cos(angle) * reach, y - 0.5 + Math.sin(angle) * reach);
       sprite.rotation = angle;
       add(sprite, 0.16, (share) => { sprite.alpha = share; });
@@ -125,7 +183,7 @@ export function createEffects(stage) {
       live = current.filter((item) => {
         item.seconds -= dt;
         if (item.seconds <= 0) {
-          item.sprite.destroy();
+          item.sprite.destroy({ children: true });
           return false;
         }
         item.animate(item.seconds / item.total, dt);

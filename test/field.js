@@ -1,18 +1,46 @@
+import { COMMAND } from '../src/shared/commands.js';
 import { createGrid, fillCells } from '../src/shared/grid.js';
-import { FOE_PAUSE, FOES } from '../src/shared/kinds.js';
+import { FOES } from '../src/shared/kinds.js';
+import { step } from '../src/shared/simulation.js';
 
-export function openMap({ width = 40, height = 20, walls = [], nests = [], turrets = [] } = {}) {
+export const FRAME = 1 / 60;
+
+export function openMap({ width = 40, height = 20, walls = [], nests = [], turrets = [], props = [], folk = [], fires = [] } = {}) {
   const grid = createGrid(width, height);
   for (const [left, top, right, bottom] of walls) fillCells(grid, grid.solid, left, top, right, bottom);
-  return { width, height, grid, walls: [], props: [], nests, turrets, camp: { x: 5, y: 10 } };
+  return { width, height, grid, props, folk, fires, nests, turrets, camp: { x: 5, y: 10 } };
 }
 
 export function addFoe(world, kind, x, y, changes = {}) {
   const foe = {
-    ...FOES[kind], kind, x, y, id: world.nextId, nest: { x, y, health: 1, left: 0 }, maxHealth: FOES[kind].health, pause: FOE_PAUSE,
-    attack: 'bite', vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, ...changes,
+    ...FOES[kind], kind, x, y, id: world.nextId, nest: { x, y, health: 1, left: 0 }, maxHealth: FOES[kind].health,
+    interest: 60, vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, ...changes,
   };
   world.nextId += 1;
   world.foes.push(foe);
   return foe;
+}
+
+export function run(world, seconds, commands = []) {
+  const events = [];
+  step(world, FRAME, commands);
+  events.push(...world.events);
+  for (let time = FRAME; time < seconds; time += FRAME) {
+    step(world, FRAME);
+    events.push(...world.events);
+  }
+  return events;
+}
+
+export function steer(changes) {
+  return { type: COMMAND.STEER, steering: { moveX: 0, moveY: 0, aimX: 39, aimY: 10, attack: false, ...changes } };
+}
+
+export function aloneWith(world, ...kinds) {
+  world.party = world.party.filter(({ kind }) => kinds.includes(kind));
+  return world.party;
+}
+
+export function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
 }

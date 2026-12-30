@@ -17,15 +17,15 @@ export function cellCentre(grid, cell) {
   return { x: (column + 0.5) * CELL, y: ((cell - column) / grid.columns + 0.5) * CELL };
 }
 
-export function fillCells(grid, layer, left, top, right, bottom) {
+export function fillCells(grid, layer, left, top, right, bottom, change = 1) {
   for (let y = top + CELL / 2; y < bottom; y += CELL) {
-    for (let x = left + CELL / 2; x < right; x += CELL) layer[cellAt(grid, x, y)] = 1;
+    for (let x = left + CELL / 2; x < right; x += CELL) layer[cellAt(grid, x, y)] += change;
   }
 }
 
 export function isSolid(grid, x, y) {
   if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) return true;
-  return grid.solid[cellAt(grid, x, y)] === 1;
+  return grid.solid[cellAt(grid, x, y)] !== 0;
 }
 
 export function clearLine(grid, fromX, fromY, toX, toY) {
@@ -47,7 +47,7 @@ export function pushOutOfSolids(grid, body, radius) {
   const lastRow = Math.min(grid.rows - 1, Math.floor((body.y + radius) / CELL));
   for (let row = firstRow; row <= lastRow; row += 1) {
     for (let column = firstColumn; column <= lastColumn; column += 1) {
-      if (grid.solid[row * grid.columns + column] === 1) pushOutOfCell(body, radius, column * CELL, row * CELL);
+      if (grid.solid[row * grid.columns + column] !== 0) pushOutOfCell(body, radius, column * CELL, row * CELL);
     }
   }
 }

@@ -75,8 +75,8 @@ function forEachOpenNeighbour({ columns, rows, solid }, cell, visit) {
     const nextRow = row + dy;
     if (nextColumn < 0 || nextRow < 0 || nextColumn >= columns || nextRow >= rows) continue;
     const next = nextRow * columns + nextColumn;
-    if (solid[next] === 1) continue;
-    if (dx !== 0 && dy !== 0 && (solid[row * columns + nextColumn] === 1 || solid[nextRow * columns + column] === 1)) continue;
+    if (solid[next] !== 0) continue;
+    if (dx !== 0 && dy !== 0 && (solid[row * columns + nextColumn] !== 0 || solid[nextRow * columns + column] !== 0)) continue;
     visit(next, step);
   }
 }
