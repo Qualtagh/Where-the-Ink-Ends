@@ -1,5 +1,7 @@
 import { COMMAND, ORDER } from '../shared/commands.js';
 import { SLOW_SECONDS } from '../shared/simulation.js';
+import { hasShield } from '../shared/second-action.js';
+import { isTouchFirst } from './controls.js';
 import { createDrag } from './drag.js';
 import { portraitOf } from './draw/figures.js';
 import { dressPage } from './frame.js';
@@ -33,12 +35,14 @@ export function createPanel(world, controls, tooltip, menu) {
   const slow = action('Slow time', 'Space', () => controls.send({ type: COMMAND.TOGGLE_SLOW }), MARK.SLOW);
   const sneak = action('Sneak', 'C', () => controls.send({ type: COMMAND.TOGGLE_SNEAK }), MARK.SNEAK);
   const autoAttack = action('Attack foes within reach by oneself', 'R', controls.toggleAutoAttack, MARK.AUTO_ATTACK);
+  const second = createSecond(controls);
   const actions = element(
     'div', 'compartment actions',
     waiting,
     sneak,
     slow,
     autoAttack,
+    ...(isTouchFirst() ? [second] : []),
     action('Inventory', 'I', inventory.toggle, MARK.BAG),
   );
   const panel = element(
@@ -75,6 +79,8 @@ export function createPanel(world, controls, tooltip, menu) {
       setHidden(waiting, world.party.length === 1);
       for (const card of cards) card.update();
       hotbar.update();
+      write(second, hasShield(world.hero) ? MARK.GUARD : MARK.HEAVY);
+      setShare(second, world.hero.guarding ? 1 : world.hero.strain ?? 0);
       setShare(slow, Math.max(0, world.slowLeft) / SLOW_SECONDS);
       setShare(sneak, world.sneaking ? 1 : 0);
       setShare(waiting, controls.isAnyoneWaiting() ? 1 : 0);
@@ -84,6 +90,16 @@ export function createPanel(world, controls, tooltip, menu) {
       tooltip.update(drag.isDragging());
     },
   };
+}
+
+function createSecond(controls) {
+  const button = iconButton('action glyph', 'Hold to raise the shield or gather strength for a heavy blow', () => {});
+  button.addEventListener('pointerdown', (event) => {
+    button.setPointerCapture(event.pointerId);
+    controls.holdSecond(true);
+  });
+  for (const end of ['pointerup', 'pointercancel']) button.addEventListener(end, () => controls.holdSecond(false));
+  return button;
 }
 
 function createCard(world, controls, tooltip, member, slot) {

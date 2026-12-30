@@ -34,6 +34,7 @@ export const FOES = Object.freeze({
   spider: { health: 4, speed: 3.8, damage: 1.2, size: 0.3, sight: 10, patience: 4, flanks: true },
   scorpion: { health: 8, speed: 3.4, damage: 2, size: 0.34, sight: 9, patience: 2.5 },
   rhino: { health: 16, speed: 3, damage: 3.5, size: 0.44, sight: 12, patience: 7, charges: true, breaches: true },
+  bull: { health: 70, speed: 2.7, damage: 0, size: 0.6, sight: 13, patience: 9, armour: 0.65, slams: true, breaches: true, loot: { potion: 1, cloth: 3 } },
   warden: { health: 30, speed: 3.6, damage: 4, size: 0.34, sight: 14, patience: 12, people: true, guard: { offhand: 'shield', armour: 0.5, damage: 6 } },
   hollow: { health: 22, speed: 2.6, damage: 5, size: 0.36, sight: 16, patience: 25, breaches: true, guard: { offhand: 'blightShield', armour: 0.7, damage: 7 }, takes: { [HARM.PIERCE]: 0.4 } },
 });

@@ -37,6 +37,7 @@ Open the printed URL in Chrome or Firefox.
 | E | use the nearest thing |
 | Alt, held | outline everything that can be used |
 | 1–0 | use what is in that quick slot: eat, drink, throw a bomb at the cursor, or put on gear; a wall, door or turret goes into the hand, and a click builds it (right button puts it away) |
+| Right mouse button, held | with a shield, cover the front; without one, gather strength for a heavy blow and let go to strike |
 | Mouse wheel | change weapon |
 | I | inventory; drag things onto the body or into a quick slot |
 | Click a portrait | play as that character, and show their gear in the inventory |
@@ -54,6 +55,7 @@ On a touch screen:
 | The ground | walk there; hold to keep walking |
 | A foe | fight it until it falls |
 | A thing | use it, or break it if the weapon in hand can |
+| Shield or arm button, held | cover the front, or gather strength for a heavy blow and let go to strike |
 | A bomb, a vase, or something to build in a quick slot | take it in hand; the next touch on the field throws or builds it |
 
 Attacking by oneself starts on with a touch screen and off with a mouse, and the browser remembers a change.

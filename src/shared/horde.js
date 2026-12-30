@@ -24,6 +24,7 @@ const TIMID_DISTANCE = 5.5;
 const FLANK_FROM = 9;
 const FLANK_UNTIL = 3.5;
 const HERB_CHANCE = 0.035;
+export const SLAM = Object.freeze({ from: 2.1, ahead: 1.1, reach: 1.9, windUp: 0.95, damage: 17, pause: 1.5 });
 const CHARGE = Object.freeze({ from: 3, until: 7.5, brace: 0.5, seconds: 0.75, pace: 3.4, pause: 4, reach: 1.1 });
 
 export function createNests(map) {
@@ -70,6 +71,14 @@ export function commandFoe(world, foe, dt) {
     return;
   }
   foe.gait = 1;
+  if (foe.dazed > 0) {
+    stand(world, foe, dt);
+    return;
+  }
+  if (foe.slam > 0) {
+    slam(world, foe, dt);
+    return;
+  }
   if (foe.charge > 0) {
     charge(world, foe, dt);
     return;
@@ -84,10 +93,16 @@ export function commandFoe(world, foe, dt) {
     else prowlHome(world, foe, dt);
     return;
   }
+  if (foe.slams && distance < SLAM.from && foe.cooldown <= 0) {
+    face(foe, prey);
+    foe.slam = SLAM.windUp;
+    world.events.push({ type: EVENT.SLAM_BEGUN, foe });
+    return;
+  }
   if (distance < FOE_REACH + foe.size) {
     face(foe, prey);
     stand(world, foe, dt);
-    if (foe.cooldown <= 0) bite(world, foe, prey);
+    if (foe.cooldown <= 0 && !foe.slams) bite(world, foe, prey);
     return;
   }
   if (foe.courage && distance < TIMID_DISTANCE && !hasCourage(world, foe, dt)) {
@@ -133,12 +148,12 @@ function barrierInReach(world, foe, flow) {
 
 function bite(world, foe, prey) {
   lunge(world, foe);
-  hurt(world, prey, foe.damage);
+  hurt(world, prey, foe.damage, undefined, foe);
 }
 
 function ram(world, foe, barrier) {
   lunge(world, foe);
-  batter(world, barrier, foe.damage);
+  batter(world, barrier, foe.slams ? SLAM.damage : foe.damage);
 }
 
 function lunge(world, foe) {
@@ -191,6 +206,24 @@ function charge(world, foe, dt) {
   foe.cooldown = CHARGE.pause;
 }
 
+export function slamSpot({ x, y, aim }) {
+  return { x: x + Math.cos(aim) * SLAM.ahead, y: y + Math.sin(aim) * SLAM.ahead };
+}
+
+function slam(world, foe, dt) {
+  stand(world, foe, dt);
+  foe.slam -= dt;
+  if (foe.slam > 0) return;
+  const { x, y } = slamSpot(foe);
+  foe.slam = 0;
+  foe.cooldown = SLAM.pause;
+  world.events.push({ type: EVENT.SLAMMED, x, y });
+  forEachNear(world.partyCrowd, x, y, SLAM.reach, (member) => hurt(world, member, SLAM.damage, undefined, foe));
+  const near = [];
+  forEachNear(world.propCrowd, x, y, SLAM.reach, (prop) => { if (prop.solid) near.push(prop); });
+  for (const prop of near) if (prop.health > 0) batter(world, prop, SLAM.damage);
+}
+
 function flankSpot(foe, prey, distance) {
   if (distance > FLANK_FROM || distance < FLANK_UNTIL) return prey;
   const side = foe.id % 2 === 0 ? 1 : -1;
@@ -211,12 +244,14 @@ function prowlHome(world, foe, dt) {
   foe.aim = Math.atan2(foe.vy, foe.vx);
 }
 
-export function dropHerb(world, foe) {
+export function dropLoot(world, foe) {
+  if (FOES[foe.kind].loot) scatter(world, foe.x, foe.y, FOES[foe.kind].loot);
   if (hash(foe.id, 77) < HERB_CHANCE) scatter(world, foe.x, foe.y, { herb: 1 });
 }
 
 function hatch(world, nest) {
-  const kind = FOE_ORDER[world.nextId % FOE_ORDER.length];
+  const isBrute = nest.brutes > 0 && nest.left % Math.ceil(nest.brood / nest.brutes) === 0;
+  const kind = isBrute ? 'bull' : FOE_ORDER[world.nextId % FOE_ORDER.length];
   const angle = world.nextId * 2.4;
   const spot = openSpotNear(world.map.grid, nest.x + Math.cos(angle) * 1.8, nest.y + Math.sin(angle) * 1.4);
   const { health, patience } = FOES[kind];

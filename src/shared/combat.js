@@ -28,6 +28,9 @@ const SWING_SECONDS = 0.18;
 const HURT_SECONDS = 0.1;
 const ELBOW_ROOM = 0.4;
 const BLADE_WIDTH = 0.1;
+const HEAVY = Object.freeze({ pierces: 3, spread: 1.5, reach: 0.6, leap: 7, push: 11, daze: 0.8 });
+const GUARD = Object.freeze({ halfAngle: 1.2, lets: 0.12, parrySeconds: 0.3, daze: 1.8 });
+const STEADY_SECONDS = 2;
 export const LARGEST_FOE = 1;
 
 export function isStanding(actor) {
@@ -53,7 +56,7 @@ export function sees(world, from, target) {
   return clearLine(world.map.grid, from.x, from.y, from.x + (target.x - from.x) * share, from.y + (target.y - from.y) * share);
 }
 
-export function attack(world, actor, goal, target = null) {
+export function attack(world, actor, goal, target = null, force = 1) {
   const angle = Math.atan2(goal.y - actor.y, goal.x - actor.x);
   const weapon = WEAPONS[actor.weapon];
   actor.cooldown = actor.pause;
@@ -61,16 +64,23 @@ export function attack(world, actor, goal, target = null) {
   actor.aim = angle;
   if (weapon.attack === ATTACK.ARROW) {
     for (let i = 0; i < weapon.arrows; i += 1) {
-      loose(world, actor, angle + (i - (weapon.arrows - 1) / 2) * ARROW_FAN, powerOf(actor), weapon.pierces);
+      loose(world, actor, angle + (i - (weapon.arrows - 1) / 2) * ARROW_FAN, powerOf(actor) * force, weapon.pierces + (force > 1 ? HEAVY.pierces : 0));
     }
     return;
   }
   if (weapon.attack === ATTACK.FIREBALL) {
-    const shot = lob(world, actor, goal, { attack: ATTACK.FIREBALL, reach: actor.reach + 1, speed: FIREBALL_SPEED, damage: powerOf(actor) });
+    const shot = lob(world, actor, goal, { attack: ATTACK.FIREBALL, reach: actor.reach + 1, speed: FIREBALL_SPEED, damage: powerOf(actor) * force, spread: FIREBALL_RADIUS * (force > 1 ? HEAVY.spread : 1) });
     world.events.push({ type: EVENT.FIREBALL, shot });
     return;
   }
-  world.events.push({ type: EVENT.SWING, attack: weapon.attack, x: actor.x, y: actor.y, angle, reach: actor.reach });
+  const reach = actor.reach + (force > 1 ? HEAVY.reach : 0);
+  world.events.push({ type: EVENT.SWING, attack: weapon.attack, x: actor.x, y: actor.y, angle, reach });
+  if (force > 1) {
+    leap(actor, angle);
+    sweep(world, { ...actor, reach }, angle, { arc: weapon.arc ?? BITE_ARC, harm: weapon.harm }, force);
+    hew(world, actor, angle, { harm: weapon.harm, arc: weapon.arc ?? BITE_ARC }, null, force);
+    return;
+  }
   if (weapon.attack === ATTACK.SLASH) {
     sweep(world, actor, angle, weapon);
     if (target === null || isProp(target)) hew(world, actor, angle, weapon, target);
@@ -97,12 +107,27 @@ export function loose(world, source, angle, damage, pierces = 0) {
   world.events.push({ type: EVENT.ARROW, shot });
 }
 
-export function hurt(world, target, damage, harm) {
+export function daze(world, target, seconds) {
+  if (!isStanding(target) || isNest(target) || target.steadied > 0) return;
+  Object.assign(target, { dazed: seconds, steadied: seconds + STEADY_SECONDS, slam: 0, charge: 0 });
+  world.events.push({ type: EVENT.DAZED, target });
+}
+
+// A raised shield stops what comes from the front, and one raised just in time throws the attacker off balance.
+function meetGuard(world, target, source) {
+  if (!target.guarding || !source || turnBetween(target.aim, target, source) > GUARD.halfAngle) return 1;
+  world.events.push({ type: EVENT.BLOCKED, target });
+  if (target.guardedFor < GUARD.parrySeconds) daze(world, source, GUARD.daze);
+  return GUARD.lets;
+}
+
+export function hurt(world, target, blow, harm, source = null) {
   if (!isStanding(target)) return;
+  const damage = blow * meetGuard(world, target, source);
   const offGuard = isOffGuard(target);
   const surprised = offGuard && target.notice < WARY_NOTICE;
   const factor = (target.takes?.[harm] ?? 1) * (surprised ? SURPRISE_FACTOR : 1);
-  target.health = Math.max(0, target.health - damage * factor * (1 - (target.armour ?? 0)));
+  target.health = Math.max(0, target.health - damage * factor * (1 - (target.dazed > 0 ? 0 : target.armour ?? 0)));
   target.hurt = HURT_SECONDS;
   if (FOES[target.kind]?.people) world.misdeeds.push({ victim: target });
   if (factor >= WEAK_SPOT_FACTOR) world.events.push({ type: EVENT.WEAK_SPOT, x: target.x, y: target.y });
@@ -180,13 +205,13 @@ function stopsArrows(thing) {
   return thing.solid || PROP_KINDS[thing.kind].hit !== undefined;
 }
 
-function lob(world, actor, goal, { attack: kind, reach, speed, damage = 0 }) {
+function lob(world, actor, goal, { attack: kind, reach, speed, damage = 0, spread }) {
   const distance = Math.hypot(goal.x - actor.x, goal.y - actor.y);
   const share = Math.min(1, reach / Math.max(distance, 0.01));
   const seconds = Math.max(0.05, (distance * share) / speed);
   const shot = {
     id: world.nextId, attack: kind, x: actor.x, y: actor.y,
-    goalX: actor.x + (goal.x - actor.x) * share, goalY: actor.y + (goal.y - actor.y) * share, damage, left: seconds, total: seconds,
+    goalX: actor.x + (goal.x - actor.x) * share, goalY: actor.y + (goal.y - actor.y) * share, damage, spread, left: seconds, total: seconds,
   };
   world.nextId += 1;
   world.shots.push(shot);
@@ -200,12 +225,12 @@ function glide(shot, dt) {
 }
 
 const land = {
-  [ATTACK.FIREBALL](world, { goalX: x, goalY: y, damage }) {
-    scald(world, world.foeCrowd, x, y, FIREBALL_RADIUS, damage, HARM.FIRE);
+  [ATTACK.FIREBALL](world, { goalX: x, goalY: y, damage, spread = FIREBALL_RADIUS }) {
+    scald(world, world.foeCrowd, x, y, spread, damage, HARM.FIRE);
     const hit = propNear(world, x, y, 1);
     if (hit) harmProp(world, hit, HARM.FIRE, damage);
-    igniteAround(world, x, y, FIREBALL_RADIUS);
-    world.events.push({ type: EVENT.BURST, x, y, size: 1 });
+    igniteAround(world, x, y, spread);
+    world.events.push({ type: EVENT.BURST, x, y, size: spread / FIREBALL_RADIUS });
   },
   [ATTACK.BOMB](world, { goalX: x, goalY: y }) {
     blast(world, { x, y }, (...harmed) => scald(world, world.foeCrowd, ...harmed));
@@ -216,18 +241,35 @@ const land = {
   },
 };
 
-function sweep(world, actor, angle, { arc, harm }) {
+function leap(actor, angle) {
+  actor.vx += Math.cos(angle) * HEAVY.leap;
+  actor.vy += Math.sin(angle) * HEAVY.leap;
+}
+
+function sweep(world, actor, angle, { arc, harm }, force = 1) {
   forEachNear(world.foeCrowd, actor.x, actor.y, actor.reach + LARGEST_FOE, (foe, distance) => {
-    if (distance < actor.reach + foe.size + BLADE_WIDTH && turnBetween(angle, actor, foe) < arc) hurt(world, foe, powerOf(actor), harm);
+    if (distance < actor.reach + foe.size + BLADE_WIDTH && turnBetween(angle, actor, foe) < arc) {
+      if (force > 1) stagger(world, actor, foe);
+      hurt(world, foe, powerOf(actor) * force, harm);
+    }
   });
 }
 
-function hew(world, actor, angle, { harm, arc }, target) {
+function stagger(world, actor, foe) {
+  if (isPeaceful(world, foe) || isOffGuard(foe)) return;
+  const angle = Math.atan2(foe.y - actor.y, foe.x - actor.x);
+  daze(world, foe, HEAVY.daze);
+  if (foe.vx === undefined) return;
+  foe.vx += Math.cos(angle) * HEAVY.push;
+  foe.vy += Math.sin(angle) * HEAVY.push;
+}
+
+function hew(world, actor, angle, { harm, arc }, target, force = 1) {
   const reach = actor.reach + ELBOW_ROOM;
   const prop = isProp(target) ? target : propNear(world, actor.x, actor.y, reach + 0.6, (thing) => (
     Math.hypot(thing.x - actor.x, thing.y - actor.y) < reach + girthOf(thing) - 0.3 && turnBetween(angle, actor, thing) < arc
   ));
-  if (prop && isStanding(prop)) harmProp(world, prop, harm, powerOf(actor));
+  if (prop && isStanding(prop)) harmProp(world, prop, harm, powerOf(actor) * force);
 }
 
 function turnBetween(angle, actor, target) {
