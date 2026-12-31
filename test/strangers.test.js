@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND, EVENT } from '../src/shared/commands.js';
 import { createMap } from '../src/shared/map.js';
+import { SKY } from '../src/shared/night.js';
 import { usableAt } from '../src/shared/pointing.js';
 import { setSolid } from '../src/shared/props.js';
 import { readSave, writeSave } from '../src/shared/save.js';
@@ -44,6 +45,17 @@ test('a cat shows that it wants milk and joins only for that', () => {
   world.bag.milk = 1;
   useStranger(world);
   assert.deepEqual(kindsIn(world), ['hero', 'cat']);
+});
+
+test('a cow gives milk at the first asking and then only the next day', () => {
+  const world = createWorld(openMap({ party: [HERO], folk: [{ kind: 'cow', x: 7, y: 10 }] }));
+  const milk = () => run(world, 1, [{ type: COMMAND.USE, targetId: world.folk[0].id }]);
+  milk();
+  milk();
+  assert.equal(world.bag.milk, 1);
+  world.time += SKY.day + SKY.night;
+  milk();
+  assert.equal(world.bag.milk, 2);
 });
 
 test('a prisoner joins once the door between them opens', () => {

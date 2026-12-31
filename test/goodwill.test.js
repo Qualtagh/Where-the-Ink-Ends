@@ -144,7 +144,7 @@ test('killing a warden is remembered as a death', () => {
 });
 
 function market(bag, changes = {}) {
-  const { world } = village({ folk: [{ kind: 'trader', x: 9, y: 10 }], props: [{ kind: 'chest', x: 30, y: 10, owned: true, holds: { ring: 1, potion: 1 } }] });
+  const { world } = village({ folk: [{ kind: 'trader', x: 9, y: 10 }], props: [{ kind: 'chest', x: 30, y: 10, owned: true, holds: { shield: 1, potion: 1 } }] });
   Object.assign(world, { bag: { ...bag }, ...changes });
   const buy = (item) => run(world, 0.05, [{ type: COMMAND.EXCHANGE, sourceId: world.folk[0].id, index: OFFERS.trader.findIndex((offer) => offer.item === item) }]);
   return { world, buy };
@@ -152,13 +152,13 @@ function market(bag, changes = {}) {
 
 const priceOf = (wanted, times = 1) => Object.fromEntries(Object.entries(OFFERS.trader.find(({ item }) => item === wanted).asks).map(([item, count]) => [item, count * times]));
 
-test('trade takes the price and hands over the goods, and a rare thing only once', () => {
+test('trade takes the price and hands over the goods from the chest, while they last', () => {
   const { world, buy } = market(priceOf('shield', 2));
   buy('shield');
-  assert.equal(countOf(world, 'shield'), 1);
   buy('shield');
   assert.equal(countOf(world, 'shield'), 1);
   assert.deepEqual(world.bag, priceOf('shield'));
+  assert.deepEqual([...world.props.values()][0].holds, { potion: 1 });
 });
 
 test('a map is sold only after the flight', () => {
@@ -169,12 +169,12 @@ test('a map is sold only after the flight', () => {
   }
 });
 
-test('what is bought from the store is no longer in its chest', () => {
-  const { world, buy } = market(priceOf('ring', 2));
-  buy('ring');
-  buy('ring');
-  assert.equal(countOf(world, 'ring'), 1);
-  assert.deepEqual([...world.props.values()][0].holds, { potion: 1 });
+test('a trader whose goods are gone says so instead of opening a trade', () => {
+  const { world, buy } = market(priceOf('shield'));
+  const ask = () => run(world, 1, [{ type: COMMAND.USE, targetId: world.folk[0].id }]).filter(({ type }) => type === EVENT.OFFERS_OPENED || type === EVENT.SPOKE).map(({ type }) => type);
+  assert.deepEqual(ask(), [EVENT.OFFERS_OPENED]);
+  buy('shield');
+  assert.deepEqual(ask(), [EVENT.SPOKE]);
 });
 
 test('nobody trades with one who wronged them', () => {

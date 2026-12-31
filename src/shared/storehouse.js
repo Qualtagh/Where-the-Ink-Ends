@@ -26,11 +26,11 @@ const CROPS = Object.freeze([
 ]);
 
 const FURNITURE = Object.freeze([
-  ['chest', 13.9, 42.1, { owned: true, holds: { ring: 1, potion: 2 } }], ['crate', 15.4, 41.6, { owned: true }], ['crate', 16.8, 41.7, { owned: true }], ['barrel', 17.2, 45.2, { owned: true }],
+  ['chest', 13.9, 42.1, { owned: true, holds: { ring: 1, sword: 1, potion: 2 } }], ['crate', 15.4, 41.6, { owned: true, holds: { shield: 1 } }], ['crate', 16.8, 41.7, { owned: true }], ['barrel', 17.2, 45.2, { owned: true }],
   ['crate', 12.5, 44.8], ['lantern', 17.3, 42.9, { owned: true }],
-  ['table', 21.6, 48.6, { owned: true }], ['cart', 20, 47.4, { opened: true }], ['crate', 23.1, 47.2, { owned: true }], ['lantern', 22.7, 48.4, { owned: true }],
+  ['table', 21.6, 48.6, { owned: true }], ['cart', 20, 47.4, { opened: true }], ['crate', 23.1, 47.2, { owned: true, holds: { cloth: 2 } }], ['lantern', 22.7, 48.4, { owned: true }],
   ['medkit', 27.4, 45.6, { owned: true }], ['chair', 26.6, 47.9, { owned: true }], ['books', 28.4, 47.4, { words: ['blightSkull', 'to', 'youth', 'wait'] }],
-  ['vase', 23.7, 38.8], ['vase', 24.3, 39.1], ['vase', 28.2, 42.4, { owned: true }], ['lantern', 27.2, 39.4, { owned: true }], ['sign', 24.6, 37.4, { words: ['wood', 'to', 'shield'] }],
+  ['vase', 23.7, 38.8], ['vase', 24.3, 39.1], ['vase', 28.2, 42.4, { owned: true }], ['lantern', 27.2, 39.4, { owned: true }], ['sign', 24.6, 37.4, { words: [['stew', 'stew', 'to', 'shield'], ['warmCoat', 'to', 'sword']] }],
   ['fern', 11.2, 42.6], ['fern', 10.8, 45.8], ['fern', 19.6, 45.3], ['fern', 19.4, 41.6],
   ...CROPS.map(([kind, x, y]) => [kind, x, y, { owned: true }]),
 ]);

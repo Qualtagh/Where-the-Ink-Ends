@@ -128,6 +128,7 @@ const RECIPES = Object.freeze({
   ...toned('grandmother', '👵'),
   ...toned('cow', '🐄'),
   heart: vivid('❤️'),
+  moon: vivid('🌙'),
   bubble: () => bakeText('■', { family: FONT.SYMBOLS, colour: '#f6ecd6' }),
   to: () => bakeText('→', { family: FONT.SANS, colour: '#5c4633' }),
   wait: () => bakeEngraved('⏳', { line: '#5c4633', fill: '#f6ecd6', outline: 0 }),

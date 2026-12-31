@@ -8,23 +8,20 @@ export const EXCHANGE_REACH = 4;
 // A rare thing is given once, a stored one only while it lies in the storehouse, one for the front only after a nest is closed, and one for the calm land only there.
 export const OFFERS = Object.freeze({
   trader: [
-    { asks: { wood: 5 }, item: 'milk', count: 1 },
-    { asks: { wood: 4 }, item: 'cloth', count: 2 },
-    { asks: { wood: 3, stone: 2 }, item: 'vase', count: 3 },
-    { asks: { stone: 8 }, item: 'bomb', count: 2 },
-    { asks: { wood: 14, stone: 6 }, item: 'shield', count: 1, rare: true },
-    { asks: { wood: 10, stone: 12, herb: 6 }, item: 'ring', count: 1, stored: true },
-    { asks: { herb: 5, cloth: 2 }, item: 'medkit', count: 1 },
+    { asks: { stew: 2 }, item: 'shield', count: 1, stored: true },
+    { asks: { warmCoat: 1 }, item: 'sword', count: 1, stored: true },
     { asks: { wood: 6 }, item: 'map', count: 1, rare: true, afterFlight: true },
   ],
   table: [
     { asks: { stone: 2 }, item: 'wall', count: 2 },
+    { asks: { pelt: 2 }, item: 'warmCoat', count: 1 },
     { asks: { wood: 3 }, item: 'door', count: 1, forFront: true },
-    { asks: { wood: 8, stone: 4, cloth: 2 }, item: 'turret', count: 1, forFront: true },
+    { asks: { wood: 8, stone: 4, cloth: 1 }, item: 'turret', count: 1, forFront: true },
     { asks: { wood: 6, stone: 6 }, item: 'beacon', count: 1, forFront: true },
   ],
   campfire: [
     { asks: { mushroom: 3, herb: 1 }, item: 'stew', count: 1 },
+    { asks: { wheat: 3 }, item: 'bread', count: 1 },
   ],
 });
 
@@ -33,7 +30,15 @@ export function openOffers(world, source) {
     world.events.push({ type: EVENT.SPOKE, source, line: 'I don\'t deal with your kind. Go.' });
     return;
   }
+  if (!hasOffers(world, source)) {
+    world.events.push({ type: EVENT.SPOKE, source, line: 'I have nothing left to trade. No carts come here anymore.' });
+    return;
+  }
   world.events.push({ type: EVENT.OFFERS_OPENED, source });
+}
+
+function hasOffers(world, { kind }) {
+  return OFFERS[kind].some((offer) => isOffered(world, offer));
 }
 
 export function isOffered(world, offer) {
@@ -49,7 +54,7 @@ export function canExchange(world, offer) {
 
 export function isWithinExchange(world, source) {
   if (source.kind === 'trader' && world.grudge) return false;
-  if (source.health <= 0 || source.burning) return false;
+  if (source.health <= 0 || source.burning || !hasOffers(world, source)) return false;
   return Math.hypot(world.hero.x - source.x, world.hero.y - source.y) < EXCHANGE_REACH;
 }
 
@@ -66,5 +71,5 @@ export function exchange(world, source, index) {
 }
 
 function storeOf(world, { item }) {
-  return [...world.props.values()].find(({ owned, opened, holds }) => owned && !opened && holds?.[item]);
+  return [...world.props.values()].find(({ owned, opened, blanked, holds }) => owned && !opened && !blanked && holds?.[item]);
 }

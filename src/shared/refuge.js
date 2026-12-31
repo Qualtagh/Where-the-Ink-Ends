@@ -35,7 +35,7 @@ const FURNITURE = Object.freeze([
   ['crate', 59.8, 138.4, { owned: true }], ['crate', 61, 138.2, { owned: true }], ['barrel', 65.8, 138.6, { owned: true }], ['chest', 63.8, 138.4, { owned: true, holds: { potion: 2 } }],
   ['table', 58.4, 145.4, { owned: true }], ['lantern', 64.4, 143.8, { owned: true }], ['cart', 66.8, 144.6, { opened: true }],
   ['stump', 46, 152], ['stump', 50.2, 152.4], ['lantern', 44, 149], ['lantern', 54, 150.6],
-  ['tent', 66, 156.6], ['tent', 70, 158.4], ['crate', 68, 156.4], ['lantern', 67.8, 161.4], ['medkit', 64.6, 160.4],
+  ['tent', 66, 156.6], ['tent', 70, 158.4], ['crate', 68, 156.4, { holds: { cloth: 2 } }], ['lantern', 67.8, 161.4], ['medkit', 64.6, 160.4],
   ['lantern', 86.2, 148.2], ['rock', 30.6, 165], ['fern', 13, 164], ['fern', 29.4, 171],
 ]);
 

@@ -5,6 +5,7 @@ import { openOffers } from './exchange.js';
 import { isReadyToLeave, ringBell } from './flight.js';
 import { isFleeing, isSettled } from './gate.js';
 import { makeAmends } from './goodwill.js';
+import { SKY } from './night.js';
 import { PROP_KINDS, removeProp, setSolid, USE } from './props.js';
 import { openBranch } from './skills.js';
 import { talkOfBrother } from './quests.js';
@@ -12,7 +13,7 @@ import { sleep } from './sleep.js';
 import { approach, callThroughWall, STRANGERS } from './strangers.js';
 import { isTaking } from './theft.js';
 
-const FULL_UDDER_SECONDS = 45;
+const FULL_UDDER_SECONDS = SKY.day + SKY.night;
 const DOOR_KEEPS_CLEAR = 0.8;
 
 export const FOLK = Object.freeze({
@@ -22,8 +23,9 @@ export const FOLK = Object.freeze({
       'An old bell stands in the north, across the stream. I wouldn\'t touch it.',
       'A short rest helps a little. Real wounds need food or sleep.',
       'Soldiers of bone took a young man to the ruin in the south.',
-      'Give the cat some milk. It will follow you anywhere.',
-      'South of here they trade for wood and stone.',
+      'The cow is behind the house. Have some milk, she gives more than I can drink.',
+      'That cat isn\'t mine. It only comes by when I\'ve milked the cow.',
+      'There are people south of here. They\'d be glad of a hot meal.',
       'Rats pour out of a hole in the east. It hides a fine bow.',
       'A woman went into the cave with a candle. She never came out.',
       'Nobody hunts rats like a cat.',
@@ -43,12 +45,12 @@ export const FOLK = Object.freeze({
       'I miss the old place. I don\'t miss the rats.',
       'Real wounds need food or sleep. You have a bed for that now.',
     ],
-    gift: { herb: 4, milk: 1, strawHat: 1 },
+    gift: { herb: 4, strawHat: 1 },
   },
   trader: {},
   sister: {},
   warden: {
-    lines: ['Look around, but keep your hands to yourself.', 'The trader takes wood and stone.', 'If you hear something break, that\'s the cat again. I hope.'],
+    lines: ['Look around, but keep your hands to yourself.', 'It\'s been a hungry year. If you have food to spare, talk to the trader.', 'If you hear something break, that\'s the cat again. I hope.'],
   },
   mage: { lines: ['A gate like that takes all my strength. I could sleep for a week.', 'The white can\'t follow through a closed gate.'] },
   knight: { lines: ['Rest. Nothing comes this far.', 'One day we\'ll take that land back. We\'re not strong enough yet.'] },
@@ -165,7 +167,7 @@ function talk(world, person) {
 
 function milk(world, cow) {
   if (world.time < cow.fullAt) {
-    showPictures(world, cow, ['herb', 'wait']);
+    showPictures(world, cow, ['moon', 'to', 'milk']);
     return;
   }
   cow.fullAt = world.time + FULL_UDDER_SECONDS;
