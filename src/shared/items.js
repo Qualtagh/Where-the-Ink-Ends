@@ -35,6 +35,7 @@ export const ITEMS = Object.freeze({
   crown: { label: 'Crown', place: PLACE.HEAD, might: 0.2 },
   strawHat: { label: 'Straw hat', place: PLACE.HEAD, armour: 0.03 },
   coat: { label: 'Coat', place: PLACE.BODY, armour: 0.1 },
+  warmCoat: { label: 'Warm coat', place: PLACE.BODY, armour: 0.15 },
   vest: { label: 'Fighter\'s jacket', place: PLACE.BODY, armour: 0.05, haste: 0.05 },
   robe: { label: 'Robe', place: PLACE.BODY, might: 0.1 },
   boot: { label: 'Boots', place: PLACE.FEET, armour: 0.05 },
@@ -56,6 +57,7 @@ export const ITEMS = Object.freeze({
   portrait: { label: 'Picture of a brother and sister' },
   stew: { label: 'Stew: heals everyone', heals: 16, shared: true },
   medkit: { label: 'Healer\'s bag: fully heals everyone', heals: 100, shared: true },
+  bread: { label: 'Bread', heals: 15 },
   wall: { label: 'Wall: also mends a damaged one', built: true },
   door: { label: 'Door', built: true },
   turret: { label: 'Turret: shoots foes', built: true },
@@ -63,6 +65,8 @@ export const ITEMS = Object.freeze({
   wood: { label: 'Wood' },
   stone: { label: 'Stone' },
   cloth: { label: 'Cloth' },
+  pelt: { label: 'Pelt' },
+  wheat: { label: 'Wheat' },
 });
 
 export const QUICK_SLOTS = 10;

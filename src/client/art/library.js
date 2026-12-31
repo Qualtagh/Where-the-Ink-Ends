@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
 import { FONT } from './fonts.js';
-import { bakeBadge, bakeStack, bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeGlow, bakeRim, bakeText, context, createCanvas } from './bake.js';
+import { bakeBadge, bakeStack, bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeFurred, bakeGlow, bakeRim, bakeText, context, createCanvas } from './bake.js';
 import { GRADE } from './colour.js';
 
 const LEAF = Object.freeze({
@@ -62,6 +62,15 @@ const bakeTurret = (post, bow) => bakeStack(post, bow, 0.5);
 
 const bakeHealersBag = (options) => bakeBadge(bakeColour('👜', options), bakeColour('❤️', { grade: GRADE.VIVID, outline: 7 }), 0.45);
 
+const FUR = Object.freeze({
+  night: { fur: '#4d3324', hair: '#96683f' },
+  day: { fur: '#94694a', hair: '#d2a677', rim: PALE_LOOK.rim },
+});
+const furred = (name, emoji, options) => ({
+  [name]: () => bakeFurred(emoji, { ...FUR.night, ...options }),
+  [dayName(name)]: () => bakeFurred(emoji, { ...FUR.day, ...options }),
+});
+
 const RECIPES = Object.freeze({
   ...scenery('pine', '🌲', PINE),
   ...scenery('ancientTree', '🌲', ANCIENT),
@@ -93,6 +102,7 @@ const RECIPES = Object.freeze({
   ...toned('door', '🚪'),
   ...toned('window', '🪟'),
   ...toned('stew', '🍲'),
+  ...toned('bread', '🍞'),
   medkit: () => bakeHealersBag(),
   [dayName('medkit')]: () => bakeHealersBag(PALE_LOOK),
   wall: colour('🧱', { outline: 3 }),
@@ -113,6 +123,7 @@ const RECIPES = Object.freeze({
   ...toned('milk', '🥛'),
   ...toned('stone', '🪨'),
   ...toned('cloth', '🧵'),
+  ...furred('pelt', '👕', { cover: 1, turn: Math.PI }),
   ...toned('chest', '🧰'),
   ...toned('grandmother', '👵'),
   ...toned('cow', '🐄'),
@@ -123,6 +134,7 @@ const RECIPES = Object.freeze({
   ...toned('wand', '🪄'),
   ...toned('boot', '👢'),
   ...toned('coat', '🧥'),
+  ...furred('warmCoat', '🧥', { cover: 0.5 }),
   ...toned('robe', '👘'),
   ...toned('vest', '🥋'),
   ...toned('helmet', '🪖'),

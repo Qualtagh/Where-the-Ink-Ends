@@ -20,6 +20,21 @@ export function bakeColour(character, { grade = GRADE.MUTED, outline = 5, rim = 
   return withOutline(trim(canvas), outline, rim);
 }
 
+export function bakeFurred(character, { fur, hair, cover, turn, rim = INK }) {
+  const hide = bakeColour(character, { outline: 0, turn });
+  const ctx = context(hide);
+  const strand = bakeText('ʌ', { colour: hair });
+  const size = hide.height / 12;
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = cover;
+  ctx.fillStyle = fur;
+  ctx.fillRect(0, 0, hide.width, hide.height);
+  for (let row = 0; row * size < hide.height; row += 1) {
+    for (let x = (row % 2) * size * 0.6; x < hide.width; x += size * 1.2) ctx.drawImage(strand, x, row * size, size * 0.7, size);
+  }
+  return withOutline(hide, 5, rim);
+}
+
 export function bakeFan(bow, arrow, heading, turns) {
   const size = Math.hypot(bow.width, bow.height) * 1.6;
   const result = createCanvas(size, size);
