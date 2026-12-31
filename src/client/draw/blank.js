@@ -11,6 +11,8 @@ import { glyphSprite } from './stage.js';
 
 const FADE_SECONDS = 0.7;
 const OVERLAP = 2.3;
+// Painted ground runs softly over the edge of the road strip, further than an ordinary patch covers.
+const SPILL_OVERLAP = 4.4;
 const FRINGE = 1.5;
 const BEYOND = 8;
 const SWAY = Object.freeze({ width: 0.3, rate: 1 });
@@ -30,7 +32,8 @@ export function createBlank(stage, world, effects) {
   let fading = [];
   const cover = ({ x, y }, alpha) => {
     const patch = glyphSprite('disc', CELL, { anchorY: 0.5, alpha });
-    patch.setSize(CELL * OVERLAP, CELL * OVERLAP);
+    const size = CELL * (isBesideUnwritten(x, y) ? SPILL_OVERLAP : OVERLAP);
+    patch.setSize(size, size);
     patch.position.set(x, y);
     stage.blank.addChild(patch);
     return patch;
@@ -100,6 +103,10 @@ export function createBlank(stage, world, effects) {
       fading = fading.filter(({ alpha }) => alpha < 1);
     },
   };
+}
+
+function isBesideUnwritten(x, y) {
+  return [-CELL, CELL].some((step) => terrainAt(x + step, y) === TERRAIN.BLANK);
 }
 
 function isWithin({ width, height }, x, y) {
