@@ -213,7 +213,7 @@ export function createEffects(stage) {
     },
     knock(x, y) {
       for (let i = 0; i < KNOCKS.count; i += 1) {
-        const ring = glyphSprite('circle', 1, { anchorY: 0.5, tint: CLAY, alpha: 0 });
+        const ring = glyphSprite('circle', 1, { anchorY: 0.5, tint: WEAK_SPOT_TINT, alpha: 0 });
         ring.position.set(x, y);
         const wait = i * KNOCKS.seconds;
         const total = wait + KNOCKS.seconds * 2;
