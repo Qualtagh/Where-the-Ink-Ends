@@ -9,8 +9,9 @@ const WOOD = Object.freeze({ [CUT]: 0.4, [THRUST]: 0.3, [CHOP]: 1, [CRUSH]: 0.8,
 const THIN_WOOD = Object.freeze({ ...WOOD, [PUNCH]: 0.8, splinters: 0.5 });
 
 export const MATERIAL = Object.freeze({
-  TREE: { [CUT]: 0.25, [CHOP]: 1, [CRUSH]: 0.1, [FIRE]: 0.5, burns: 6, catches: 0.16 },
-  DEAD_TREE: { [CUT]: 0.35, [CHOP]: 1.4, [CRUSH]: 0.25, [FIRE]: 1, burns: 4, catches: 0.3 },
+  TREE: { [CUT]: 0.25, [CHOP]: 1, [FIRE]: 0.5, burns: 6, catches: 0.16 },
+  DEAD_TREE: { [CUT]: 0.35, [CHOP]: 1.4, [FIRE]: 1, burns: 4, catches: 0.3 },
+  STUMP: { [CHOP]: 0.6, [CRUSH]: 0.5, [FIRE]: 0.5, burns: 6, catches: 0.16 },
   PLANT: { [CUT]: 1, [THRUST]: 1, [CHOP]: 1, [CRUSH]: 1, [FIRE]: 1, [BITE]: 1, [CLAW]: 1, [PUNCH]: 1, burns: 1.5, catches: 0.25 },
   WOOD,
   THIN_WOOD,

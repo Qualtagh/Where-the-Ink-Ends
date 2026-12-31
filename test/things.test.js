@@ -62,6 +62,13 @@ test('fire burns a tree but not a brick wall', () => {
   assert.equal(only(wall).health, only(wall).maxHealth);
 });
 
+test('a pickaxe roots out a stump and fells no tree', () => {
+  const [stump, pine] = ['stump', 'pine'].map((kind) => worldWith({ kind }, 'pickaxe'));
+  for (const world of [stump, pine]) run(world, 5, [attackThing]);
+  assert.equal(stump.props.size, 0);
+  assert.equal(only(pine).health, only(pine).maxHealth);
+});
+
 test('bare hands leave a tree and a brick wall whole', () => {
   for (const kind of ['pine', 'wall']) {
     const world = worldWith({ kind });

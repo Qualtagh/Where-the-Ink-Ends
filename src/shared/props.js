@@ -21,7 +21,7 @@ export const PROP_KINDS = Object.freeze({
   wheat: { height: 1.05, material: MATERIAL.PLANT, health: 1, hides: true },
   herb: { height: 0.55, material: MATERIAL.PLANT, health: 1, yields: { herb: 1 }, use: USE.GATHER },
   mushroom: { height: 0.55, material: MATERIAL.PLANT, health: 1, yields: { mushroom: 1 }, use: USE.GATHER },
-  stump: { height: 0.75, material: MATERIAL.WOOD, health: 8, reach: 0.25, yields: { wood: 1 } },
+  stump: { height: 0.75, material: MATERIAL.STUMP, health: 8, reach: 0.25, yields: { wood: 1 } },
   rock: { height: 1.2, material: MATERIAL.STONE, health: 14, reach: 0.45, yields: { stone: 3 } },
   grave: { height: 1.2, material: MATERIAL.STONE, health: 8, reach: 0.35, yields: { stone: 1 }, use: USE.READ },
   wall: { height: 1, tile: true, solid: true, material: MATERIAL.BRICK, health: 14, yields: { stone: 1 } },
