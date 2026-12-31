@@ -27,10 +27,10 @@ const SECRET = 'S';
 
 const FURNITURE = Object.freeze([
   ['lantern', 67.4, 17.3],
-  ['rock', 67.2, 13.8], ['mushroom', 74.4, 12.6], ['mushroom', 65.6, 12.2], ['grave', 73.2, 13.7, { words: ['candle', 'snuffedCandle', 'to', 'door'] }],
+  ['rock', 67.2, 13.8], ['mushroom', 74.4, 12.6], ['mushroom', 65.6, 12.2], ['grave', 73.2, 13.7, { words: ['man', 'pickaxe'] }],
   ['mushroom', 79.4, 6.8], ['mushroom', 72, 5.4], ['crate', 77.6, 4.9], ['rock', 73.5, 7.4], ['vase', 71.6, 6.6], ['lantern', 79.2, 5.6],
   ['chest', 75.4, 4.8, { holds: { potion: 1, bomb: 2 } }],
-  ['chest', 67.5, 6, { holds: { wand: 1, potion: 3, bomb: 3 } }], ['books', 65.7, 5.7, { words: ['woman', 'to', 'chest', 'wait'] }],
+  ['chest', 67.5, 6, { holds: { wand: 1, potion: 3, bomb: 3 } }], ['books', 65.7, 5.7, { words: ['wand', 'to', 'fire'] }],
   ['lantern', 69.4, 5.8], ['vase', 65.6, 7.6], ['vase', 69.4, 7.7],
 ]);
 

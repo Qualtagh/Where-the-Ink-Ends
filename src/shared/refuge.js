@@ -30,7 +30,7 @@ export const REFUGE_SPOTS = Object.freeze({
 });
 
 const FURNITURE = Object.freeze([
-  ['bed', 32.2, 141.4], ['table', 37, 142.6], ['candle', 37, 141.95], ['chair', 35.7, 142.8], ['books', 34.6, 140.4, { words: ['blightRat', 'to', 'bell', 'to', 'pine', 'heart'] }], ['lantern', 36.4, 146.8], ['stump', 29, 147.6],
+  ['bed', 32.2, 141.4], ['table', 37, 142.6], ['candle', 37, 141.95], ['chair', 35.7, 142.8], ['books', 34.6, 140.4, { words: ['wheat', 'wheat', 'wheat', 'to', 'bread'] }], ['lantern', 36.4, 146.8], ['stump', 29, 147.6],
   ['bed', 46.2, 139, { owned: true }], ['chair', 49.6, 139.4, { owned: true }], ['vase', 51.2, 138.4, { owned: true }], ['candle', 48, 138.2],
   ['crate', 59.8, 138.4, { owned: true }], ['crate', 61, 138.2, { owned: true }], ['barrel', 65.8, 138.6, { owned: true }], ['chest', 63.8, 138.4, { owned: true, holds: { potion: 2 } }],
   ['table', 58.4, 145.4, { owned: true }], ['lantern', 64.4, 143.8, { owned: true }], ['cart', 66.8, 144.6, { opened: true }],

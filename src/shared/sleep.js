@@ -11,7 +11,7 @@ const UNEASY_REACH = 12;
 // The party sleeps until dusk or dawn, whichever comes first, and the war goes on meanwhile.
 export function sleep(world, bed) {
   if (isFleeing(world) || foeNear(world, bed.x, bed.y, UNEASY_REACH, isHostile)) {
-    world.events.push({ type: EVENT.PICTURES_SHOWN, source: bed, words: ['blightSkull', 'to', 'wait'] });
+    world.events.push({ type: EVENT.PICTURES_SHOWN, source: bed, words: ['warning', 'blightSkull'] });
     return;
   }
   const slept = world.skyLeft;
