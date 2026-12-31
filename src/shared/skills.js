@@ -1,4 +1,5 @@
 import { EVENT } from './commands.js';
+import { isSettled } from './gate.js';
 import { wearGear } from './gear.js';
 import { FOES, isAnimal, PARTY } from './kinds.js';
 
@@ -10,9 +11,11 @@ export const BRANCHES = Object.freeze([
   { name: BRANCH.BODY, skills: ['hardiness', 'mending', 'parry'] },
   { name: BRANCH.SHADOW, skills: ['softStep', 'stillness', 'ambush'] },
   { name: BRANCH.HANDS, skills: ['gathering', 'sturdiness', 'clockwork'], opensWith: 'wall' },
-  { name: BRANCH.FIRE, skills: ['fireproof', 'wildfire', 'scorching'], opensWith: 'books' },
+  { name: BRANCH.FIRE, skills: ['fireproof', 'wildfire', 'scorching'], opensWith: 'books', secret: true },
   { name: BRANCH.BEASTS, skills: ['pack', 'nineLives', 'nightKin'], opensWith: 'dog' },
 ]);
+
+const ROWS = Math.max(...BRANCHES.map(({ skills }) => skills.length));
 
 export const SKILLS = Object.freeze({
   might: { label: 'Stronger attacks', gives: { might: 0.15 } },
@@ -69,6 +72,16 @@ export function isOpen(world, { name, opensWith }) {
   return name === BRANCH.FIRE && world.party.some(({ kind }) => kind === 'scribe');
 }
 
+// Fire is a secret until it is found. The other branches show what would open them.
+export function isBranchShown(world, branch) {
+  return !branch.secret || isOpen(world, branch);
+}
+
+// In the village by the blank there is only the first of each branch to learn. The calm land leaves time for the rest.
+export function rowsShown(world) {
+  return isSettled(world) ? ROWS : 1;
+}
+
 export function openBranch(world, name) {
   if (!world.opened.includes(name)) world.opened.push(name);
 }
@@ -76,8 +89,9 @@ export function openBranch(world, name) {
 export function isWithinGrasp(world, skill) {
   const branch = BRANCHES.find(({ skills }) => skills.includes(skill));
   if (!branch || knows(world, skill) || !isOpen(world, branch)) return false;
-  const before = branch.skills[branch.skills.indexOf(skill) - 1];
-  return before === undefined || knows(world, before);
+  const row = branch.skills.indexOf(skill);
+  const before = branch.skills[row - 1];
+  return row < rowsShown(world) && (before === undefined || knows(world, before));
 }
 
 export function learn(world, skill) {

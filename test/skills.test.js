@@ -5,7 +5,7 @@ import { COMMAND } from '../src/shared/commands.js';
 import { statsOf } from '../src/shared/gear.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
-import { BRANCHES, gainInsight, isOpen, isWithinGrasp, pointsLeft, SKILLS } from '../src/shared/skills.js';
+import { BRANCHES, gainInsight, isBranchShown, isOpen, isWithinGrasp, pointsLeft, SKILLS } from '../src/shared/skills.js';
 import { addFoe, openMap, run, steer } from './field.js';
 
 const HERO = { kind: 'hero', x: 8, y: 10, weapon: 'sword' };
@@ -17,8 +17,12 @@ function alone(changes = {}) {
   return createWorld(openMap({ party: [HERO], ...changes }));
 }
 
+function settled() {
+  return Object.assign(alone(), { flight: { isOver: true, arrivedAt: 0 } });
+}
+
 function taught(...skills) {
-  const world = alone();
+  const world = settled();
   gainInsight(world, PLENTY);
   run(world, 0.02, skills.map(learn));
   assert.deepEqual(world.learned, skills);
@@ -47,6 +51,23 @@ test('a skill costs a point and asks for the one before it', () => {
   run(world, 0.02, [learn('might')]);
   assert.deepEqual(world.learned, ['might']);
   assert.equal(pointsLeft(world), 0);
+});
+
+test('before the calm land only the first skill of a branch can be learned', () => {
+  const rush = (world) => {
+    gainInsight(world, PLENTY);
+    run(world, 0.02, [learn('might'), learn('quickness')]);
+    return world.learned;
+  };
+  assert.deepEqual(rush(alone()), ['might']);
+  assert.deepEqual(rush(settled()), ['might', 'quickness']);
+});
+
+test('the branch of fire stays hidden until it is found', () => {
+  const world = alone();
+  assert.equal(isBranchShown(world, branch('fire')), false);
+  world.opened.push('fire');
+  assert.equal(isBranchShown(world, branch('fire')), true);
 });
 
 test('there is a point for every skill and none beyond', () => {
