@@ -40,7 +40,7 @@ Open the printed URL in Chrome or Firefox.
 | 1–0 | use what is in that quick slot: eat, drink, throw a bomb at the cursor, or put gear on and off; a wall, door or turret goes into the hand, and a click builds it (right button puts it away) |
 | Right mouse button, held | with a shield, cover the front; without one, gather strength for a heavy blow and let go to strike |
 | Mouse wheel | change weapon |
-| K | the skill tree; a level gives a point, and a click spends it |
+| K | the skill tree; a level gives a point, one click chooses a skill and the next learns it |
 | I | inventory; drag things onto the body or into a quick slot, and click what is worn or held to put it away |
 | Click a portrait | play as that character, and show their gear in the inventory |
 | Tab, Shift+Tab | play as the next or the previous character |

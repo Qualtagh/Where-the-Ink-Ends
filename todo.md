@@ -5,15 +5,15 @@ Everything the player can see should be usable or destructible in a way that fit
 | Thing | Works now | Still to do |
 | --- | --- | --- |
 | Tree | chop, burn, stops arrows; leaves a stump and wood | climb to look out; falling trunk hits foes or bridges water |
-| Stump | chop, burn | sit and rest; dig out |
+| Stump | chop, dig out with a pickaxe, burn | sit and rest |
 | Fern | cut, burn; hides one who sneaks | |
 | Healing herb, mushroom | pick, cut, burn | replant and farm; brew |
 | Rock | break with a pickaxe or an explosion | push onto foes; take cover behind it |
 | Grave | read, break | dig up; mourn |
-| Brick wall | break with a pickaxe or an explosion; rhinos and hollow ones break through; build and mend | |
+| Brick wall | break with a pickaxe or an explosion; rhinos and bulls break through; build and mend | |
 | Cliff | break with a pickaxe or an explosion | climb |
 | Secret door | opens when the right candles burn; break with a pickaxe or an explosion | other locks |
-| Door | open, close, chop, burn; rhinos and hollow ones break it down | lock with a key |
+| Door | open, close, chop, burn; rhinos, bulls and hollow ones break it down | lock with a key |
 | Window | | look through; climb in; smash |
 | Sign | read, chop, burn, break by hand | write one's own; turn it to mislead foes |
 | Tent | an outdoor bed: sleep, which heals everyone and passes the time; cut, burn | pack up and pitch elsewhere |
@@ -38,13 +38,12 @@ Everything the player can see should be usable or destructible in a way that fit
 | Sentry | sneak past it; fell it with one blow from behind; it calls the others and raises a shield; a noise draws it away | |
 | Warden, trader, sister | talk, trade, steal behind their backs, wrong them and pay for it | more errands; other goods |
 | Nest | shoot it or beat its brood; leaves a reward | throw something in; seal it early |
-| Old woman | talks, gives herbs once, pays for the party's wrongs | errands |
+| Old woman | talks, gives herbs and a hat once, pays for the party's wrongs | errands |
 | Cart | open once, chop, burn | push; load with goods |
 | Dog, cat, prisoner, scribe | met in the world and won over, each in a different way | errands of their own |
-| Wheat | hides one who sneaks, cut, burn | harvest, bake |
-| Cow | gives milk every 45 seconds | feed, lead, ride |
-| Wood, stone, cloth | collected; traded, crafted, built with | |
-
+| Wheat | hides one who sneaks; pick, cut, burn; baked into bread | sow |
+| Cow | gives milk once a day | feed, lead, ride |
+| Wood, stone, cloth, pelt | collected; traded, crafted, built with | |
 | Bomb | thrown at the cursor; breaks stone and brick; spares the party | set as a trap |
 | Gear | worn, seen on the figure; put on when found | more of it, made by crafting; bows should need both hands |
 
