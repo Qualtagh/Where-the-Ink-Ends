@@ -9,6 +9,7 @@ import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { OFFERS } from '../src/shared/exchange.js';
 import { TEXT } from '../src/shared/texts.js';
+import { itemsFor } from '../src/shared/payment.js';
 import { covetedAt, markSpot } from '../src/shared/theft.js';
 import { distance, openMap, run, steer } from './field.js';
 
@@ -163,7 +164,7 @@ function market(bag, changes = {}) {
   return { world, buy };
 }
 
-const priceOf = (wanted, times = 1) => Object.fromEntries(Object.entries(OFFERS.trader.find(({ item }) => item === wanted).asks).map(([item, count]) => [item, count * times]));
+const priceOf = (wanted, times = 1) => Object.fromEntries(Object.entries(OFFERS.trader.find(({ item }) => item === wanted).asks).map(([asked, count]) => [itemsFor(asked)[0], count * times]));
 
 test('trade takes the price and hands over the goods from the chest, while they last', () => {
   const { world, buy } = market(priceOf('shield', 2));
@@ -172,6 +173,23 @@ test('trade takes the price and hands over the goods from the chest, while they 
   assert.equal(countOf(world, 'shield'), 1);
   assert.deepEqual(world.bag, priceOf('shield'));
   assert.deepEqual([...world.props.values()][0].holds, { potion: 1 });
+});
+
+test('different meals add up to one price', () => {
+  const { world, buy } = market({ stew: 1, bread: 1 });
+  buy('shield');
+  assert.equal(countOf(world, 'shield'), 1);
+  assert.deepEqual(world.bag, {});
+});
+
+test('worn clothes can be given in a trade, and spare ones take their place', () => {
+  const { world, buy } = market({ coat: 1 });
+  world.hero.gear = { body: 'warmCoat' };
+  Object.assign([...world.props.values()][0].holds, { sword: 1 });
+  buy('sword');
+  assert.equal(countOf(world, 'warmCoat'), 0);
+  assert.equal(world.hero.gear.body, 'coat');
+  assert.equal(world.bag.sword, 1);
 });
 
 test('a map is sold only after the flight', () => {

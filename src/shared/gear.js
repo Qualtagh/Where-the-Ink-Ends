@@ -60,6 +60,15 @@ export function unequip(world, member, place) {
   keepBare(member, place);
 }
 
+// What was worn is given away, and something from the bag takes its place.
+export function undress(world, member, item) {
+  const { weapon, gear } = outfitWithout(member, item);
+  arm(member, weapon);
+  wearGear(member, gear);
+  const spare = Object.keys(world.bag).find((other) => ITEMS[other].place === ITEMS[item].place && canWear(member, other) && hasUseFor(member, other));
+  if (spare) equip(world, member, spare);
+}
+
 function putWeaponAway(world, member) {
   if (!ITEMS[member.weapon]) return;
   put(world.bag, member.weapon);

@@ -81,7 +81,7 @@ export const TEXT = Object.freeze({
     beacon: 'Beacon: holds back the blank',
     wood: 'Wood',
     stone: 'Stone',
-    cloth: 'Cloth',
+    cloth: 'Cloth and thread',
     pelt: 'Pelt',
     wheat: 'Wheat',
   },

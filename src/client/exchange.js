@@ -1,5 +1,6 @@
 import { COMMAND, EVENT } from '../shared/commands.js';
 import { canExchange, isOffered, isWithinExchange, OFFERS } from '../shared/exchange.js';
+import { countOwned, itemsFor } from '../shared/payment.js';
 import { TEXT } from '../shared/texts.js';
 import { createCell, element, iconButton, MARK, setHidden } from './icons.js';
 
@@ -35,11 +36,11 @@ function createRow(world, tooltip, offer, accept) {
     tooltip.explain(cell.view, () => ({ text: TEXT.items[item] }));
     return { cell, item };
   };
-  const asked = Object.entries(offer.asks).map(([item, count]) => ({ ...cellFor(item), count }));
+  const asked = Object.entries(offer.asks).map(([ask, count]) => ({ ask, count, choices: itemsFor(ask).map(cellFor) }));
   const got = cellFor(offer.item);
   const view = iconButton(
     'offer', TEXT.items[offer.item], accept,
-    element('span', 'price', ...asked.map(({ cell }) => cell.view)), element('span', 'glyph', '→'), got.cell.view,
+    element('span', 'price', ...asked.flatMap(({ choices }) => choices.flatMap(({ cell }, i) => (i > 0 ? ['/', cell.view] : [cell.view])))), element('span', 'glyph', '→'), got.cell.view,
   );
   return {
     view,
@@ -47,7 +48,10 @@ function createRow(world, tooltip, offer, accept) {
       setHidden(view, !isListed || !isOffered(world, offer));
       if (view.hidden) return;
       view.disabled = !canExchange(world, offer);
-      for (const { cell, item, count } of asked) cell.show(item, { amount: count, dim: (world.bag[item] ?? 0) < count });
+      for (const { ask, count, choices } of asked) {
+        const dim = countOwned(world, ask) < count;
+        for (const { cell, item } of choices) cell.show(item, { amount: count, dim });
+      }
       got.cell.show(got.item, { amount: offer.count });
     },
   };
