@@ -104,6 +104,13 @@ test('a pickaxe opens a gap in a brick wall', () => {
   assert.ok(!isSolid(world.map.grid, 7, 10));
 });
 
+test('a pickaxe goes through a secret door much sooner than through the cliff', () => {
+  const [door, cliff] = ['secretDoor', 'cliff'].map((kind) => worldWith({ kind }, 'pickaxe'));
+  for (const world of [door, cliff]) run(world, 4, [attackThing]);
+  assert.equal(door.props.size, 0);
+  assert.ok(only(cliff).health > only(cliff).maxHealth / 2);
+});
+
 test('a burning oil barrel explodes and hurts foes around it', () => {
   const world = worldWith({ kind: 'barrel' }, 'wand');
   Object.assign(world.hero, { x: 1, y: 10 });

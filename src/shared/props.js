@@ -26,7 +26,7 @@ export const PROP_KINDS = Object.freeze({
   grave: { height: 1.2, material: MATERIAL.STONE, health: 8, reach: 0.35, yields: { stone: 1 }, use: USE.READ },
   wall: { height: 1, tile: true, solid: true, material: MATERIAL.BRICK, health: 14, yields: { stone: 1 } },
   cliff: { height: 1, tile: true, solid: true, material: MATERIAL.STONE, health: 64, yields: { stone: 1 } },
-  secretDoor: { height: 1, tile: true, solid: true, material: MATERIAL.STONE, health: 64, yields: { stone: 1 } },
+  secretDoor: { height: 1, tile: true, solid: true, looksLikeRock: true, material: MATERIAL.STONE, health: 16, yields: { stone: 1 } },
   sign: { height: 1.4, material: MATERIAL.THIN_WOOD, health: 4, reach: 0.2, yields: { wood: 1 }, use: USE.READ },
   tent: { height: 2.3, material: MATERIAL.CLOTH, health: 12, reach: 0.95, yields: { cloth: 2 }, use: USE.SLEEP },
   bed: { height: 1.35, material: MATERIAL.CLOTH, health: 10, reach: 0.8, yields: { cloth: 1, wood: 1 }, use: USE.SLEEP },
@@ -231,7 +231,9 @@ export function setSolid(world, prop, solid) {
   }
 }
 
+// Foes don't tell a secret door from the cliff, so none sets out to break through it.
 function toughnessOf(prop) {
+  if (PROP_KINDS[prop.kind].looksLikeRock) return TOUGHEST + 1;
   const factor = wear(materialOf(prop), BATTERING);
   return factor > 0 ? Math.min(TOUGHEST + 1, Math.ceil((prop.maxHealth / factor) * TOUGHNESS)) : TOUGHEST + 1;
 }
