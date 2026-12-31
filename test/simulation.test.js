@@ -169,7 +169,7 @@ test('the chest of the outpost can be reached from the camp', () => {
 test('lighting the candles as the outpost shows them opens the way to the secret chest', () => {
   const { world, useThing, thingsIn } = heroOnRealMap();
   const { hero } = world;
-  const secretChest = thingsIn(CAVE, 'chest').find(({ holds }) => holds.amulet);
+  const secretChest = thingsIn(CAVE, 'chest').find(({ holds }) => holds.wand);
   const candles = thingsIn(CAVE, 'candle').sort((a, b) => a.x - b.x);
   const [door] = thingsIn(CAVE, 'secretDoor');
   const hint = thingsIn(OUTPOST, 'sign')[0].words;
@@ -181,7 +181,7 @@ test('lighting the candles as the outpost shows them opens the way to the secret
   run(world, 0.5, [steer({ moveY: -1 })]);
   run(world, 0.1, [steer({})]);
   useThing(secretChest, 3);
-  assert.equal(world.bag.amulet, 1);
+  assert.equal(secretChest.opened, true);
 });
 
 test('the prisoner of the outpost can be freed from the camp', () => {
