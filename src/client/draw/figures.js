@@ -2,6 +2,7 @@ import { Container } from 'pixi.js';
 import { ATTACK, WEAPONS } from '../../shared/items.js';
 import { SLAM } from '../../shared/horde.js';
 import { carriedLight } from '../../shared/light.js';
+import { poseInHand, RIGHT, sideFacing } from './hands.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
 
 const LOOKS = Object.freeze({
@@ -43,8 +44,8 @@ const FOOTWEAR = Object.freeze({
 });
 const LEGS = Object.freeze([-0.15, 0.17]);
 const BARE = Object.freeze({ body: 'shirt', feet: 'foot' });
-const GRIP = 0.66;
-const LONG_GRIP = Object.freeze({ axe: 0.8, pickaxe: 0.8, trident: 0.8 });
+const GRIP = 0.24;
+const LONG_GRIP = Object.freeze({ axe: 0.38, pickaxe: 0.38, trident: 0.38 });
 const isSwung = (weapon) => weapon === 'blightSword' || WEAPONS[weapon].attack === ATTACK.SLASH;
 const isBow = (weapon) => WEAPONS[weapon]?.attack === ATTACK.ARROW;
 const GLOW = Object.freeze({
@@ -94,6 +95,8 @@ export function createFigure(stage, actor) {
   const body = new Container();
   root.addChild(body);
   let boots = [];
+  let offhand = null;
+  let side = sideFacing(actor.aim);
   let worn = null;
   const dress = () => {
     worn = actor.gear;
@@ -101,6 +104,7 @@ export function createFigure(stage, actor) {
     const parts = partsOf(actor).map((part) => ({ part, sprite: createPart(stage, part) }));
     body.addChild(...parts.map(({ sprite }) => sprite));
     boots = parts.filter(({ part }) => part.foot !== undefined).map(({ sprite }) => sprite);
+    offhand = parts.find(({ part }) => part.name === actor.gear?.offhand)?.sprite;
   };
   dress();
   const hand = new Container();
@@ -128,7 +132,9 @@ export function createFigure(stage, actor) {
   const seed = actor.id * 1.7;
 
   return {
+    side: () => side,
     update(time, sneaking = false) {
+      side = sideFacing(actor.aim, side);
       if (worn !== actor.gear) dress();
       const standing = actor.health > 0;
       const moving = standing && Math.hypot(actor.vx, actor.vy) > 0.4;
@@ -140,9 +146,8 @@ export function createFigure(stage, actor) {
       shadow.position.set(actor.x, actor.y);
       light?.position.set(actor.x, actor.y - looks.height * 0.5);
       lantern.show(actor, standing);
-      const mirrored = Math.cos(actor.aim) > 0 ? -1 : 1;
       crouch += ((sneaking && standing ? CROUCH : 1) - crouch) * 0.2;
-      body.scale.set(mirrored, crouch + (moving || !standing ? 0 : Math.sin(time * 2.4 + seed) * 0.015));
+      body.scale.set(-side, crouch + (moving || !standing ? 0 : Math.sin(time * 2.4 + seed) * 0.015));
       body.y = -Math.abs(stride) * 0.09 - reared(actor) - (looks.aloft && standing ? looks.aloft + Math.sin(time * 9 + seed) * 0.15 : 0);
       body.rotation = standing ? stride * 0.05 : Math.PI / 2;
       body.alpha = standing ? 1 : 0.7;
@@ -152,9 +157,10 @@ export function createFigure(stage, actor) {
       if (weapon) {
         if (held !== weapon) hold(weapon);
         hand.visible = standing && !actor.guarding;
-        poseWeapon(hand, weapon, actor, time);
+        poseWeapon(hand, weapon, actor, side, time);
       }
-      guard(actor, standing);
+      if (offhand) offhand.renderable = !(actor.guarding && standing);
+      guard(actor, side, standing);
       stars(actor, time, looks.height);
       if (plea) {
         plea.visible = !standing;
@@ -198,7 +204,7 @@ export function createBar() {
 function createGuard(stage, root) {
   let shown = null;
   let sprite = null;
-  return ({ guarding, gear, aim }, standing) => {
+  return ({ guarding, gear, aim }, side, standing) => {
     const name = guarding && standing ? gear.offhand : null;
     if (name !== shown) {
       sprite?.destroy({ children: true });
@@ -206,7 +212,7 @@ function createGuard(stage, root) {
       if (sprite) root.addChild(sprite);
       shown = name;
     }
-    sprite?.position.set(Math.cos(aim) * 0.5, -0.05 + Math.sin(aim) * 0.35);
+    sprite?.position.set(side * 0.45, -0.05 + Math.sin(aim) * 0.35);
   };
 }
 
@@ -245,17 +251,16 @@ function barTint(looks, standing) {
   return looks.glow === 'blighted' ? BAR_TINT.blight : BAR_TINT.life;
 }
 
-function poseWeapon(weapon, name, actor, time) {
+function poseWeapon(weapon, name, actor, side, time) {
   const { strain = 0 } = actor;
   const raised = actor.swing > 0 ? 1.3 - actor.swing * 14 : -0.7 - strain * 0.9;
-  const swing = isSwung(name) ? raised * (Math.cos(actor.aim) < 0 ? -1 : 1) : 0;
-  const angle = actor.aim + swing + (strain >= 1 ? Math.sin(time * 40) * 0.05 : 0);
-  const grip = LONG_GRIP[name] ?? GRIP;
-  weapon.rotation = angle;
+  const lean = (isSwung(name) ? raised : 0) + (strain >= 1 ? Math.sin(time * 40) * 0.05 : 0);
+  const { x, y, rotation } = poseInHand(side, actor.aim, lean, LONG_GRIP[name] ?? GRIP, actor.swing > 0);
+  weapon.rotation = rotation;
   const size = 1 + strain * 0.25;
-  weapon.scale.set(size, Math.cos(actor.aim) > 0 ? -size : size);
+  weapon.scale.set(size, side === RIGHT ? -size : size);
   weapon.tint = strain >= 1 ? STAR_TINT : 0xffffff;
-  weapon.position.set(Math.cos(angle) * grip, -0.5 + Math.sin(angle) * 0.4);
+  weapon.position.set(x, y);
 }
 
 function createPart(stage, { name, x, y, height, mirrored }) {

@@ -9,7 +9,7 @@ const REVEAL_REACH = 22;
 const STRENGTH = Object.freeze({ pointed: 1, near: 0.65, revealed: 0.85 });
 const FADE_RATE = 14;
 
-export function createHighlights(stage, world, scenery) {
+export function createHighlights(stage, world, scenery, figureOf) {
   const rims = new Map();
 
   const strengthsNow = (pointed, revealing) => {
@@ -34,15 +34,15 @@ export function createHighlights(stage, world, scenery) {
         rims.delete(thing);
         continue;
       }
-      const { x, y, stretch } = isPerson(thing) ? poseOfPerson(thing) : scenery.poseOf(thing);
+      const { x, y, stretch } = isPerson(thing) ? poseOfPerson(thing, figureOf(thing)) : scenery.poseOf(thing);
       rim.position.set(x, y);
       rim.scale.x = rim.scale.y * stretch;
     }
   };
 }
 
-function poseOfPerson({ x, y, aim }) {
-  return { x, y, stretch: Math.cos(aim) > 0 ? -1 : 1 };
+function poseOfPerson({ x, y }, figure) {
+  return { x, y, stretch: figure ? -figure.side() : 1 };
 }
 
 function createRim(stage, thing) {

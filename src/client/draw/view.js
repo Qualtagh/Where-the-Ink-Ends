@@ -32,7 +32,7 @@ export function createView(stage, world) {
   const foes = new Map();
   const watches = new Map();
   const drops = new Map();
-  const highlight = createHighlights(stage, world, scenery);
+  const highlight = createHighlights(stage, world, scenery, (person) => folk.get(person) ?? members.get(person) ?? foes.get(person));
   const turrets = new Map();
   const plan = createPlan(stage);
   const nests = world.nests.map((nest) => createNest(stage, nest));
