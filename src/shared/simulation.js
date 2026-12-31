@@ -41,7 +41,7 @@ export function createWorld(map = createMap()) {
     map, foes: [], shots: [], events: [], nests: createNests(map),
     partyFlow: createFlow(map.grid), breachFlow: createFlow(map.grid, { breaches: true }), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, breachFlowDue: false,
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
-    steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, second: false, autoAttack: false },
+    steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, second: false, autoAttack: false, running: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
     hearths: map.fires.map(({ x, y }, i) => ({ kind: 'campfire', x, y, id: FIRST_HEARTH_ID + i, health: 1 })),
     places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], coveted: null, sold: [], quests: {}, tideOwed: 0, raids: 0, untilRaid: 0, isBeaconLost: false, campFound: false, flight: null, insight: 0, learned: [], opened: [],

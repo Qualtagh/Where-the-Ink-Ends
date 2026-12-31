@@ -27,7 +27,7 @@ export function createControls(canvas, stage, world, storage) {
   let autoAttack = JSON.parse(storage.getItem(AUTO_ATTACK_KEY)) ?? isTouchFirst();
   let attack = false;
   let second = false;
-  let alwaysAttack = false;
+  let shiftHeld = false;
   let itemInHand = null;
   let revealing = false;
   let lastCycle = -Infinity;
@@ -57,8 +57,10 @@ export function createControls(canvas, stage, world, storage) {
     },
   };
 
+  // While walking Shift means running, and a click does what it usually does.
+  const alwaysAttacks = () => shiftHeld && held.size === 0;
   const usedByClick = (thing, { x, y }) => (
-    thing && !alwaysAttack && (isTakeable(thing) || !inDanger(world)) && !foeAt(world, x, y) ? thing : null
+    thing && !alwaysAttacks() && (isTakeable(thing) || !inDanger(world)) && !foeAt(world, x, y) ? thing : null
   );
   const applyItemInHand = () => {
     if (!itemInHand) return false;
@@ -71,7 +73,7 @@ export function createControls(canvas, stage, world, storage) {
     return true;
   };
   const readModifiers = (event) => {
-    alwaysAttack = event.shiftKey;
+    shiftHeld = event.shiftKey;
     revealing = event.altKey;
   };
   const drawCursor = () => { cursor.style.translate = `${pointer.x}px ${pointer.y}px`; };
@@ -113,7 +115,7 @@ export function createControls(canvas, stage, world, storage) {
     held.clear();
     attack = false;
     second = false;
-    alwaysAttack = false;
+    shiftHeld = false;
     revealing = false;
   });
   window.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -133,7 +135,7 @@ export function createControls(canvas, stage, world, storage) {
     const spot = stage.toWorld(pointer);
     const usable = usableAt(world, spot.x, spot.y);
     const thing = usedByClick(usable, spot);
-    const goods = usable || alwaysAttack || inDanger(world) ? null : goodsDeedAt(world, spot);
+    const goods = usable || alwaysAttacks() || inDanger(world) ? null : goodsDeedAt(world, spot);
     if (thing) send({ type: COMMAND.USE, targetId: thing.id });
     else if (goods) send(goods);
     else attack = true;
@@ -190,7 +192,7 @@ export function createControls(canvas, stage, world, storage) {
       write(cursor, pressing ? MARK.USE : MARK.ATTACK);
       cursor.classList.toggle('pressing', pressing);
       touches.hold();
-      const steering = { moveX, moveY, aimX: aim.x, aimY: aim.y + BODY_LIFT, aiming, attack, second, autoAttack };
+      const steering = { moveX, moveY, aimX: aim.x, aimY: aim.y + BODY_LIFT, aiming, attack, second, autoAttack, running: shiftHeld };
       const commands = [{ type: COMMAND.STEER, steering }, ...pending];
       pending = [];
       return commands;

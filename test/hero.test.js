@@ -109,3 +109,21 @@ test('switching members leaves a waiting party where it is', () => {
   assert.ok(distance(hero, start) < 1);
   assert.deepEqual([hero, scribe].map(({ order }) => order.type), [ORDER.STAY, ORDER.STAY]);
 });
+
+test('a running hero gets farther, unless the party sneaks', () => {
+  const wayIn = (running, commands = []) => {
+    const world = heroIn();
+    run(world, 2, [...commands, steer({ moveX: 1, running })]);
+    return world.hero.x - 5;
+  };
+  const sneak = [{ type: COMMAND.TOGGLE_SNEAK }];
+  assert.ok(wayIn(true) > wayIn(false) * 1.3);
+  assert.equal(wayIn(true, sneak), wayIn(false, sneak));
+});
+
+test('companions keep up with a running hero', () => {
+  const world = createWorld(openMap({ width: 90, strangers: [] }));
+  aloneWith(world, 'hero', 'guard');
+  run(world, 8, [steer({ moveX: 1, running: true })]);
+  assert.ok(distance(world.hero, world.party[1]) < 8, String(distance(world.hero, world.party[1])));
+});

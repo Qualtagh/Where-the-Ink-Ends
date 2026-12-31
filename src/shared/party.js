@@ -30,6 +30,8 @@ const FOLLOW_RING = 2.2;
 const SNEAK_RING = 1.3;
 const STROLL = 0.45;
 const CATCH_UP = 1.35;
+const RUN = 1.45;
+const CATCH_UP_RUNNING = 1.8;
 const CATCH_UP_FROM = 4.5;
 const STROLL_REACH = 5;
 const PATROL_RING = 4;
@@ -58,7 +60,7 @@ const WAKES_BEFORE_BLANK = 4;
 
 export function commandHero(world, steering, dt) {
   const { hero } = world;
-  hero.gait = usualGait(world);
+  hero.gait = isRunning(world) ? RUN : usualGait(world);
   if (!isStanding(hero)) {
     hero.order = { type: ORDER.FOLLOW };
     return;
@@ -148,7 +150,7 @@ export function commandCompanion(world, ally, slot, dt) {
   }
   const calm = Math.hypot(world.hero.vx, world.hero.vy) < 1 && Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) < STROLL_REACH + 1.5;
   if (calm && ally.temper !== TEMPER.FOLLOW) ally.gait = STROLL;
-  if (Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) > CATCH_UP_FROM) ally.gait = CATCH_UP;
+  if (Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) > CATCH_UP_FROM) ally.gait = isRunning(world) ? CATCH_UP_RUNNING : CATCH_UP;
   goTo(world, ally, spot, ARRIVED, dt);
 }
 
@@ -159,6 +161,10 @@ function dodge(world, ally, dt) {
   if (Math.hypot(ally.x - x, ally.y - y) > SLAM.reach + DODGE_MARGIN) return false;
   walkAroundCorners(world, ally, ally.x - x, ally.y - y, dt);
   return true;
+}
+
+function isRunning({ steering, sneaking }) {
+  return steering.running && !sneaking;
 }
 
 function usualGait(world) {
