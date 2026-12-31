@@ -45,6 +45,14 @@ test('an arrow breaks a vase', () => {
   assert.equal(world.props.size, 0);
 });
 
+test('a few arrows break a crate', () => {
+  const world = worldWith({ kind: 'crate' });
+  run(world, 0.5, [attackThing]);
+  assert.equal(world.props.size, 1);
+  run(world, 2, [attackThing]);
+  assert.equal(world.props.size, 0);
+});
+
 test('fire burns a tree but not a brick wall', () => {
   const tree = worldWith({ kind: 'pine' }, 'wand');
   const wall = worldWith({ kind: 'wall' }, 'wand');

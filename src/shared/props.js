@@ -33,7 +33,7 @@ export const PROP_KINDS = Object.freeze({
   books: { height: 0.75, material: MATERIAL.PAPER, health: 2, hit: 0.35, use: USE.READ },
   table: { height: 0.95, material: MATERIAL.WOOD, health: 6, reach: 0.4, yields: { wood: 1 }, use: USE.OFFERS },
   chair: { height: 1.05, material: MATERIAL.THIN_WOOD, health: 4, hit: 0.35, yields: { wood: 1 } },
-  crate: { height: 0.95, material: MATERIAL.THIN_WOOD, health: 5, reach: 0.35, yields: { wood: 1, herb: 1 } },
+  crate: { height: 0.95, material: MATERIAL.SLATS, health: 5, reach: 0.35, yields: { wood: 1, herb: 1 } },
   barrel: { height: 1.05, material: MATERIAL.OIL, health: 6, reach: 0.35 },
   vase: { height: 0.8, material: MATERIAL.PORCELAIN, health: 1, hit: 0.35, yields: { potion: 1 }, taken: { vase: 1, potion: 1 }, use: USE.TAKE },
   medkit: { height: 0.7, material: MATERIAL.CLOTH, health: 3, hit: 0.35, taken: { medkit: 1 }, use: USE.TAKE },
