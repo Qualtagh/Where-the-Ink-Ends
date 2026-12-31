@@ -81,7 +81,6 @@ function qualitiesOf({ training = {} }, gear) {
 }
 
 export function wearFound(world, item) {
-  if (ITEMS[item].light) return;
   const { hero, party } = world;
   const wearer = [hero, ...party.filter((member) => member !== hero)].find((member) => canWear(member, item) && hasUseFor(member, item));
   if (wearer) equip(world, wearer, item);
@@ -101,7 +100,8 @@ function isPlainlyBetter(item, worn) {
   return exceeds(found, old) && !exceeds(old, found);
 }
 
+// Light is no protection, so a lantern gives way to a shield and never takes its place.
 function gearQualities(item) {
-  const { label, place, ...qualities } = ITEMS[item];
+  const { label, place, light, ...qualities } = ITEMS[item];
   return qualities;
 }

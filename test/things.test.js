@@ -232,9 +232,14 @@ test('found gear replaces what is plainly worse and leaves what is better in som
   assert.deepEqual(world.bag, { strawHat: 1 });
 });
 
-test('a found light is not carried unasked', () => {
-  const { world, worn } = find('lantern', []);
-  assert.deepEqual(worn, [{}, {}]);
+test('a found lantern goes into an empty hand and never takes the place of a shield', () => {
+  assert.deepEqual(find('lantern', []).worn, [{ offhand: 'lantern' }, {}]);
+  assert.deepEqual(find('lantern', [{ offhand: 'shield' }, { offhand: 'shield' }]).worn, [{ offhand: 'shield' }, { offhand: 'shield' }]);
+});
+
+test('a found shield takes the place of a lantern', () => {
+  const { world, worn } = find('shield', [{ offhand: 'lantern' }]);
+  assert.deepEqual(worn, [{ offhand: 'shield' }, {}]);
   assert.deepEqual(world.bag, { lantern: 1 });
 });
 

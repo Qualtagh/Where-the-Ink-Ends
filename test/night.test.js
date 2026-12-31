@@ -84,6 +84,6 @@ test('a lantern can be taken up', () => {
   const world = alone({}, { props: [{ kind: 'lantern', x: 9, y: 10 }] });
   const [{ id }] = world.props.values();
   run(world, 1, [{ type: COMMAND.USE, targetId: id }]);
-  assert.equal(world.bag.lantern, 1);
+  assert.equal(world.hero.gear.offhand, 'lantern');
   assert.equal(world.props.size, 0);
 });
