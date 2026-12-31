@@ -9,7 +9,7 @@ import { cellAt, cellCentre } from './grid.js';
 import { isLitBy, lightsAround } from './light.js';
 import { isHaven, isRoamer } from './night.js';
 import { openSpotNear } from './map.js';
-import { face, stand, travel, walk, walkAroundCorners, walkToward } from './motion.js';
+import { face, faceAhead, stand, travel, walk, walkAroundCorners, walkToward } from './motion.js';
 import { hash } from './noise.js';
 import { pushTideBack } from './tide.js';
 import { batter, solidPropAt } from './props.js';
@@ -26,7 +26,8 @@ const PROWL = 0.55;
 const PROWL_SWAY = 0.7;
 const FRIEND_REACH = 4;
 const COURAGE_SECONDS = 0.6;
-const TIMID_DISTANCE = 5.5;
+// A timid foe backs off from near to far, and comes no closer than calm.
+const TIMID = Object.freeze({ near: 5.5, far: 7.5, calm: 8 });
 const FLANK_FROM = 9;
 const FLANK_UNTIL = 3.5;
 const LURK = Object.freeze({ distance: 7.5, gone: 26 });
@@ -125,9 +126,8 @@ export function commandFoe(world, foe, dt) {
     if (foe.cooldown <= 0 && !foe.slams) bite(world, foe, prey);
     return;
   }
-  if (foe.courage && distance < TIMID_DISTANCE && !hasCourage(world, foe, dt)) {
-    walkAroundCorners(world, foe, foe.x - prey.x, foe.y - prey.y, dt);
-    foe.aim = Math.atan2(foe.vy, foe.vx);
+  if (foe.courage && distance < TIMID.calm && !hasCourage(world, foe, dt)) {
+    keepAway(world, foe, prey, distance, dt);
     return;
   }
   const barrier = flow.breaches ? barrierInReach(world, foe, flow) : null;
@@ -143,6 +143,17 @@ export function commandFoe(world, foe, dt) {
     return;
   }
   walkToward(world, foe, approachSpot(world, foe, prey, distance), flow, dt);
+  face(foe, prey);
+}
+
+function keepAway(world, foe, prey, distance, dt) {
+  foe.recoils = distance < (foe.recoils ? TIMID.far : TIMID.near);
+  if (foe.recoils) {
+    walkAroundCorners(world, foe, foe.x - prey.x, foe.y - prey.y, dt);
+    faceAhead(foe);
+    return;
+  }
+  stand(world, foe, dt);
   face(foe, prey);
 }
 

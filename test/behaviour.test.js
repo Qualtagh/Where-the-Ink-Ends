@@ -3,7 +3,7 @@ import test from 'node:test';
 import { COMMAND, ORDER } from '../src/shared/commands.js';
 import { ignite, setSolid } from '../src/shared/props.js';
 import { createWorld } from '../src/shared/simulation.js';
-import { addFoe, aloneWith, distance, openMap, run, steer } from './field.js';
+import { addFoe, aloneWith, distance, FRAME, openMap, run, steer } from './field.js';
 
 test('companions do not run off to a foe far from the hero', () => {
   const world = createWorld(openMap());
@@ -61,6 +61,24 @@ test('a lone rat keeps its distance and a pack does not', () => {
   };
   assert.ok(nearestAfter(1) > 4);
   assert.ok(nearestAfter(6) < 2);
+});
+
+function countTurnsBack(world, foe, seconds) {
+  let turns = 0;
+  for (let time = 0; time < seconds; time += FRAME) {
+    const before = foe.aim;
+    run(world, FRAME);
+    if (Math.cos(foe.aim - before) < 0) turns += 1;
+  }
+  return turns;
+}
+
+test('a lone rat stands and watches instead of turning back and forth', () => {
+  const world = createWorld(openMap());
+  const [hero] = aloneWith(world, 'hero');
+  Object.assign(hero, { x: 8, y: 10 });
+  const rat = addFoe(world, 'rat', 12, 10);
+  assert.ok(countTurnsBack(world, rat, 10) < 5);
 });
 
 test('a rhino charges faster than it walks', () => {
