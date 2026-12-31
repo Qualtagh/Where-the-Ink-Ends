@@ -143,10 +143,11 @@ export const TEXT = Object.freeze({
   scribe: {
     rescued: 'Thank you! I hid here from the soldiers of bone, and then I couldn\'t get out.',
     calls: [
-      'Hello? Did you touch a candle? The wall just moved!',
-      'I saw a picture of these candles in the ruin, down south. Not all of them were burning.',
-      'It moves every time you touch one. Some should burn, and some shouldn\'t.',
-      'The wall sounds thin here. A pickaxe might break it.',
+      'Hello? Is someone there? I\'m in here, behind this wall! 😨',
+      'What did you touch? The wall just moved, right in front of me!',
+      'Is it the candles 🕯️? There\'s a picture of them in the ruin, down south. Not all of them were burning.',
+      'It moves every time. Some should burn, and some shouldn\'t.',
+      'I can hear you so well. This wall must be thin. A pickaxe might break it ⛏️',
     ],
   },
   warden: {

@@ -66,6 +66,10 @@ export function createView(stage, world) {
     [EVENT.HEALED]: ({ member }) => effects.rise('heart', member.x, member.y - 1),
     [EVENT.SLEPT]: () => stage.openEyes(),
     [EVENT.LOCK_STIRRED]: ({ door }) => scenery.tremble(door),
+    [EVENT.KNOCKED]: ({ wall }) => {
+      scenery.tremble(wall);
+      effects.knock(wall.x, wall.y);
+    },
     [EVENT.BELL_RUNG]: ({ bell, isAsking }) => {
       scenery.shake(bell);
       if (!isAsking) effects.rise('alarm', bell.x, bell.y - 1.2);

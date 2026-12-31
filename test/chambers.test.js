@@ -79,6 +79,19 @@ test('someone shut in behind the door calls out, and tells more the second time'
   assert.notEqual(first[0], second[0]);
 });
 
+test('someone shut in calls through the wall when steps come near, and then only knocks', () => {
+  const { world } = worldWithLock(true);
+  leaveStranger(world, { kind: 'scribe', x: 22, y: 10 });
+  world.strangers[0].unseen = true;
+  const heard = (events, wanted) => events.filter(({ type }) => type === wanted).length;
+  const afar = run(world, 1);
+  assert.equal(heard(afar, EVENT.KNOCKED), 0);
+  Object.assign(world.hero, { x: 17, y: 10 });
+  const near = run(world, 10);
+  assert.equal(heard(near, EVENT.SPOKE), 1);
+  assert.equal(heard(near, EVENT.KNOCKED), 2);
+});
+
 test('candles open only the door of their own lock', () => {
   const { light, isShut } = worldWithLock(true);
   light(0);

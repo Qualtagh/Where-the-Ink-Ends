@@ -21,7 +21,7 @@ import { learn, learnFromFall } from './skills.js';
 import { settle } from './places.js';
 import { burn, setUpProps } from './props.js';
 import { createTrail, isLost } from './search.js';
-import { createMember, leaveStranger, meetStrangers } from './strangers.js';
+import { callVisitors, createMember, leaveStranger, meetStrangers } from './strangers.js';
 import { endSecondAction } from './second-action.js';
 import { advanceTide, openTide } from './tide.js';
 import { apply, assign } from './supplies.js';
@@ -199,6 +199,7 @@ function advance(world, dt) {
   burn(world, dt, (...harmed) => scorch(world, ...harmed));
   gatherDrops(world, standing, dt);
   meetStrangers(world);
+  callVisitors(world);
   greet(world);
   findCamp(world);
   if (map.isErased) {

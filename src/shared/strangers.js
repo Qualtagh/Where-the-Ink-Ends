@@ -2,6 +2,7 @@ import { isStanding, sees } from './combat.js';
 import { EVENT, ORDER } from './commands.js';
 import { arm, wearGear } from './gear.js';
 import { take } from './items.js';
+import { propNear } from './props.js';
 import { gainInsight, INSIGHT, train } from './skills.js';
 import { say } from './speech.js';
 import { TEXT } from './texts.js';
@@ -10,6 +11,8 @@ import { PARTY, WON_BY } from './kinds.js';
 const FIRST_ID = 1e6;
 const RESCUE_REACH = 3.2;
 const CALL_REACH = 6;
+const HEARS_VISITORS = 5;
+const KNOCK_PAUSE = 7;
 
 export const STRANGERS = Object.freeze({
   dog: { wonBy: WON_BY.BONE },
@@ -43,14 +46,39 @@ export function meetStrangers(world) {
 }
 
 export function callThroughWall(world, wall) {
-  const captive = world.strangers.find((stranger) => (
-    stranger.unseen && STRANGERS[stranger.kind].calls && Math.hypot(stranger.x - wall.x, stranger.y - wall.y) < CALL_REACH
-  ));
+  const captive = captiveBehind(world, wall);
   if (!captive) return;
   const { calls } = STRANGERS[captive.kind];
   const told = wall.told ?? 0;
   say(world, wall, calls[told < calls.length ? told : 1 + ((told - 1) % (calls.length - 1))]);
   wall.told = told + 1;
+  knock(world, wall);
+}
+
+// Whoever is shut in hears steps, calls once and then goes on knocking.
+export function callVisitors(world) {
+  for (const captive of world.strangers) {
+    if (!captive.unseen || !STRANGERS[captive.kind].calls) continue;
+    const wall = propNear(world, captive.x, captive.y, CALL_REACH, (prop) => prop.kind === 'secretDoor' && !prop.unseen && !prop.blanked);
+    if (!wall || world.time < (wall.quietUntil ?? 0) || !hasListener(world, wall)) continue;
+    if (wall.told) knock(world, wall);
+    else callThroughWall(world, wall);
+  }
+}
+
+function knock(world, wall) {
+  wall.quietUntil = world.time + KNOCK_PAUSE;
+  world.events.push({ type: EVENT.KNOCKED, wall });
+}
+
+function hasListener(world, wall) {
+  return world.party.some((member) => isStanding(member) && Math.hypot(member.x - wall.x, member.y - wall.y) < HEARS_VISITORS && sees(world, member, wall));
+}
+
+function captiveBehind(world, wall) {
+  return world.strangers.find((stranger) => (
+    stranger.unseen && STRANGERS[stranger.kind].calls && Math.hypot(stranger.x - wall.x, stranger.y - wall.y) < CALL_REACH
+  ));
 }
 
 export function approach(world, stranger) {

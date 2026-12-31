@@ -24,6 +24,7 @@ const BUBBLE_LIFT = 1.8;
 const BUBBLE_INK = 0x5c4633;
 const ROW_HEIGHT = 0.9;
 const WORD_WIDTH = 0.85;
+const KNOCKS = Object.freeze({ count: 3, seconds: 0.35, width: 1.6 });
 const BEFORE_EMOJI = / (?=\p{Extended_Pictographic})/gu;
 const UNBREAKABLE_SPACE = '\u00a0';
 const LINE = Object.freeze({ fontPx: 48, size: 0.46, leastPx: 12, widest: 7.5, padding: 0.25 });
@@ -209,6 +210,20 @@ export function createEffects(stage) {
     },
     showPictures(source, words) {
       hangBubble(source, buildPictureBubble(words));
+    },
+    knock(x, y) {
+      for (let i = 0; i < KNOCKS.count; i += 1) {
+        const ring = glyphSprite('circle', 1, { anchorY: 0.5, tint: CLAY, alpha: 0 });
+        ring.position.set(x, y);
+        const wait = i * KNOCKS.seconds;
+        const total = wait + KNOCKS.seconds * 2;
+        add(ring, total, (share) => {
+          const heard = (1 - share) * total - wait;
+          const spread = Math.max(0, heard / (KNOCKS.seconds * 2));
+          ring.setSize(0.3 + spread * KNOCKS.width);
+          ring.alpha = heard > 0 ? 1 - spread : 0;
+        });
+      }
     },
     burst(x, y, scale = 1) {
       const burst = glyphSprite('burst', 1, { anchorY: 0.5 });
