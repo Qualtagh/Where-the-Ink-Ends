@@ -90,7 +90,7 @@ export const TEXT = Object.freeze({
       'My son\'s house stands empty. Sleep there, and take what you need.',
       'An old bell stands in the north, across the stream. I wouldn\'t touch it.',
       'A short rest helps a little. Real wounds need food or sleep.',
-      'Soldiers of bone took a young man to the ruin in the south.',
+      'Soldiers of bone took a young man to the ruin across the stream.',
       'The cow is behind the house. Have some milk, she gives more than I can drink.',
       'That cat isn\'t mine. It only comes by when I\'ve milked the cow.',
       'There are people south of here. They\'d be glad of a hot meal.',
@@ -123,7 +123,7 @@ export const TEXT = Object.freeze({
   },
   sister: {
     memories: [
-      'Did you come past the ruin in the south? My brother is there. Maybe you saw him.',
+      'Did you come past the ruin across the stream? My brother is there. Maybe you saw him.',
       'They\'re only bones now, all of them. I keep wondering if he\'d know me.',
       'There was a picture of the two of us, in a chest by his bed. It must be all that\'s left of who he was.',
       'If you go there, please don\'t hurt him.',
