@@ -11,7 +11,9 @@ const HERO = { kind: 'hero', x: 8, y: 10 };
 const LANTERN = { gear: { offhand: 'lantern' } };
 
 function alone(member = {}, map = {}) {
-  return createWorld({ ...openMap({ width: 80, height: 60, party: [{ ...HERO, ...member }], ...map }), isWild: true });
+  const world = createWorld({ ...openMap({ width: 80, height: 60, party: [{ ...HERO, ...member }], ...map }), isWild: true });
+  world.campFound = true;
+  return world;
 }
 
 function isNoticed(member, { commands = [NIGHT], props = [] } = {}) {
@@ -51,6 +53,13 @@ test('panthers come to those without a light and bats to those with one', () => 
   };
   assert.deepEqual(visitorsOf({}), new Set(['panther']));
   assert.deepEqual(visitorsOf(LANTERN), new Set(['bat']));
+});
+
+test('nothing hunts by night until the camp is found', () => {
+  const world = alone({ x: 40, y: 30 });
+  world.campFound = false;
+  run(world, 20, [NIGHT]);
+  assert.equal(world.foes.length, 0);
 });
 
 test('nothing hunts near the first camp', () => {
