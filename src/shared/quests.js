@@ -2,25 +2,64 @@ import { isStanding } from './combat.js';
 import { collect } from './drops.js';
 import { isSettled } from './gate.js';
 import { take } from './items.js';
-import { OUTPOST_PLACE } from './outpost.js';
-import { hasTileWithin } from './plan.js';
 import { gainInsight, INSIGHT } from './skills.js';
 import { say } from './speech.js';
 import { TEXT } from './texts.js';
 
 export const QUEST = Object.freeze({ DONE: 'done', FAILED: 'failed' });
 
-const ROUND_REACH = 3;
+const EARSHOT = 9;
+const MUTTER_PAUSE = 8;
+const CRY_PAUSE = 3;
 
-export function talkOfBrother(world, sister) {
-  if (world.grudge) return say(world, sister, TEXT.sister.grudge);
-  if (world.quests.brother === QUEST.FAILED) return say(world, sister, TEXT.sister.mourning);
-  if (!isGarrisonWhole(world)) return mourn(world, sister);
-  if (world.quests.brother === QUEST.DONE) return say(world, sister, TEXT.sister.thankful);
-  if (take(world.bag, 'portrait')) return giveScarf(world, sister);
-  if (isSettled(world)) return say(world, sister, TEXT.sister.tooLate);
-  say(world, sister, TEXT.sister.memories[sister.told % TEXT.sister.memories.length]);
+export function talkToSister(world, sister) {
+  const { quests } = world;
+  const lines = TEXT.sister;
+  if (world.grudge) return say(world, sister, lines.grudge);
+  if (quests.brother === QUEST.FAILED) return tellInTurn(world, sister, lines.mourning, 'mourned');
+  if (quests.brother !== QUEST.DONE && take(world.bag, 'portrait')) return giveScarf(world, sister);
+  if (sister.told > 0 && quests.brotherHeard && !quests.sisterToldOfHim) {
+    quests.sisterToldOfHim = true;
+    return say(world, sister, lines.saysMyName);
+  }
+  if (quests.brother === QUEST.DONE) return say(world, sister, lines.thankful);
+  if (isSettled(world)) return say(world, sister, lines.tooLate);
+  say(world, sister, lines.memories[sister.told % lines.memories.length]);
   sister.told += 1;
+}
+
+export function talkToBrother(world, brother) {
+  world.quests.brotherHeard = true;
+  brother.quietUntil = world.time + MUTTER_PAUSE;
+  if (world.bag.portrait) return say(world, brother, TEXT.brother.seesPicture);
+  tellInTurn(world, brother, TEXT.brother.answers, 'brotherAnswered');
+}
+
+// Of all the soldiers of the ruin only he still speaks, so that whoever comes near can tell that he is not like the others.
+export function listenToBrother(world) {
+  const brother = world.foes.find(({ kind, blanked }) => kind === 'brother' && !blanked);
+  if (!brother) return;
+  if (!isStanding(brother)) {
+    world.quests.brother = QUEST.FAILED;
+    say(world, brother, TEXT.brother.lastWord);
+    return;
+  }
+  if (brother.hurt > 0 && world.time >= (brother.criesAgainAt ?? 0)) {
+    brother.criesAgainAt = world.time + CRY_PAUSE;
+    brother.quietUntil = world.time + MUTTER_PAUSE;
+    say(world, brother, TEXT.brother.hurt);
+    return;
+  }
+  if (world.time < (brother.quietUntil ?? 0) || !world.party.some((member) => isStanding(member) && Math.hypot(member.x - brother.x, member.y - brother.y) < EARSHOT)) return;
+  world.quests.brotherHeard = true;
+  brother.quietUntil = world.time + MUTTER_PAUSE;
+  tellInTurn(world, brother, TEXT.brother.mutters, 'brotherMuttered');
+}
+
+function tellInTurn(world, person, lines, counter) {
+  const told = world.quests[counter] ?? 0;
+  world.quests[counter] = told + 1;
+  say(world, person, lines[told % lines.length]);
 }
 
 function giveScarf(world, sister) {
@@ -28,18 +67,5 @@ function giveScarf(world, sister) {
   gainInsight(world, INSIGHT.quest);
   collect(world, 'scarf', 1, sister.x, sister.y);
   say(world, sister, TEXT.sister.scarf);
-}
-
-function mourn(world, sister) {
-  world.quests.brother = QUEST.FAILED;
-  say(world, sister, TEXT.sister.news);
-}
-
-function isGarrisonWhole(world) {
-  const { plan, sentries } = OUTPOST_PLACE;
-  return world.foes.filter((foe) => isStanding(foe) && foe.post && hasTileWithin(plan, spotOf(foe.post), ROUND_REACH)).length >= sentries.length;
-}
-
-function spotOf({ route: [[x, y]] }) {
-  return { x, y };
+  sister.told += 1;
 }

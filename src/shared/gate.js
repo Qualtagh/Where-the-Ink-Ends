@@ -1,7 +1,7 @@
 // The gate that the king's mages open during the flight, and what can be told from the time since the bell.
 export const GATE = Object.freeze({ x: 14.5, y: 33, light: 4.6 });
 export const ARRIVAL = Object.freeze({ x: 57, y: 153.4 });
-export const FLIGHT = Object.freeze({ surge: 3, opens: 10, warns: 60, closes: 85, rescue: 145 });
+export const FLIGHT = Object.freeze({ surge: 3, opens: 15, warns: 65, closes: 90, rescue: 150 });
 const OPENING_SECONDS = 0.8;
 const FADING_SECONDS = 3;
 const SMALLEST = 0.4;

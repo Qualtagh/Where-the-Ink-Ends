@@ -121,5 +121,5 @@ export function gainInsight(world, amount) {
 }
 
 export function learnFromFall(world, { kind }) {
-  if (!FOES[kind].people) gainInsight(world, Math.ceil(FOES[kind].health / HEALTH_PER_INSIGHT));
+  if (!FOES[kind].people && !FOES[kind].gentle) gainInsight(world, Math.ceil(FOES[kind].health / HEALTH_PER_INSIGHT));
 }

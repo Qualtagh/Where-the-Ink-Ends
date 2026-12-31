@@ -28,6 +28,7 @@ const LOOKS = Object.freeze({
   panther: { beast: 'blightPanther', height: 1.15, glow: 'faint' },
   bat: { beast: 'blightBat', height: 0.8, glow: 'blighted', aloft: 0.7 },
   hollow: { head: 'blightSkull', gear: { body: 'blightCoat', feet: 'blightBoot' }, weapon: 'blightSword', height: 1.8, glow: 'blighted' },
+  brother: { head: 'blightSkull', gear: { body: 'coat', feet: 'blightBoot' }, height: 1.8, glow: 'faint' },
 });
 const WEAPON_POINTS = Object.freeze({
   bow: -Math.PI / 4, crossbow: -Math.PI / 4, axe: (-Math.PI * 3) / 4, pickaxe: (-Math.PI * 3) / 4, trident: -Math.PI / 2, wand: -Math.PI / 4, sword: (Math.PI * 3) / 4, blightSword: (Math.PI * 3) / 4,

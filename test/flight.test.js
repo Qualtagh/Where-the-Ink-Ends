@@ -3,6 +3,7 @@ import test from 'node:test';
 import { COMMAND, EVENT, ORDER } from '../src/shared/commands.js';
 import { createFlow, spreadFlow, UNREACHED } from '../src/shared/flow.js';
 import { ARRIVAL, FLIGHT, GATE, isSettled } from '../src/shared/gate.js';
+import { hurt } from '../src/shared/combat.js';
 import { GRUDGE } from '../src/shared/goodwill.js';
 import { cellCentre, isBlank } from '../src/shared/grid.js';
 import { createMap, landAt } from '../src/shared/map.js';
@@ -13,7 +14,7 @@ import { REFUGE_SPOTS } from '../src/shared/refuge.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { TIDE } from '../src/shared/tide.js';
-import { distance, run, steer, wholeParty } from './field.js';
+import { addFoe, distance, run, steer, wholeParty } from './field.js';
 
 const MARGIN = 1;
 
@@ -109,8 +110,83 @@ test('the villagers run through the gate by themselves', () => {
   run(world, 0.05);
   world.hero.health = world.hero.maxHealth = 1e6;
   run(world, 40);
-  assert.deepEqual(world.folk.filter(({ kind, away }) => !away && !['mage', 'knight', 'gatekeeper'].includes(kind)), []);
+  assert.deepEqual(world.folk.filter(({ kind, away }) => !away && !ROYALS.includes(kind)), []);
   assert.ok(world.foes.filter(({ kind }) => kind === 'warden').every(({ blanked }) => blanked));
+});
+
+const ROYALS = ['mage', 'knight', 'gatekeeper'];
+const JUST_BEFORE_OPENING = FLIGHT.opens - 0.02;
+const personOf = (world, kind) => world.folk.find((person) => person.kind === kind);
+const stopHorde = (world) => { world.flight.due = -Infinity; };
+function calmFlight(seconds, party) {
+  const world = fleeing(village(party), seconds);
+  stopHorde(world);
+  return world;
+}
+
+test('nobody goes to the place of the gate before it opens', () => {
+  const world = calmFlight(FLIGHT.surge);
+  while (world.flight.time < FLIGHT.opens - 0.1) {
+    run(world, 0.5);
+    assert.ok([...world.folk.filter(({ away }) => !away), ...world.foes.filter(({ people }) => people)].every((person) => distance(person, GATE) > 8));
+  }
+});
+
+test('the old woman fetches her cow and leads her through the gate', () => {
+  const world = calmFlight(FLIGHT.surge);
+  const [elder, cow] = ['elder', 'cow'].map((kind) => personOf(world, kind));
+  const pasture = { x: cow.x, y: cow.y };
+  while (!cow.led) {
+    assert.ok(distance(cow, pasture) < 0.1);
+    run(world, 0.1);
+  }
+  while (!elder.away) {
+    run(world, 0.1);
+    assert.ok(distance(cow, elder) < 5);
+  }
+  run(world, 3);
+  assert.ok(cow.away);
+});
+
+test('an old woman who has not reached her cow when the gate opens still goes for her first', () => {
+  const world = calmFlight(JUST_BEFORE_OPENING);
+  run(world, 30);
+  assert.ok(personOf(world, 'cow').led && personOf(world, 'cow').away && personOf(world, 'elder').away);
+});
+
+test('the soldiers go out to fight a beast that threatens those on their way', () => {
+  const world = calmFlight(JUST_BEFORE_OPENING, [{ kind: 'hero', x: 27, y: 32 }]);
+  const beast = addFoe(world, 'rhino', 29, 32, { storms: true, speed: 0, charges: false, health: 60 });
+  world.foes = [beast];
+  run(world, 5);
+  assert.ok(ROYALS.includes(beast.slainBy?.kind));
+});
+
+test('the soldiers go back to the gate when nothing threatens anyone', () => {
+  const world = calmFlight(JUST_BEFORE_OPENING);
+  const knight = personOf(world, 'knight');
+  world.foes = [];
+  const post = { x: knight.x, y: knight.y };
+  Object.assign(knight, { x: 27, y: 33 });
+  run(world, 5);
+  assert.ok(distance(knight, post) < 1);
+});
+
+test('nobody who flees falls to the horde', () => {
+  const world = calmFlight(JUST_BEFORE_OPENING);
+  const beast = addFoe(world, 'bull', 30, 31);
+  const evacuees = [...world.folk, ...world.foes.filter(({ people }) => people)];
+  for (const person of evacuees) hurt(world, person, 1000, undefined, beast);
+  assert.ok(evacuees.every(({ health }) => health > 0));
+});
+
+test('the flight teaches nothing for what the others fell', () => {
+  const world = calmFlight(JUST_BEFORE_OPENING);
+  world.foes = [addFoe(world, 'rhino', 30, 31)];
+  const { insight } = world;
+  hurt(world, world.foes[0], 1000, undefined, personOf(world, 'knight'));
+  run(world, 0.05);
+  assert.equal(world.insight, insight);
 });
 
 test('nobody passes before the gate is open', () => {

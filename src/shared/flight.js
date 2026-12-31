@@ -1,12 +1,11 @@
 import { isStanding } from './combat.js';
 import { EVENT, ORDER } from './commands.js';
-import { ARRIVAL, FLIGHT, GATE, isFleeing, isGateOpen, isSettled } from './gate.js';
+import { beginEvacuation, bringRoyals, endEvacuation, evacuate, isInGate } from './evacuation.js';
+import { ARRIVAL, FLIGHT, isFleeing, isGateOpen, isSettled } from './gate.js';
 import { GRUDGE } from './goodwill.js';
-import { pushOutOfSolids } from './grid.js';
 import { calmFoes } from './horde.js';
-import { BODY_RADIUS, FOE_ORDER, FOE_PAUSE, FOES, isAnimal } from './kinds.js';
+import { FOE_ORDER, FOE_PAUSE, FOES, isAnimal } from './kinds.js';
 import { openSpotNear } from './map.js';
-import { faceAhead, stand, travel } from './motion.js';
 import { turnSky } from './night.js';
 import { hash } from './noise.js';
 import { settle } from './places.js';
@@ -20,12 +19,7 @@ import { standDown } from './watch.js';
 const ASKING_SECONDS = 30;
 const SECOND_RING_AFTER = 0.6;
 const HORDE = Object.freeze({ first: 1.5, growth: 0.06, fastest: 6, most: 110, away: 26, spread: 18, bullEvery: 45, southEvery: 3, southY: 55 });
-const FOLK_SPEED = 3.8;
-// As large as the gate is drawn, so that walking into any part of it counts.
-const THROUGH = Object.freeze({ halfWidth: 1.2, above: 3, below: 0.8 });
-const GATHER = 2.6;
 const HURT_SHARE = 0.5;
-const ROYALS = Object.freeze({ mage: { x: GATE.x - 1.9, y: GATE.y + 0.6 }, knight: { x: GATE.x + 2, y: GATE.y + 1 }, gatekeeper: { x: GATE.x + 1.8, y: GATE.y - 1.2 } });
 
 // One touch warns and the next one means it, because there is no way back.
 export function ringBell(world, bell) {
@@ -40,7 +34,8 @@ export function ringBell(world, bell) {
     return;
   }
   world.flight = { time: 0, due: 0, isOver: false };
-  for (const foe of world.foes) if (FOES[foe.kind].people) flee(foe);
+  for (const foe of world.foes) if (FOES[foe.kind].people) standDown(foe);
+  beginEvacuation(world);
   say(world, speakerOf(world), TEXT.flight.rung);
 }
 
@@ -52,14 +47,13 @@ export function advanceFlight(world, dt) {
   const comes = (moment) => before < moment && flight.time >= moment;
   if (comes(FLIGHT.surge)) say(world, speakerOf(world), TEXT.flight.surge);
   if (comes(FLIGHT.opens)) {
-    placeFolk(world, ROYALS);
+    bringRoyals(world);
     say(world, neighbour(world, 'mage'), TEXT.flight.open);
   }
   if (comes(FLIGHT.warns)) say(world, neighbour(world, 'mage'), TEXT.flight.closing);
   if (comes(FLIGHT.closes)) for (const person of world.folk) person.away = true;
   if (flight.time >= FLIGHT.surge) sendHorde(world, dt);
-  for (const person of world.folk) if (!person.away && !ROYALS[person.kind]) person.away = runToGate(world, person, dt);
-  for (const foe of world.foes) if (foe.flees && !foe.blanked) foe.blanked = runToGate(world, foe, dt);
+  evacuate(world, dt);
   const isThrough = isGateOpen(world) && isStanding(world.hero) && isInGate(world.hero);
   if (isThrough || flight.time >= FLIGHT.rescue) arrive(world, !isThrough);
 }
@@ -102,8 +96,9 @@ function moveIn(world) {
   wardens.forEach((warden, i) => {
     const route = REFUGE_SPOTS.wardens[i % REFUGE_SPOTS.wardens.length];
     const [[x, y]] = route;
-    Object.assign(warden, { x, y, vx: 0, vy: 0, blanked: false, flees: false, post: { ...warden.post, route, leg: 0, looked: 0 } });
+    Object.assign(warden, { x, y, vx: 0, vy: 0, blanked: false, post: { ...warden.post, route, leg: 0, looked: 0 } });
   });
+  endEvacuation(world);
 }
 
 function placeFolk(world, spots) {
@@ -113,25 +108,6 @@ function placeFolk(world, spots) {
 function carryOut(member) {
   const wounds = member.maxHealth * HURT_SHARE;
   Object.assign(member, { wounds, health: member.maxHealth - wounds, revival: 0 });
-}
-
-function flee(foe) {
-  standDown(foe);
-  foe.flees = true;
-}
-
-function runToGate(world, person, dt) {
-  person.speed ??= FOLK_SPEED;
-  person.gait = 1;
-  const away = distanceTo(person, GATE);
-  if (isGateOpen(world) && isInGate(person)) return true;
-  if (!isGateOpen(world) && away < GATHER) stand(world, person, dt);
-  else {
-    travel(world, person, GATE, dt);
-    faceAhead(person);
-  }
-  pushOutOfSolids(world.map.grid, person, BODY_RADIUS);
-  return false;
 }
 
 function sendHorde(world, dt) {
@@ -164,14 +140,6 @@ function neighbour(world, kind) {
 
 function speakerOf({ hero, party }) {
   return [hero, ...party].find((member) => isStanding(member) && !isAnimal(member.kind));
-}
-
-function isInGate({ x, y }) {
-  return Math.abs(x - GATE.x) < THROUGH.halfWidth && y > GATE.y - THROUGH.above && y < GATE.y + THROUGH.below;
-}
-
-function distanceTo({ x, y }, spot) {
-  return Math.hypot(spot.x - x, spot.y - y);
 }
 
 export function isReadyToLeave(world) {

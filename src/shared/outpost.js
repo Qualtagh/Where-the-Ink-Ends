@@ -37,7 +37,7 @@ const SENTRIES = Object.freeze([
   { kind: 'hollow', route: [[67.6, 40.4], [67.6, 42.4], [63.6, 42.9], [67.6, 42.4]] },
   { kind: 'hollow', route: [[72.8, 42], [76.4, 43.2], [76.4, 48.4], [72.8, 47.8]] },
   { kind: 'hollow', route: [[75.2, 41.4]], facing: Math.PI * 0.7 },
-  { kind: 'hollow', route: [[64.4, 47.4], [71, 48]] },
+  { kind: 'brother', route: [[64.4, 47.4], [71, 48]] },
 ]);
 
 function outpostProps() {

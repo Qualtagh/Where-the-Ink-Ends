@@ -19,6 +19,7 @@ import { createMap, openSpotNear } from './map.js';
 import { commandCompanion, commandHero, findCamp, postAt, rest, tendFallen } from './party.js';
 import { learn, learnFromFall } from './skills.js';
 import { settle } from './places.js';
+import { listenToBrother } from './quests.js';
 import { burn, setUpProps } from './props.js';
 import { createTrail, isLost } from './search.js';
 import { callVisitors, createMember, leaveStranger, meetStrangers } from './strangers.js';
@@ -43,7 +44,7 @@ export function createWorld(map = createMap()) {
     chaseFlow: createFlow(map.grid), breachFlows: Object.fromEntries(BREACHES.map((breaches) => [breaches, createFlow(map.grid, { breaches })])), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, trail: createTrail(), breachFlowsDue: [],
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, second: false, autoAttack: false, running: false },
-    folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
+    folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
     hearths: map.fires.map(({ x, y }, i) => ({ kind: 'campfire', x, y, id: FIRST_HEARTH_ID + i, health: 1 })),
     places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], coveted: null, sold: [], quests: {}, tideOwed: 0, raids: 0, untilRaid: 0, isBeaconLost: false, campFound: false, flight: null, insight: 0, learned: [], opened: [],
   };
@@ -175,7 +176,7 @@ function advance(world, dt) {
   const foes = world.foes.filter(({ blanked }) => !blanked);
   fillCrowd(world.foeCrowd, [...foes, ...world.nests.filter((nest) => !nest.closed && !nest.blanked)]);
 
-  for (const actor of [...party, ...world.foes]) cool(actor, dt);
+  for (const actor of [...party, ...world.foes, ...world.folk]) cool(actor, dt);
   passOnControl(world, standing, dt);
   explore(world);
   hide(world);
@@ -201,6 +202,7 @@ function advance(world, dt) {
   meetStrangers(world);
   callVisitors(world);
   greet(world);
+  listenToBrother(world);
   findCamp(world);
   if (map.isErased) {
     advanceFront(world, dt);
@@ -209,7 +211,7 @@ function advance(world, dt) {
   for (const member of party) rest(world, member, dt);
   for (const foe of world.foes.filter((each) => !isStanding(each))) {
     dropLoot(world, foe);
-    learnFromFall(world, foe);
+    if (!foe.slainBy?.flees) learnFromFall(world, foe);
     if (foe.post) witnessFall(world, foe);
   }
   world.foes = world.foes.filter((foe) => isStanding(foe) && !foe.gone);

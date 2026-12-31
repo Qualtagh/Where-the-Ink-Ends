@@ -2,13 +2,14 @@ import { isStanding } from './combat.js';
 import { EVENT } from './commands.js';
 import { collect, scatter } from './drops.js';
 import { openOffers } from './exchange.js';
+import { cryOf } from './evacuation.js';
 import { isReadyToLeave, ringBell } from './flight.js';
 import { isFleeing, isSettled } from './gate.js';
 import { makeAmends } from './goodwill.js';
 import { SKY } from './night.js';
 import { PROP_KINDS, removeProp, setSolid, USE } from './props.js';
 import { openBranch } from './skills.js';
-import { talkOfBrother } from './quests.js';
+import { talkToBrother, talkToSister } from './quests.js';
 import { sleep } from './sleep.js';
 import { say } from './speech.js';
 import { approach, callThroughWall, STRANGERS } from './strangers.js';
@@ -27,6 +28,7 @@ export const FOLK = Object.freeze({
   trader: {},
   sister: {},
   warden: { lines: TEXT.warden.lines },
+  brother: {},
   mage: { lines: TEXT.mage.lines },
   knight: { lines: TEXT.knight.lines },
   gatekeeper: { lines: TEXT.gatekeeper.lines },
@@ -45,13 +47,14 @@ export function isUsable(thing) {
 
 export function useThing(world, thing) {
   if (isTaking(thing)) world.misdeeds.push({ spot: thing });
-  if (FOLK[thing.kind]) (meet[thing.kind] ?? talk)(world, thing);
+  if (FOLK[thing.kind] && isFleeing(world) && cryOf(world, thing)) say(world, thing, cryOf(world, thing));
+  else if (FOLK[thing.kind]) (meet[thing.kind] ?? talk)(world, thing);
   else if (STRANGERS[thing.kind]) {
     if (world.strangers.includes(thing)) approach(world, thing);
   } else useProp[PROP_KINDS[thing.kind].use](world, thing);
 }
 
-const meet = { cow: milk, trader: openOffers, campfire: openOffers, sister: talkOfBrother, elder: consult };
+const meet = { cow: milk, trader: openOffers, campfire: openOffers, sister: talkToSister, brother: talkToBrother, elder: consult };
 
 const useProp = {
   [USE.TAKE](world, prop) {

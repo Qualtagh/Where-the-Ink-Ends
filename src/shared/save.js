@@ -17,9 +17,9 @@ const WORLD_FACTS = Object.freeze([
 ]);
 const BODY_FACTS = Object.freeze(['id', 'kind', 'x', 'y', 'vx', 'vy', 'aim', 'health', 'cooldown', 'swing', 'hurt']);
 const MEMBER_FACTS = Object.freeze([...BODY_FACTS, 'weapon', 'keptBare', 'gear', 'sinceHurt', 'wounds', 'revival', 'unseen']);
-const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'slam', 'dazed', 'steadied', 'courageAge', 'brave', 'awake', 'notice', 'provoked', 'patience', 'post', 'raids', 'storms', 'flees', 'gear', 'armour', 'damage', 'told']);
+const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'slam', 'dazed', 'steadied', 'courageAge', 'brave', 'awake', 'notice', 'provoked', 'patience', 'post', 'raids', 'storms', 'flees', 'cried', 'gear', 'armour', 'damage', 'told']);
 const NEST_FACTS = Object.freeze(['id', 'health', 'left', 'untilNext', 'awake', 'provoked', 'vigil', 'hurt', 'closed']);
-const FOLK_FACTS = Object.freeze(['id', 'x', 'y', 'away', 'told', 'urged', 'fullAt']);
+const FOLK_FACTS = Object.freeze(['id', 'x', 'y', 'away', 'told', 'urged', 'fullAt', 'flees', 'led', 'cried']);
 
 export function writeSave(world) {
   return JSON.stringify({

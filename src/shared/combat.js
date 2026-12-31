@@ -51,7 +51,7 @@ export function isOffGuard(foe) {
 }
 
 export function isPeaceful(world, foe) {
-  return FOES[foe.kind]?.people === true && !world.grudge;
+  return FOES[foe.kind]?.gentle === true || (FOES[foe.kind]?.people === true && !world.grudge);
 }
 
 export function sees(world, from, target) {
@@ -133,7 +133,7 @@ export function hurt(world, target, blow, harm, source = null) {
   const damage = blow * meetGuard(world, target, source);
   const offGuard = isOffGuard(target);
   const isPartysDoing = source === null;
-  const surprised = isPartysDoing && offGuard && target.notice < WARY_NOTICE;
+  const surprised = isPartysDoing && offGuard && !FOES[target.kind].gentle && target.notice < WARY_NOTICE;
   const factor = (target.takes?.[harm] ?? 1) * (surprised ? SURPRISE_FACTOR * (knows(world, 'ambush') ? 2 : 1) : 1) * (harm === HARM.FIRE ? heatOf(world, target) : 1);
   const harmDone = Math.min(target.health, damage * factor * (1 - (target.dazed > 0 ? 0 : target.armour ?? 0)));
   target.health -= harmDone;
@@ -264,13 +264,18 @@ function leap(actor, angle) {
   actor.vy += Math.sin(angle) * HEAVY.leap;
 }
 
+// A blade swung at foes passes by the peaceful among them.
 function sweep(world, actor, angle, { arc, harm }, force = 1) {
+  const struck = [];
   forEachNear(world.foeCrowd, actor.x, actor.y, actor.reach + LARGEST_FOE, (foe, distance) => {
-    if (distance < actor.reach + foe.size + BLADE_WIDTH && turnBetween(angle, actor, foe) < arc && sees(world, actor, foe)) {
-      if (force > 1) stagger(world, actor, foe);
-      hurt(world, foe, powerOf(actor) * force, harm);
-    }
+    if (distance < actor.reach + foe.size + BLADE_WIDTH && turnBetween(angle, actor, foe) < arc && sees(world, actor, foe)) struck.push(foe);
   });
+  const isMeantForFoes = struck.some((foe) => !isPeaceful(world, foe));
+  for (const foe of struck) {
+    if (isMeantForFoes && isPeaceful(world, foe)) continue;
+    if (force > 1) stagger(world, actor, foe);
+    hurt(world, foe, powerOf(actor) * force, harm);
+  }
 }
 
 function stagger(world, actor, foe) {

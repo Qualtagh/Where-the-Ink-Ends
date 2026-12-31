@@ -1,4 +1,4 @@
-import { hurt, isPeaceful, isStanding, sees } from './combat.js';
+import { hurt, isPeaceful, isStanding, LARGEST_FOE, sees } from './combat.js';
 import { EVENT } from './commands.js';
 import { forEachNear, nearestOf } from './crowd.js';
 import { ATTACK } from './items.js';
@@ -27,7 +27,7 @@ function isOnGround(ground, { x, y }) {
 
 // People with a grudge go for whoever enters the place they guard, and leave others alone.
 export function isQuarry(world, foe, member) {
-  return !isPerson(foe) || (!isPeaceful(world, foe) && isOnGround(groundOf(world, foe), member));
+  return !isPeaceful(world, foe) && (!isPerson(foe) || isOnGround(groundOf(world, foe), member));
 }
 
 export function isWary(world, foe) {
@@ -39,15 +39,39 @@ export function driveOffBeasts(world, warden, dt) {
   const beast = beastToFight(world, warden);
   if (!beast) return false;
   warden.gait = 1;
-  if (Math.hypot(beast.x - warden.x, beast.y - warden.y) > FOE_REACH + beast.size || !sees(world, warden, beast)) {
-    travel(world, warden, beast, dt);
-    faceAhead(warden);
-    return true;
-  }
-  face(warden, beast);
-  stand(world, warden, dt);
-  if (warden.cooldown <= 0) strike(world, warden, beast);
+  fightBeast(world, warden, beast, dt);
   return true;
+}
+
+export function fightBeast(world, fighter, beast, dt) {
+  if (!isInReach(world, fighter, beast)) {
+    travel(world, fighter, beast, dt);
+    faceAhead(fighter);
+    return;
+  }
+  face(fighter, beast);
+  stand(world, fighter, dt);
+  if (fighter.cooldown <= 0) strike(world, fighter, beast);
+}
+
+export function strikeInPassing(world, fighter) {
+  if (fighter.cooldown > 0) return;
+  const beast = nearestOf(world.foeCrowd, fighter.x, fighter.y, reachOf(fighter) + LARGEST_FOE, (other) => isBeast(other) && isInReach(world, fighter, other));
+  if (!beast) return;
+  face(fighter, beast);
+  strike(world, fighter, beast);
+}
+
+export function isBeast(foe) {
+  return FOES[foe.kind] !== undefined && !isPerson(foe) && isStanding(foe);
+}
+
+function reachOf({ reach = FOE_REACH }) {
+  return reach;
+}
+
+function isInReach(world, fighter, beast) {
+  return Math.hypot(beast.x - fighter.x, beast.y - fighter.y) <= reachOf(fighter) + beast.size && sees(world, fighter, beast);
 }
 
 function beastToFight(world, warden) {
@@ -57,16 +81,17 @@ function beastToFight(world, warden) {
     Math.hypot(beast.x - warden.x, beast.y - warden.y) < NEAR.warden && Math.hypot(beast.x - x, beast.y - y) < NEAR.post && sees(world, warden, beast)
   );
   return nearestOf(world.foeCrowd, warden.x, warden.y, HEARS_WITHIN, (other) => (
-    FOES[other.kind] !== undefined && !isPerson(other) && isStanding(other) && (isOnGround(ground, other) || isTooNear(other))
+    isBeast(other) && (isOnGround(ground, other) || isTooNear(other))
   ));
 }
 
-function strike(world, warden, beast) {
-  warden.cooldown = FOE_PAUSE;
-  warden.swing = 0.18;
-  world.events.push({ type: EVENT.SWING, attack: ATTACK.SLASH, x: warden.x, y: warden.y, angle: warden.aim });
-  forEachNear(world.foeCrowd, warden.x, warden.y, RILED_WITHIN, (other) => { if (FOES[other.kind] && !isPerson(other)) other.rival = warden; });
-  hurt(world, beast, warden.damage, HARM.CUT, warden);
+function strike(world, fighter, beast) {
+  const { pause = FOE_PAUSE, x, y, aim: angle, reach } = fighter;
+  fighter.cooldown = pause;
+  fighter.swing = 0.18;
+  world.events.push({ type: EVENT.SWING, attack: ATTACK.SLASH, x, y, angle, reach });
+  forEachNear(world.foeCrowd, x, y, RILED_WITHIN, (other) => { if (isBeast(other)) other.rival = fighter; });
+  hurt(world, beast, fighter.damage, HARM.CUT, fighter);
 }
 
 // A beast turns on the guard who fights it or its pack.

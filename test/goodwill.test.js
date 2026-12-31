@@ -3,7 +3,6 @@ import test from 'node:test';
 import { hurt } from '../src/shared/combat.js';
 import { COMMAND, EVENT } from '../src/shared/commands.js';
 import { AMENDS, GRUDGE } from '../src/shared/goodwill.js';
-import { createMap } from '../src/shared/map.js';
 import { foeAt, usableAt } from '../src/shared/pointing.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
@@ -212,28 +211,4 @@ test('nobody trades with one who wronged them', () => {
   const { world, buy } = market(priceOf('shield'), { grudge: GRUDGE.WRONG });
   buy('shield');
   assert.equal(countOf(world, 'shield'), 0);
-});
-
-function sisterOnRealMap() {
-  const world = createWorld(createMap());
-  const sister = world.folk.find(({ kind }) => kind === 'sister');
-  Object.assign(world.hero, { x: sister.x - 1, y: sister.y + 0.5 });
-  const talk = () => run(world, 0.6, [{ type: COMMAND.USE, targetId: sister.id }]).filter(({ type }) => type === EVENT.SPOKE).length;
-  return { world, talk };
-}
-
-test('the picture is thanked for at the first meeting too, when nobody in the ruin has died', () => {
-  const { world, talk } = sisterOnRealMap();
-  world.bag.portrait = 1;
-  talk();
-  assert.equal(countOf(world, 'scarf'), 1);
-  assert.equal(world.bag.portrait, undefined);
-});
-
-test('the picture pays nothing once a soldier of the ruin has died', () => {
-  const { world, talk } = sisterOnRealMap();
-  world.foes.find(({ kind }) => kind === 'hollow').health = 0;
-  world.bag.portrait = 1;
-  assert.equal(talk(), 1);
-  assert.equal(countOf(world, 'scarf'), 0);
 });

@@ -47,6 +47,8 @@ export const FOES = Object.freeze({
   bat: { health: 2, speed: 4.8, damage: 1, size: 0.24, sight: 14, patience: 6, flutters: true, takes: { [HARM.CLAW]: 3 } },
   warden: { health: 30, speed: 3.6, damage: 4, size: 0.34, sight: 14, patience: 12, people: true, guard: { offhand: 'shield', armour: 0.5, damage: 6 } },
   hollow: { health: 22, gift: WON_BY.BONE, speed: 2.6, damage: 5, size: 0.36, sight: 16, patience: 25, breaches: HARM.CUT, guard: { offhand: 'blightShield', armour: 0.7, damage: 7 }, takes: { [HARM.PIERCE]: 0.4 } },
+  // Something of him is left, and he harms nobody.
+  brother: { health: 22, speed: 2.6, damage: 0, size: 0.36, sight: 16, patience: 25, gentle: true, takes: { [HARM.PIERCE]: 0.4 } },
 });
 
 export const FOE_ORDER = Object.freeze([

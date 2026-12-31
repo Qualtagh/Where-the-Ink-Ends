@@ -3,7 +3,7 @@ import test from 'node:test';
 import { hurt } from '../src/shared/combat.js';
 import { GRUDGE } from '../src/shared/goodwill.js';
 import { createWorld } from '../src/shared/simulation.js';
-import { isWary } from '../src/shared/wardens.js';
+import { isWary, strikeInPassing } from '../src/shared/wardens.js';
 import { addFoe, distance, openMap, run } from './field.js';
 
 const POST = [20, 10];
@@ -40,6 +40,16 @@ test('a beast bites back at the guard who fights it', () => {
   addFoe(world, 'rhino', 17, 10, { interest: 0, nest: { x: 17, y: 19, left: 0 } });
   run(world, 6);
   assert.ok(warden.health < warden.maxHealth);
+});
+
+test('a guard on its way strikes what comes within reach', () => {
+  const { world, warden } = guarded();
+  const near = addFoe(world, 'rhino', 21, 10, { speed: 0, charges: false });
+  run(world, 0.05);
+  near.health = near.maxHealth;
+  Object.assign(warden, { x: 20, y: 10, cooldown: 0 });
+  strikeInPassing(world, warden);
+  assert.ok(near.health < near.maxHealth && warden.cooldown > 0);
 });
 
 test('nobody blames the party for a guard who falls to beasts', () => {
