@@ -41,6 +41,10 @@ export function dressPage() {
     'worn-ring': tools.wreath({
       width: 50, height: 50, tone: TONE.BRIGHT, rings: [{ glyphs: ['✦'], count: 20, inset: 3, size: 7 }],
     }),
+    'chart-ring': tools.wreath({
+      width: 200, height: 200, tone: TONE.GOLD,
+      rings: [{ glyphs: ['❧', '✤'], count: 40, inset: 9, size: 14, turn: Math.PI / 2 }],
+    }),
     'crest-ring': tools.wreath({
       width: 320, height: 116, tone: TONE.GOLD, rings: [{ glyphs: ['❧', '⁕'], count: 56, inset: 8, size: 12, turn: Math.PI / 2 }],
     }),

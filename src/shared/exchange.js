@@ -1,10 +1,11 @@
 import { EVENT } from './commands.js';
 import { collect } from './drops.js';
+import { isSettled } from './gate.js';
 import { holdsAll, spend } from './goodwill.js';
 
 export const EXCHANGE_REACH = 4;
 
-// A rare thing is given once, a stored one only while it lies in the storehouse, and one for the front only after a nest is closed.
+// A rare thing is given once, a stored one only while it lies in the storehouse, one for the front only after a nest is closed, and one for the calm land only there.
 export const OFFERS = Object.freeze({
   trader: [
     { asks: { wood: 5 }, item: 'milk', count: 1 },
@@ -14,6 +15,7 @@ export const OFFERS = Object.freeze({
     { asks: { wood: 14, stone: 6 }, item: 'shield', count: 1, rare: true },
     { asks: { wood: 10, stone: 12, herb: 6 }, item: 'ring', count: 1, stored: true },
     { asks: { herb: 5, cloth: 2 }, item: 'medkit', count: 1 },
+    { asks: { wood: 6 }, item: 'map', count: 1, rare: true, afterFlight: true },
   ],
   table: [
     { asks: { stone: 2 }, item: 'wall', count: 2 },
@@ -37,6 +39,7 @@ export function openOffers(world, source) {
 export function isOffered(world, offer) {
   if (offer.stored) return storeOf(world, offer) !== undefined;
   if (offer.forFront) return world.nests.some(({ closed }) => closed);
+  if (offer.afterFlight && !isSettled(world)) return false;
   return !offer.rare || !world.sold.includes(offer.item);
 }
 

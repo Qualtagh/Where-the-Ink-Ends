@@ -146,6 +146,7 @@ const RECIPES = Object.freeze({
   ...toned('curly', '👨‍🦱'),
   ...toned('scarf', '🧣'),
   ...toned('portrait', '🖼️'),
+  ...toned('map', '🗺️'),
   ...toned('mage', '🧙'),
   ...toned('royalGuard', '💂'),
   ...toned('youth', '🧑'),

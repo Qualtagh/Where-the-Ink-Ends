@@ -161,6 +161,14 @@ test('trade takes the price and hands over the goods, and a rare thing only once
   assert.deepEqual(world.bag, priceOf('shield'));
 });
 
+test('a map is sold only after the flight', () => {
+  for (const [flight, count] of [[null, 0], [{ time: 90, isOver: true, arrivedAt: 0 }, 1]]) {
+    const { world, buy } = market(priceOf('map'), { flight });
+    buy('map');
+    assert.equal(countOf(world, 'map'), count);
+  }
+});
+
 test('what is bought from the store is no longer in its chest', () => {
   const { world, buy } = market(priceOf('ring', 2));
   buy('ring');

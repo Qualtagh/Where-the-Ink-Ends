@@ -1,5 +1,6 @@
 import { COMMAND } from '../shared/commands.js';
 import { hasShield } from '../shared/second-action.js';
+import { createChart } from './chart.js';
 import { createCompany } from './company.js';
 import { isTouchFirst } from './controls.js';
 import { createDrag } from './drag.js';
@@ -48,7 +49,8 @@ export function createPanel(world, controls, tooltip, menu) {
     element('div', 'rows', hotbar.view, company.view),
     element('div', 'band'),
   );
-  const panel = element('div', 'panel', crest, board);
+  const chart = createChart(world);
+  const panel = element('div', 'panel', chart.view, element('div', 'book', crest, board));
   const sky = iconButton('glyph', 'Day or night', () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
   tooltip.explain(sky, () => ({ text: world.night ? 'Day' : 'Night' }));
   menu.add(sky);
@@ -71,7 +73,8 @@ export function createPanel(world, controls, tooltip, menu) {
   }));
 
   return {
-    update() {
+    update(seconds) {
+      chart.update(seconds);
       write(sky, world.night ? MARK.NIGHT : MARK.DAY);
       setHidden(waiting, world.party.length === 1);
       company.update();

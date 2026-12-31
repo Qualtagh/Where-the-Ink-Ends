@@ -52,6 +52,7 @@ export const ITEMS = Object.freeze({
   vase: { label: 'Vase: throw to distract sentries', thrown: ATTACK.VASE },
   bone: { label: 'Bone' },
   scarf: { label: 'Scarf: harder to notice', place: PLACE.CHARM, hush: 1 },
+  map: { label: 'Map' },
   portrait: { label: 'Picture of a brother and sister' },
   stew: { label: 'Stew: heals everyone', heals: 16, shared: true },
   medkit: { label: 'Healer\'s bag: fully heals everyone', heals: 100, shared: true },

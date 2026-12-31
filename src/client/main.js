@@ -62,7 +62,7 @@ app.ticker.add((ticker) => {
   view.update(seconds, controls.pointed(), controls.revealing(), controls.planned());
   stage.follow(world.hero, seconds);
   stage.drawLight(world.night, seconds);
-  panel.update();
+  panel.update(seconds);
   keeper.update(seconds);
 });
 keepSaving(world, localStorage);
