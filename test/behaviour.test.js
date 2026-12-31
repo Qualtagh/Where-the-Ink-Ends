@@ -236,6 +236,23 @@ test('a foe does not see a way through a secret door', () => {
   assert.equal(world.props.size, 20);
 });
 
+function lossThroughWall(kind, changes) {
+  const world = createWorld(openMap({ walls: [[10, 0, 10.5, 20]] }));
+  const [hero] = aloneWith(world, 'hero');
+  Object.assign(hero, { x: 9.75, y: 10 });
+  addFoe(world, kind, 10.75, 10, changes);
+  run(world, 3);
+  return hero.maxHealth - hero.health;
+}
+
+test('a foe does not bite through a wall', () => {
+  assert.equal(lossThroughWall('spider'), 0);
+});
+
+test('the bull\'s blow does not reach through a wall', () => {
+  assert.equal(lossThroughWall('bull', { slam: 0.1 }), 0);
+});
+
 test('a rat does not break a wall', () => {
   const { world } = besiegedHero('rat', wallAcross(12, 20));
   run(world, 8);

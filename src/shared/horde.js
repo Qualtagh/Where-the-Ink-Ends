@@ -112,13 +112,13 @@ export function commandFoe(world, foe, dt) {
     else prowlHome(world, foe, dt);
     return;
   }
-  if (foe.slams && distance < SLAM.from && foe.cooldown <= 0) {
+  if (foe.slams && distance < SLAM.from && foe.cooldown <= 0 && sees(world, foe, prey)) {
     face(foe, prey);
     foe.slam = SLAM.windUp;
     world.events.push({ type: EVENT.SLAM_BEGUN, foe });
     return;
   }
-  if (distance < FOE_REACH + foe.size) {
+  if (distance < FOE_REACH + foe.size && sees(world, foe, prey)) {
     face(foe, prey);
     stand(world, foe, dt);
     if (foe.cooldown <= 0 && !foe.slams) bite(world, foe, prey);
@@ -275,7 +275,7 @@ function charge(world, foe, dt) {
   foe.gait = CHARGE.pace;
   walk(world, foe, Math.cos(foe.aim), Math.sin(foe.aim), dt);
   const prey = nearestPrey(world, foe);
-  const hit = prey && Math.hypot(prey.x - foe.x, prey.y - foe.y) < CHARGE.reach;
+  const hit = prey && Math.hypot(prey.x - foe.x, prey.y - foe.y) < CHARGE.reach && sees(world, foe, prey);
   if (hit) bite(world, foe, prey);
   if (!hit && foe.charge > 0) return;
   foe.charge = 0;
@@ -294,7 +294,9 @@ function slam(world, foe, dt) {
   foe.slam = 0;
   foe.cooldown = SLAM.pause;
   world.events.push({ type: EVENT.SLAMMED, x, y });
-  forEachNear(world.partyCrowd, x, y, SLAM.reach, (member) => hurt(world, member, SLAM.damage, undefined, foe));
+  forEachNear(world.partyCrowd, x, y, SLAM.reach, (member) => {
+    if (sees(world, foe, member)) hurt(world, member, SLAM.damage, undefined, foe);
+  });
   const near = [];
   forEachNear(world.propCrowd, x, y, SLAM.reach, (prop) => { if (prop.solid) near.push(prop); });
   for (const prop of near) if (prop.health > 0) batter(world, prop, SLAM.damage);
