@@ -111,6 +111,7 @@ button {
   align-items: center;
   min-width: 0;
   filter: var(--binding);
+  isolation: isolate;
 }
 
 .chart {
@@ -149,7 +150,6 @@ button {
   gap: 2px;
   padding: 4px 30px 0;
   margin-bottom: -12px;
-  isolation: isolate;
   pointer-events: auto;
 }
 
@@ -440,6 +440,7 @@ button {
 
 .action {
   position: relative;
+  z-index: 1;
   width: 36px;
   height: 44px;
   color: var(--gold);
@@ -1033,7 +1034,11 @@ button {
   }
 
   .crest {
-    margin-bottom: -2px;
+    margin-bottom: 2px;
+  }
+
+  .slope {
+    height: calc(var(--slot) + 10px);
   }
 
   .hotbar {
