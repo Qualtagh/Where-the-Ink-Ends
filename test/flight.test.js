@@ -6,6 +6,7 @@ import { ARRIVAL, FLIGHT, GATE, isSettled } from '../src/shared/gate.js';
 import { GRUDGE } from '../src/shared/goodwill.js';
 import { cellCentre, isBlank } from '../src/shared/grid.js';
 import { createMap, landAt } from '../src/shared/map.js';
+import { HARM } from '../src/shared/materials.js';
 import { blankBehind, FRONT } from '../src/shared/erasure.js';
 import { ignite } from '../src/shared/props.js';
 import { REFUGE_SPOTS } from '../src/shared/refuge.js';
@@ -49,7 +50,7 @@ const linesOf = (events) => events.filter(({ type }) => type === EVENT.SPOKE).ma
 
 test('no way leads from the village to the edge of the page', () => {
   const { map: { grid } } = village();
-  const flow = createFlow(grid, { breaches: true });
+  const flow = createFlow(grid, { breaches: HARM.CRUSH });
   spreadFlow(grid, flow, [{ x: 29, y: 31 }]);
   const reached = [...flow.costs.keys()].filter((cell) => flow.costs[cell] !== UNREACHED).map((cell) => cellCentre(grid, cell));
   assert.ok(reached.length > 1000);

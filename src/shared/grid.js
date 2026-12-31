@@ -3,7 +3,7 @@ export const CELL = 0.5;
 export function createGrid(width, height) {
   const columns = Math.ceil(width / CELL);
   const rows = Math.ceil(height / CELL);
-  return { width, height, columns, rows, solid: new Uint8Array(columns * rows), tough: new Uint16Array(columns * rows), slow: new Uint8Array(columns * rows), hot: new Uint8Array(columns * rows), blank: new Uint8Array(columns * rows), tide: new Uint16Array(rows).fill(columns) };
+  return { width, height, columns, rows, solid: new Uint8Array(columns * rows), tough: new Uint16Array(columns * rows), bladeproof: new Uint8Array(columns * rows), slow: new Uint8Array(columns * rows), hot: new Uint8Array(columns * rows), blank: new Uint8Array(columns * rows), tide: new Uint16Array(rows).fill(columns) };
 }
 
 export function cellAt(grid, x, y) {

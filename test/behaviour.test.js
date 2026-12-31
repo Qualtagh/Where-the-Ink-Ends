@@ -206,24 +206,27 @@ function besiegedHero(kind, props) {
   return { world, hero, foe };
 }
 
-test('a hollow one breaks through a wall that shuts it out', () => {
-  const { world, hero, foe } = besiegedHero('hollow', wallAcross(12, 20));
+test('a rhino breaks through a wall that shuts it out', () => {
+  const { world, hero, foe } = besiegedHero('rhino', wallAcross(12, 20));
   run(world, 10);
   assert.ok(world.props.size < 20);
   assert.ok(distance(foe, hero) < 2);
 });
 
-test('a rhino breaks down a closed door', () => {
-  const { world, hero, foe } = besiegedHero('rhino', wallAcross(12, 20, 'door'));
-  const [door] = [...world.props.values()].filter(({ kind }) => kind === 'door');
-  setSolid(world, door, true);
-  run(world, 10);
-  assert.equal(world.props.has(door.id), false);
-  assert.ok(distance(foe, hero) < 2);
-});
+for (const kind of ['rhino', 'hollow']) {
+  test(`a ${kind} breaks down a closed door`, () => {
+    const { world, hero, foe } = besiegedHero(kind, wallAcross(12, 20, 'door'));
+    const [door] = [...world.props.values()].filter((prop) => prop.kind === 'door');
+    setSolid(world, door, true);
+    run(world, 12);
+    assert.equal(world.props.has(door.id), false);
+    assert.equal(world.props.size, 19);
+    assert.ok(distance(foe, hero) < 2);
+  });
+}
 
 test('a foe walks around a short wall instead of breaking it', () => {
-  const { world, hero, foe } = besiegedHero('hollow', wallAcross(12, 20).slice(9, 12));
+  const { world, hero, foe } = besiegedHero('rhino', wallAcross(12, 20).slice(9, 12));
   run(world, 8);
   assert.equal(world.props.size, 3);
   assert.ok([...world.props.values()].every(({ health, maxHealth }) => health === maxHealth));
@@ -271,11 +274,14 @@ test('the bull\'s blow does not reach through a wall', () => {
   assert.equal(lossThroughWall('bull', { slam: 0.1 }), 0);
 });
 
-test('a rat does not break a wall', () => {
-  const { world } = besiegedHero('rat', wallAcross(12, 20));
-  run(world, 8);
-  assert.ok([...world.props.values()].every(({ health, maxHealth }) => health === maxHealth));
-});
+for (const kind of ['rat', 'hollow']) {
+  test(`a ${kind} does not break a wall`, () => {
+    const { world } = besiegedHero(kind, wallAcross(12, 20));
+    run(world, 8);
+    assert.equal(world.props.size, 20);
+    assert.ok([...world.props.values()].every(({ health, maxHealth }) => health === maxHealth));
+  });
+}
 
 function burningStumps(...spots) {
   const world = createWorld(openMap({ props: spots.map(([x, y]) => ({ kind: 'stump', x, y })) }));

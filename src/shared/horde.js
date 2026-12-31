@@ -6,6 +6,7 @@ import { AFTER_DARK, FOE_ORDER, FOE_PAUSE, FOE_REACH, FOES } from './kinds.js';
 import { barrierAhead, UNREACHED } from './flow.js';
 import { firesOf } from './gate.js';
 import { cellAt, cellCentre } from './grid.js';
+import { HARM } from './materials.js';
 import { isInFirelight, isLitBy, lightsAround } from './light.js';
 import { isHaven, isRoamer } from './night.js';
 import { openSpotNear } from './map.js';
@@ -132,7 +133,7 @@ export function commandFoe(world, foe, dt) {
   if (barrier) {
     face(foe, barrier);
     stand(world, foe, dt);
-    if (foe.cooldown <= 0) ram(world, foe, barrier);
+    if (foe.cooldown <= 0) ram(world, foe, barrier, foe.breaches);
     return;
   }
   if (foe.charges && foe.cooldown <= 0 && distance > CHARGE.from && distance < CHARGE.until && sees(world, foe, prey)) {
@@ -184,7 +185,7 @@ function raidBeacon(world, foe, distance, dt) {
   }
   face(foe, beacon);
   stand(world, foe, dt);
-  if (foe.cooldown <= 0) ram(world, foe, beacon);
+  if (foe.cooldown <= 0) ram(world, foe, beacon, HARM.CRUSH);
   if (!isStanding(beacon)) world.isBeaconLost = true;
   return true;
 }
@@ -200,7 +201,8 @@ function closeNest(world, nest) {
 
 function chooseFlow(world, foe) {
   const cell = cellAt(world.map.grid, foe.x, foe.y);
-  return foe.breaches && world.breachFlow.costs[cell] < world.partyFlow.costs[cell] ? world.breachFlow : world.partyFlow;
+  const breachFlow = world.breachFlows[foe.breaches];
+  return breachFlow?.costs[cell] < world.partyFlow.costs[cell] ? breachFlow : world.partyFlow;
 }
 
 function barrierInReach(world, foe, flow) {
@@ -216,9 +218,9 @@ function bite(world, foe, prey) {
   hurt(world, prey, foe.damage, undefined, foe);
 }
 
-function ram(world, foe, barrier) {
+function ram(world, foe, barrier, harm) {
   lunge(world, foe);
-  batter(world, barrier, foe.slams ? SLAM.damage : foe.damage);
+  batter(world, barrier, foe.slams ? SLAM.damage : foe.damage, harm);
 }
 
 function lunge(world, foe) {

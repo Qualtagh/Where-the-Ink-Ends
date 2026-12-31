@@ -122,8 +122,8 @@ export function solidPropAt(world, cell) {
   return propNear(world, x, y, WIDEST_REACH, (prop) => prop.solid && cellsUnder(world, prop).includes(cell));
 }
 
-export function batter(world, prop, damage) {
-  strain(world, prop, BATTERING, damage);
+export function batter(world, prop, damage, harm = BATTERING) {
+  strain(world, prop, harm, damage);
 }
 
 export function materialOf(prop) {
@@ -236,9 +236,11 @@ export function setSolid(world, prop, solid) {
   const { grid } = world.map;
   const change = solid ? 1 : -1;
   const toughness = toughnessOf(prop);
+  const isBladeproof = wear(materialOf(prop), HARM.CUT) === 0;
   for (const cell of cellsUnder(world, prop)) {
     grid.solid[cell] += change;
     grid.tough[cell] += change * toughness;
+    if (isBladeproof) grid.bladeproof[cell] += change;
   }
 }
 

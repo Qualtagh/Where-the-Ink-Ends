@@ -13,7 +13,7 @@ import { equip, unequip } from './gear.js';
 import { pushOutOfSolids } from './grid.js';
 import { calmFoes, CHASE_REACH, commandFoe, createNests, dropLoot, stirNest } from './horde.js';
 import { QUICK_SLOTS } from './items.js';
-import { BODY_RADIUS } from './kinds.js';
+import { BODY_RADIUS, FOES } from './kinds.js';
 import { passNight, SKY, turnSky } from './night.js';
 import { createMap, openSpotNear } from './map.js';
 import { commandCompanion, commandHero, findCamp, postAt, rest, tendFallen } from './party.js';
@@ -34,12 +34,13 @@ const FLOW_SECONDS = 0.25;
 const FOE_ROOM = 1.25;
 const PASS_ON_SECONDS = 1.2;
 const CLOCKWORK = 0.6;
+const BREACHES = Object.freeze([...new Set(Object.values(FOES).flatMap(({ breaches }) => breaches ?? []))]);
 const TURRET = Object.freeze({ reach: 13, pause: 0.7, damage: 2 });
 
 export function createWorld(map = createMap()) {
   const world = {
     map, foes: [], shots: [], events: [], nests: createNests(map),
-    partyFlow: createFlow(map.grid), breachFlow: createFlow(map.grid, { breaches: true }), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, breachFlowDue: false,
+    partyFlow: createFlow(map.grid), breachFlows: Object.fromEntries(BREACHES.map((breaches) => [breaches, createFlow(map.grid, { breaches })])), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, breachFlowsDue: [],
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, second: false, autoAttack: false, running: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
@@ -226,11 +227,10 @@ function refreshFlows(world, standing, dt) {
     world.flowAge = 0;
     spreadFlow(grid, world.heroFlow, [world.hero]);
     if (hunted) spreadFlow(grid, world.partyFlow, standing, CHASE_REACH);
-    // Left to the next step, so that no single frame pays for all three flows.
-    world.breachFlowDue = hunted;
-  } else if (world.breachFlowDue) {
-    world.breachFlowDue = false;
-    spreadFlow(grid, world.breachFlow, standing, CHASE_REACH);
+    // Left to the next steps, so that no single frame pays for all the flows.
+    world.breachFlowsDue = BREACHES.filter((breaches) => world.foes.some((foe) => foe.breaches === breaches && isHostile(foe)));
+  } else if (world.breachFlowsDue.length > 0) {
+    spreadFlow(grid, world.breachFlows[world.breachFlowsDue.shift()], standing, CHASE_REACH);
   }
 }
 

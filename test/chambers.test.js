@@ -86,13 +86,13 @@ test('candles open only the door of their own lock', () => {
   assert.equal(isShut(30.5), true);
 });
 
-test('a hollow one breaks a brick wall to reach the party but not a cliff', () => {
+test('a rhino breaks a brick wall to reach the party but not a cliff', () => {
   const wallLeft = (kind) => {
     const props = Array.from({ length: 20 }, (_, row) => ({ kind, x: 12.5, y: row + 0.5, column: 12, row }));
     const world = createWorld(openMap({ props }));
     aloneWith(world, 'hero');
     Object.assign(world.hero, { x: 9, health: 1e6, maxHealth: 1e6 });
-    addFoe(world, 'hollow', 14.5, 10, { damage: 5 });
+    addFoe(world, 'rhino', 14.5, 10);
     run(world, 12);
     return world.props.size;
   };

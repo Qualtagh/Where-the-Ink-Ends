@@ -1,4 +1,5 @@
 import { cellAt, cellCentre, coolLine, isHot } from './grid.js';
+import { HARM } from './materials.js';
 
 const STRAIGHT = 2;
 const DIAGONAL = 3;
@@ -14,9 +15,9 @@ const STEPS = Object.freeze([
   [1, 1, DIAGONAL], [1, -1, DIAGONAL], [-1, 1, DIAGONAL], [-1, -1, DIAGONAL],
 ]);
 
-const OPEN_GROUND = Object.freeze({ breaches: false, wary: false });
+const OPEN_GROUND = Object.freeze({ breaches: null, wary: false });
 
-export function createFlow(grid, { breaches = false, wary = false } = {}) {
+export function createFlow(grid, { breaches = null, wary = false } = {}) {
   return { breaches, wary, costs: new Uint16Array(grid.solid.length).fill(UNREACHED) };
 }
 
@@ -103,7 +104,12 @@ function cheapestNeighbour(grid, flow, cell) {
   return best;
 }
 
-function forEachNeighbour({ columns, rows, solid, tough, hot }, { breaches, wary }, cell, visit) {
+function canBreach({ tough, bladeproof }, breaches, cell) {
+  return breaches !== null && tough[cell] > 0 && tough[cell] <= TOUGHEST && !(breaches === HARM.CUT && bladeproof[cell] !== 0);
+}
+
+function forEachNeighbour(grid, { breaches, wary }, cell, visit) {
+  const { columns, rows, solid, hot } = grid;
   const column = cell % columns;
   const row = (cell - column) / columns;
   for (let i = 0; i < STEPS.length; i += 1) {
@@ -112,7 +118,7 @@ function forEachNeighbour({ columns, rows, solid, tough, hot }, { breaches, wary
     const nextRow = row + dy;
     if (nextColumn < 0 || nextRow < 0 || nextColumn >= columns || nextRow >= rows) continue;
     const next = nextRow * columns + nextColumn;
-    if (solid[next] !== 0 && !(breaches && tough[next] > 0 && tough[next] <= TOUGHEST)) continue;
+    if (solid[next] !== 0 && !canBreach(grid, breaches, next)) continue;
     if (dx !== 0 && dy !== 0) {
       const beside = row * columns + nextColumn;
       const below = nextRow * columns + column;
