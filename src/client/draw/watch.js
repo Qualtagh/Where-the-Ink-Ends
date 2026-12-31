@@ -1,5 +1,5 @@
 import { Container } from 'pixi.js';
-import { isOffGuard, sees } from '../../shared/combat.js';
+import { isOffGuard, isPeaceful, sees } from '../../shared/combat.js';
 import { lightsAround } from '../../shared/light.js';
 import { sightReach, WATCH } from '../../shared/watch.js';
 import { mixHex } from '../art/colour.js';
@@ -34,7 +34,7 @@ export function createWatch(stage, foe) {
   return {
     update(world) {
       const { hero } = world;
-      const shown = isOffGuard(foe) && Math.hypot(hero.x - foe.x, hero.y - foe.y) < SHOWN_WITHIN;
+      const shown = isOffGuard(foe) && !isPeaceful(world, foe) && Math.hypot(hero.x - foe.x, hero.y - foe.y) < SHOWN_WITHIN;
       gaze.renderable = shown;
       eye.visible = shown && foe.notice > 0;
       if (!shown) return;
