@@ -22,7 +22,7 @@ const LOOSE_SECONDS = 3.5;
 const SPEECH_SECONDS = 5;
 const BUBBLE_LIFT = 1.8;
 const BUBBLE_INK = 0x5c4633;
-const PICTURES_HEIGHT = 1.1;
+const ROW_HEIGHT = 0.9;
 const WORD_WIDTH = 0.85;
 const LINE = Object.freeze({ fontPx: 48, size: 0.46, leastPx: 12, widest: 7.5, padding: 0.25 });
 const STRIKES = Object.freeze({
@@ -54,16 +54,19 @@ function buildLineBubble(line, pixelsPerUnit) {
   return bubble;
 }
 
+// Words stand in one row, or in several when they are given as a list of rows.
 export function buildPictureBubble(words) {
-  const bubble = buildBubble(words.length * WORD_WIDTH + 0.4, PICTURES_HEIGHT);
-  words.forEach((word, i) => {
+  const rows = Array.isArray(words[0]) ? words : [words];
+  const longest = Math.max(...rows.map((row) => row.length));
+  const bubble = buildBubble(longest * WORD_WIDTH + 0.4, rows.length * ROW_HEIGHT + 0.2);
+  rows.forEach((row, down) => row.forEach((word, across) => {
     const sprite = glyphSprite(hasDayLook(word) ? dayName(word) : word, 0.7, { anchorY: 0.5 });
     const fit = Math.min(1, 0.75 / Math.max(sprite.width, sprite.height));
     sprite.scale.set(sprite.scale.x * fit);
     if (word.length === 1) sprite.tint = BUBBLE_INK;
-    sprite.position.set((i - (words.length - 1) / 2) * WORD_WIDTH, -PICTURES_HEIGHT / 2);
+    sprite.position.set((across - (longest - 1) / 2) * WORD_WIDTH, (down - rows.length + 0.5) * ROW_HEIGHT - 0.1);
     bubble.addChild(sprite);
-  });
+  }));
   return bubble;
 }
 
