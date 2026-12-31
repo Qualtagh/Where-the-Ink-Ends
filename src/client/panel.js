@@ -21,14 +21,8 @@ export function createPanel(world, controls, tooltip, menu) {
     for (const each of [inventory, skills]) each.view.hidden = true;
     page.view.hidden = isShown;
   };
-  const bookmark = (text, key, mark, pageOf) => {
-    const button = iconButton('glyph bookmark', text, () => turnTo(pageOf()), mark);
-    tooltip.explain(button, () => ({ text, key }));
-    return button;
-  };
-  const toSkills = bookmark('Skills', 'K', MARK.SKILLS, () => skills);
-  const inventory = createInventory(world, controls, hotbar, drag, tooltip, toSkills);
-  const skills = createSkills(world, controls, tooltip, bookmark('Inventory', 'I', MARK.BAG, () => inventory));
+  const inventory = createInventory(world, controls, hotbar, drag, tooltip);
+  const skills = createSkills(world, controls, tooltip);
   const exchange = createExchange(world, controls, tooltip);
   const company = createCompany(world, controls, tooltip);
   const action = (text, key, press, mark) => {
@@ -41,14 +35,13 @@ export function createPanel(world, controls, tooltip, menu) {
   const sneak = action('Sneak', 'C', () => controls.send({ type: COMMAND.TOGGLE_SNEAK }), MARK.SNEAK);
   const autoAttack = action('Auto-attack', 'R', controls.toggleAutoAttack, MARK.AUTO_ATTACK);
   const second = createSecond(controls);
-  const bag = action('Inventory', 'I', () => turnTo(skills.view.hidden ? inventory : skills), MARK.BAG);
-  const crest = element('div', 'crest', waiting, sneak, autoAttack, ...(isTouchFirst() ? [second] : []), bag);
-  const board = element(
-    'div', 'board',
-    element('div', 'band'),
-    element('div', 'rows', hotbar.view, company.view),
-    element('div', 'band'),
+  const bag = action('Inventory', 'I', () => turnTo(inventory), MARK.BAG);
+  const tree = action('Skills', 'K', () => turnTo(skills), MARK.SKILLS);
+  const crest = element(
+    'div', 'crest',
+    element('div', 'slope'), waiting, sneak, autoAttack, ...(isTouchFirst() ? [second] : []), bag, tree, element('div', 'slope'),
   );
+  const board = element('div', 'board', hotbar.view, company.view);
   const chart = createChart(world);
   const panel = element('div', 'panel', chart.view, element('div', 'book', crest, board));
   const sky = iconButton('glyph', 'Day or night', () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
@@ -84,7 +77,7 @@ export function createPanel(world, controls, tooltip, menu) {
       setShare(sneak, world.sneaking ? 1 : 0);
       setShare(waiting, controls.isAnyoneWaiting() ? 1 : 0);
       setShare(autoAttack, controls.attacksByItself() ? 1 : 0);
-      for (const button of [bag, toSkills]) countPoints(button, pointsLeft(world));
+      countPoints(tree, pointsLeft(world));
       inventory.update();
       skills.update();
       exchange.update();

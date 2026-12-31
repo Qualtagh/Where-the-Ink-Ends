@@ -45,9 +45,7 @@ export function dressPage() {
       width: 200, height: 200, tone: TONE.GOLD,
       rings: [{ glyphs: ['❧', '✤'], count: 40, inset: 9, size: 14, turn: Math.PI / 2 }],
     }),
-    'crest-ring': tools.wreath({
-      width: 320, height: 116, tone: TONE.GOLD, rings: [{ glyphs: ['❧', '⁕'], count: 56, inset: 8, size: 12, turn: Math.PI / 2 }],
-    }),
+    roll: tools.row({ height: 12, step: 11, size: 9, glyphs: ['❖', '⁕'], tone: TONE.GOLD }),
     'cell-frame': tools.frame({
       corner: 8, edge: 28, tone: TONE.BRONZE,
       rules: [{ inset: 1.5, thickness: 0.8 }],
@@ -58,7 +56,7 @@ export function dressPage() {
       rules: [{ inset: 1.5, thickness: 1.6 }],
       corners: [{ glyph: '✤', x: 4.5, size: 9 }],
     }),
-    band: tools.column({ width: 16, step: 13, size: 10, glyphs: ['❖', '⁕', '❖', '⁕'], tone: TONE.GOLD }),
+    slope: tools.column({ width: 12, step: 11, size: 9, glyphs: ['❖', '⁕'], tone: TONE.GOLD }),
     hinge: tools.column({ width: 20, step: 17, size: 15, glyphs: ['❦', '✤'], tone: TONE.GOLD }),
     garland: tools.garland({
       width: 440, height: 20, tone: TONE.GOLD, centre: { glyph: '❦', size: 17 },
@@ -66,10 +64,6 @@ export function dressPage() {
         { glyph: '🙞', away: 26, size: 24 }, { glyph: '✤', away: 48, size: 9 }, { glyph: '🙞', away: 70, size: 24 },
         { glyph: '⁕', away: 91, size: 8 }, { glyph: '⁕', away: 104, size: 7 }, { glyph: '⁕', away: 116, size: 6 }, { glyph: '⁕', away: 127, size: 5 },
       ],
-    }),
-    sprig: tools.garland({
-      width: 120, height: 20, tone: TONE.GOLD, centre: { glyph: '✤', size: 11 },
-      side: [{ glyph: '🙞', away: 23, size: 24 }, { glyph: '⁕', away: 43, size: 7 }],
     }),
     medallion: tools.wreath({
       width: 200, height: 290, tone: TONE.GOLD,

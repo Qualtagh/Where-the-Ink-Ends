@@ -100,6 +100,11 @@ export function createTools() {
         glyphs.forEach((glyph, i) => press(ctx, tone, glyph, width / 2, (i + 0.5) * step, size, turn));
       });
     },
+    row({ height, step, glyphs, size, tone, turn }) {
+      return tool(step * glyphs.length, height, (ctx) => {
+        glyphs.forEach((glyph, i) => press(ctx, tone, glyph, (i + 0.5) * step, height / 2, size, turn));
+      });
+    },
     garland({ width, height, centre, side, tone }) {
       return tool(width, height, (ctx) => {
         press(ctx, tone, centre.glyph, width / 2, height / 2, centre.size, centre.turn);

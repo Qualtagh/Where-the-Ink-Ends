@@ -4,10 +4,15 @@ import { element, iconButton, MARK, picture, setHidden, setShare } from './icons
 
 const SEATS = 5;
 
-// The portraits of the party. When there are more of them than seats, they turn in a ring.
+// The portraits of the party on a fixed row of seats. When there are more of them than seats, they turn in a ring.
 export function createCompany(world, controls, tooltip) {
   const cards = [];
-  const seats = element('div', 'seats');
+  const vacant = Array.from({ length: SEATS }, (_, seat) => {
+    const view = element('div', 'card vacant', element('div', 'face'));
+    view.style.order = seat;
+    return view;
+  });
+  const seats = element('div', 'seats', ...vacant);
   let first = 0;
   let played = null;
   const turn = (by) => { first = (first + by + cards.length) % cards.length; };
@@ -37,6 +42,7 @@ export function createCompany(world, controls, tooltip) {
       welcomeNewcomers();
       keepPlayedInSight();
       for (const button of arrows) setHidden(button, cards.length <= SEATS);
+      vacant.forEach((view, seat) => setHidden(view, seat < cards.length));
       cards.forEach((card, slot) => {
         const seat = seatOf(slot);
         setHidden(card.view, seat >= SEATS);
