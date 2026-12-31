@@ -382,6 +382,7 @@ test('a newly found supply takes the first free quick slot, and only once', () =
 
 test('a nest whose brood is beaten closes and leaves its reward', () => {
   const world = createWorld(openMap({ nests: [{ x: 12, y: 10, health: 60, brood: 4, pace: 0.1, reward: { crossbow: 1 } }] }));
+  aloneWith(world, 'hero');
   Object.assign(world.hero, { damage: 50, health: 1e6, maxHealth: 1e6 });
   run(world, 1);
   for (const foe of world.foes) foe.health = 0;

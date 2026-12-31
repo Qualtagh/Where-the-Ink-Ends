@@ -1,4 +1,4 @@
-import { PLACE } from './items.js';
+import { BARE_HANDS, PLACE } from './items.js';
 import { HARM } from './materials.js';
 import { TEXT } from './texts.js';
 
@@ -19,7 +19,7 @@ export const PARTY = Object.freeze([
     temper: TEMPER.FOLLOW, boldness: 5.5, nerve: 12, retreatsAt: 0.3,
   },
   {
-    kind: 'scribe', name: TEXT.names.scribe, health: 30, speed: 4.9, size: 0.3, weapon: 'wand', gear: { body: 'robe', feet: 'boot' }, places: PERSON_PLACES,
+    kind: 'scribe', name: TEXT.names.scribe, health: 30, speed: 4.9, size: 0.3, weapon: BARE_HANDS, gear: { body: 'robe', feet: 'boot' }, places: PERSON_PLACES,
     temper: TEMPER.FOLLOW, boldness: 9.5, nerve: 40, retreatsAt: 0.45, comfort: 4,
   },
   {

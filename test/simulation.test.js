@@ -60,9 +60,7 @@ test('an arrow stops at a wall', () => {
 });
 
 test('a fireball hurts every foe around its goal', () => {
-  const world = createWorld(openMap());
-  world.hero.x = 5;
-  aloneWith(world, 'scribe');
+  const world = createWorld(openMap({ party: [{ kind: 'scribe', x: 7.6, y: 10, weapon: 'wand' }] }));
   const near = addFoe(world, 'rhino', 12, 10, { speed: 0 });
   const beside = addFoe(world, 'rhino', 13, 10, { speed: 0 });
   const away = addFoe(world, 'rhino', 18, 10, { speed: 0 });
