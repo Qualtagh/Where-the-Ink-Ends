@@ -19,6 +19,8 @@ function village({ facing = WEST, at = [14, 10], hero = [8, 10], folk = [], prop
   return { world, warden: world.foes[0] };
 }
 
+// What is found may be put on at once.
+const countOf = ({ bag, party }, item) => (bag[item] ?? 0) + party.filter(({ gear }) => Object.values(gear).includes(item)).length;
 const touchGoods = (world, seconds, type = COMMAND.USE) => run(world, seconds, [{ type, targetId: [...world.props.keys()][0] }]);
 const openChest = (world, seconds = 0.5) => {
   touchGoods(world, 0.5);
@@ -45,7 +47,7 @@ test('a single touch on what belongs to others takes nothing', () => {
   const { world } = village();
   touchGoods(world, 3);
   assert.equal(world.coveted.thing.kind, 'chest');
-  assert.equal(world.bag.ring, undefined);
+  assert.equal(countOf(world, 'ring'), 0);
   assert.equal(world.grudge, null);
 });
 
@@ -53,7 +55,7 @@ test('two touches in quick succession are still taken for a stray one', () => {
   const { world } = village();
   touchGoods(world, 0.1);
   touchGoods(world, 2);
-  assert.equal(world.bag.ring, undefined);
+  assert.equal(countOf(world, 'ring'), 0);
 });
 
 test('walking on means leaving the goods alone', () => {
@@ -61,13 +63,13 @@ test('walking on means leaving the goods alone', () => {
   touchGoods(world, 1);
   run(world, 0.5, [{ type: COMMAND.WALK, x: 5, y: 12 }]);
   touchGoods(world, 1);
-  assert.equal(world.bag.ring, undefined);
+  assert.equal(countOf(world, 'ring'), 0);
 });
 
 test('what belongs to nobody is taken at once', () => {
   const { world } = village({ props: [{ kind: 'chest', x: 9, y: 10, holds: { ring: 1 } }] });
   touchGoods(world, 1.5);
-  assert.equal(world.bag.ring, 1);
+  assert.equal(countOf(world, 'ring'), 1);
 });
 
 test('others\' crate is broken only at the second command', () => {
@@ -99,7 +101,7 @@ test('a touch on the mark above the goods means the goods', () => {
 test('theft behind a warden\'s back goes unnoticed', () => {
   const { world, warden } = village({ facing: EAST });
   openChest(world, 1.5);
-  assert.equal(world.bag.ring, 1);
+  assert.equal(countOf(world, 'ring'), 1);
   assert.equal(world.grudge, null);
   assert.equal(warden.awake, false);
 });
@@ -153,24 +155,24 @@ const priceOf = (wanted, times = 1) => Object.fromEntries(Object.entries(OFFERS.
 test('trade takes the price and hands over the goods, and a rare thing only once', () => {
   const { world, buy } = market(priceOf('shield', 2));
   buy('shield');
-  assert.equal(world.bag.shield, 1);
+  assert.equal(countOf(world, 'shield'), 1);
   buy('shield');
-  assert.equal(world.bag.shield, 1);
-  assert.deepEqual({ ...world.bag, shield: undefined }, { ...priceOf('shield'), shield: undefined });
+  assert.equal(countOf(world, 'shield'), 1);
+  assert.deepEqual(world.bag, priceOf('shield'));
 });
 
 test('what is bought from the store is no longer in its chest', () => {
   const { world, buy } = market(priceOf('ring', 2));
   buy('ring');
   buy('ring');
-  assert.equal(world.bag.ring, 1);
+  assert.equal(countOf(world, 'ring'), 1);
   assert.deepEqual([...world.props.values()][0].holds, { potion: 1 });
 });
 
 test('nobody trades with one who wronged them', () => {
   const { world, buy } = market(priceOf('shield'), { grudge: GRUDGE.WRONG });
   buy('shield');
-  assert.equal(world.bag.shield, undefined);
+  assert.equal(countOf(world, 'shield'), 0);
 });
 
 function sisterOnRealMap() {
@@ -189,7 +191,7 @@ test('bringing the picture pays when nobody in the ruin has died', () => {
   assert.ok(chest);
   world.bag.portrait = 1;
   talk();
-  assert.equal(world.bag.scarf, 1);
+  assert.equal(countOf(world, 'scarf'), 1);
   assert.equal(world.bag.portrait, undefined);
 });
 
@@ -200,5 +202,5 @@ test('the picture pays nothing once a soldier of the ruin has died', () => {
   world.foes.find(({ kind }) => kind === 'hollow').health = 0;
   world.bag.portrait = 1;
   assert.equal(talk(), 1);
-  assert.equal(world.bag.scarf, undefined);
+  assert.equal(countOf(world, 'scarf'), 0);
 });
