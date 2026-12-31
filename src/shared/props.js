@@ -19,7 +19,7 @@ export const PROP_KINDS = Object.freeze({
   cart: { height: 1.5, material: MATERIAL.WOOD, health: 10, reach: 0.7, yields: { wood: 3 }, use: USE.OPEN },
   deadTree: { height: 2.7, material: MATERIAL.DEAD_TREE, health: 8, reach: 0.3, yields: { wood: 1 }, remains: 'stump' },
   fern: { height: 0.8, material: MATERIAL.PLANT, health: 1, hides: true },
-  wheat: { height: 1.05, material: MATERIAL.PLANT, health: 1, hides: true },
+  wheat: { height: 1.05, material: MATERIAL.PLANT, health: 1, hides: true, yields: { wheat: 1 }, use: USE.GATHER },
   herb: { height: 0.55, material: MATERIAL.PLANT, health: 1, yields: { herb: 1 }, use: USE.GATHER },
   mushroom: { height: 0.55, material: MATERIAL.PLANT, health: 1, yields: { mushroom: 1 }, use: USE.GATHER },
   stump: { height: 0.75, material: MATERIAL.STUMP, health: 8, reach: 0.25, yields: { wood: 1 } },
