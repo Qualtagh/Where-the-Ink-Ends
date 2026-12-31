@@ -21,6 +21,7 @@
 - Capture or convert a foe in two beats: weaken it, then apply a heart or other finishing glyph whose success depends on remaining strength.
 - Present a boss as a title-cased name that lowercases letter by letter, so remaining health is the casing of the word.
 - Let enemy clusters fight as phrases, so a row of bangs charges, a cluster of questions hesitates, and deleting a middle letter panics the rest.
+- Let a bone serve as a crude club once it has a use besides winning the dog.
 - Offer a small weapon kit with distinct verbs, such as an adjacent slash, a timed bomb, and a line-thrown spear that shatters on the first solid hit.
 
 ## Beams, lines, and glyph drawing
@@ -109,6 +110,8 @@ Later-stage ideas, not for the first playable.
 - Raise or lower an invisible baseline as a water table, so floods swallow descenders first and glyphs above the line become ledges.
 - Tighten or loosen kerning as footing, so squad members can squeeze through gaps that a wide emoji cannot.
 - Lay a maze of wall and corner glyphs whose tracking leaves the only walkable paths, and let deleting or kerning a letter open a shortcut.
+
+- Let cold and wet weather slow or weaken the party, and let a campfire warm and dry whoever stands by it. It closes no wounds.
 
 ## Quests and puzzles
 
