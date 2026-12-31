@@ -126,7 +126,7 @@ export function commandFoe(world, foe, dt) {
     if (foe.cooldown <= 0 && !foe.slams) bite(world, foe, prey);
     return;
   }
-  if (foe.courage && distance < TIMID.calm && !hasCourage(world, foe, dt)) {
+  if (foe.courage && !foe.raids && distance < TIMID.calm && !hasCourage(world, foe, dt)) {
     keepAway(world, foe, prey, distance, dt);
     return;
   }

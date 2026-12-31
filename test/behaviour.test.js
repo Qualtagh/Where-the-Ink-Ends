@@ -81,6 +81,15 @@ test('a lone rat stands and watches instead of turning back and forth', () => {
   assert.ok(countTurnsBack(world, rat, 10) < 5);
 });
 
+test('a raiding rat does not waver between the beacon and whoever stands in its way', () => {
+  const world = createWorld(openMap({ props: [{ kind: 'beacon', x: 5, y: 10 }] }));
+  const [hero] = aloneWith(world, 'hero');
+  Object.assign(hero, { x: 9, y: 10, health: 1e6 });
+  const [{ id }] = world.props.values();
+  const rat = addFoe(world, 'rat', 15, 10, { nest: undefined, raids: id });
+  assert.ok(countTurnsBack(world, rat, 10) < 5);
+});
+
 test('a rhino charges faster than it walks', () => {
   const world = createWorld(openMap());
   const [hero] = aloneWith(world, 'hero');
