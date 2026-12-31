@@ -4,7 +4,7 @@ import { clearLine, isSolid } from './grid.js';
 import { ATTACK, ITEMS, WEAPONS } from './items.js';
 import { FOES } from './kinds.js';
 import { HARM } from './materials.js';
-import { blast, girthOf, harmProp, igniteAround, materialOf, PROP_KINDS, propNear } from './props.js';
+import { blast, canHarm, girthOf, harmOf, harmProp, igniteAround, materialOf, PROP_KINDS, propNear } from './props.js';
 import { knows } from './skills.js';
 import { lure } from './watch.js';
 import { wound } from './wounds.js';
@@ -84,17 +84,17 @@ export function attack(world, actor, goal, target = null, force = 1) {
   if (force > 1) {
     leap(actor, angle);
     sweep(world, { ...actor, reach }, angle, { arc, harm: weapon.harm }, force);
-    hew(world, actor, angle, { harm: weapon.harm, arc: weapon.arc ?? BITE_ARC }, null, force);
+    hew(world, actor, angle, weapon.arc, null, force);
     return;
   }
   if (weapon.attack === ATTACK.SLASH) {
     sweep(world, actor, angle, weapon);
-    if (target === null || isProp(target)) hew(world, actor, angle, weapon, target);
+    if (target === null || isProp(target)) hew(world, actor, angle, weapon.arc, target);
     return;
   }
   const victim = target ?? foeAhead(world, actor, angle);
   if (victim) strike(world, actor, victim, weapon.harm);
-  else hew(world, actor, angle, { harm: weapon.harm, arc: BITE_ARC }, null);
+  else hew(world, actor, angle);
 }
 
 export function throwItem(world, actor, item, goal) {
@@ -188,7 +188,7 @@ function isProp(target) {
 }
 
 function strike(world, actor, target, harm) {
-  if (isProp(target)) pound(world, actor, target, harm, powerOf(actor));
+  if (isProp(target)) pound(world, actor, target, powerOf(actor));
   else hurt(world, target, powerOf(actor), harm);
 }
 
@@ -282,18 +282,19 @@ function isSpared(world, { owned }) {
   return owned === true && !world.grudge;
 }
 
-function hew(world, actor, angle, { harm, arc }, target, force = 1) {
+function hew(world, actor, angle, arc = BITE_ARC, target = null, force = 1) {
   const reach = actor.reach + ELBOW_ROOM;
   const prop = isProp(target) ? target : propNear(world, actor.x, actor.y, reach + 0.6, (thing) => (
-    !isSpared(world, thing) && Math.hypot(thing.x - actor.x, thing.y - actor.y) < reach + girthOf(thing) - 0.3 && turnBetween(angle, actor, thing) < arc
+    canHarm(world, actor, thing) && !isSpared(world, thing) && Math.hypot(thing.x - actor.x, thing.y - actor.y) < reach + girthOf(thing) - 0.3 && turnBetween(angle, actor, thing) < arc
   ));
-  if (prop && isStanding(prop)) pound(world, actor, prop, harm, powerOf(actor) * force);
+  if (prop && isStanding(prop)) pound(world, actor, prop, powerOf(actor) * force);
 }
 
-function pound(world, actor, prop, harm, damage) {
+function pound(world, actor, prop, damage) {
   const before = prop.health;
+  const harm = harmOf(world, actor);
   harmProp(world, prop, harm, damage);
-  if (harm === HARM.PUNCH) splinter(world, actor, prop, before - Math.max(0, prop.health));
+  if (harm === HARM.PUNCH || harm === HARM.SMASH) splinter(world, actor, prop, before - Math.max(0, prop.health));
 }
 
 function splinter(world, actor, prop, broken) {

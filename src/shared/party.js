@@ -6,13 +6,11 @@ import { pathToCool } from './flow.js';
 import { isFleeing } from './gate.js';
 import { coolLine } from './grid.js';
 import { SLAM, slamSpot } from './horde.js';
-import { WEAPONS } from './items.js';
 import { isAnimal, TEMPER } from './kinds.js';
 import { openSpotNear } from './map.js';
-import { wear } from './materials.js';
 import { face, faceAhead, fleeHeat, stand, travel, walkAroundCorners, walkToward } from './motion.js';
 import { hash } from './noise.js';
-import { girthOf, materialOf, PROP_KINDS } from './props.js';
+import { canHarm, girthOf, PROP_KINDS } from './props.js';
 import { roadX } from './road.js';
 import { endSecondAction, readySecondAction, SECOND_PACE } from './second-action.js';
 import { knows } from './skills.js';
@@ -107,7 +105,7 @@ function pursueOwnGoal(world, hero, dt) {
   const { type, target } = hero.order;
   if (type === ORDER.FETCH) return runErrand(world, hero, target, dt);
   if (type === ORDER.STRIKE) {
-    if (!isStanding(target) || target.gone || !canHarm(hero, target)) return false;
+    if (!isStanding(target) || target.gone || !canHarm(world, hero, target)) return false;
     face(hero, target);
     if (closeIn(world, hero, target, dt)) return true;
     stand(world, hero, dt);
@@ -169,10 +167,6 @@ function isRunning({ steering, sneaking }) {
 
 function usualGait(world) {
   return world.sneaking ? sneakPace(world) : 1;
-}
-
-export function canHarm(actor, target) {
-  return !PROP_KINDS[target.kind] || wear(materialOf(target), WEAPONS[actor.weapon].harm) > 0;
 }
 
 export function tendFallen(world, dt) {

@@ -78,6 +78,35 @@ test('bare hands leave a tree and a brick wall whole', () => {
   }
 });
 
+test('a thing that a blow cannot harm does not stir', () => {
+  const world = worldWith({ kind: 'stump' });
+  unarm(world);
+  const events = run(world, 2, [attackThing]);
+  assert.ok(events.every(({ type }) => type !== EVENT.PROP_HIT));
+});
+
+test('a blow passes over what it cannot harm to what it can', () => {
+  const world = createWorld(openMap({ props: [{ kind: 'stump', x: 6.9, y: 9.6 }, { kind: 'chair', x: 7, y: 10.2 }] }));
+  aloneWith(world, 'hero');
+  Object.assign(world.hero, { x: 6, y: 10 });
+  unarm(world);
+  run(world, 5, [attackThing]);
+  assert.deepEqual([...world.props.values()].map(({ kind }) => kind), ['stump']);
+});
+
+test('hands of a stronger party break sturdy boards and still fell no tree', () => {
+  const beatBare = (kind, learned) => {
+    const world = worldWith({ kind });
+    world.learned = learned;
+    unarm(world);
+    run(world, 9, [attackThing]);
+    return world.props.size === 0;
+  };
+  assert.equal(beatBare('table', []), false);
+  assert.equal(beatBare('table', ['might']), true);
+  assert.equal(beatBare('pine', ['might']), false);
+});
+
 test('bare hands break a crate at the cost of a small wound', () => {
   const world = worldWith({ kind: 'crate' });
   unarm(world);

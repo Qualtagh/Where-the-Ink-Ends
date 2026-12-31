@@ -3,6 +3,7 @@ import { createCrowd, fillCrowd, forEachNear, nearestOf } from './crowd.js';
 import { scatter } from './drops.js';
 import { TOUGHEST } from './flow.js';
 import { CELL, cellCentre, cellsWithin, fillCircle } from './grid.js';
+import { WEAPONS } from './items.js';
 import { HARM, MATERIAL, wear } from './materials.js';
 import { knows } from './skills.js';
 import { hash } from './noise.js';
@@ -29,7 +30,7 @@ export const PROP_KINDS = Object.freeze({
   secretDoor: { height: 1, tile: true, solid: true, looksLikeRock: true, material: MATERIAL.STONE, health: 16, yields: { stone: 1 } },
   sign: { height: 1.4, material: MATERIAL.THIN_WOOD, health: 4, reach: 0.2, yields: { wood: 1 }, use: USE.READ },
   tent: { height: 2.3, material: MATERIAL.CLOTH, health: 12, reach: 0.95, yields: { cloth: 2 }, use: USE.SLEEP },
-  bed: { height: 1.35, material: MATERIAL.CLOTH, health: 10, reach: 0.8, yields: { cloth: 1, wood: 1 }, use: USE.SLEEP },
+  bed: { height: 1.35, material: MATERIAL.BED, health: 10, reach: 0.8, yields: { cloth: 1, wood: 1 }, use: USE.SLEEP },
   books: { height: 0.75, material: MATERIAL.PAPER, health: 2, hit: 0.35, use: USE.READ },
   table: { height: 0.95, material: MATERIAL.WOOD, health: 6, reach: 0.4, yields: { wood: 1 }, use: USE.OFFERS },
   chair: { height: 1.05, material: MATERIAL.THIN_WOOD, health: 4, hit: 0.35, yields: { wood: 1 } },
@@ -92,7 +93,7 @@ export function eraseProps(world, isErased) {
 
 export function mendProp(world, prop) {
   prop.health = prop.maxHealth;
-  world.events.push({ type: EVENT.PROP_HIT, prop, worn: false });
+  world.events.push({ type: EVENT.PROP_HIT, prop });
 }
 
 export function restoreProps(world, saved) {
@@ -129,6 +130,16 @@ export function materialOf(prop) {
   return PROP_KINDS[prop.kind].material;
 }
 
+// Trained hands also break sturdy boards.
+export function harmOf(world, { weapon }) {
+  const { harm } = WEAPONS[weapon];
+  return harm === HARM.PUNCH && knows(world, 'might') ? HARM.SMASH : harm;
+}
+
+export function canHarm(world, actor, target) {
+  return !PROP_KINDS[target.kind] || wear(materialOf(target), harmOf(world, actor)) > 0;
+}
+
 export function heightOf(prop) {
   return PROP_KINDS[prop.kind].height * prop.size;
 }
@@ -139,15 +150,15 @@ export function girthOf(prop) {
 }
 
 export function harmProp(world, prop, harm, damage) {
+  if (wear(materialOf(prop), harm) === 0) return;
   if (prop.owned) world.misdeeds.push({ spot: prop });
   strain(world, prop, harm, damage);
 }
 
 function strain(world, prop, harm, damage) {
-  const factor = wear(materialOf(prop), harm);
-  if (factor > 0) prop.health -= damage * factor;
-  world.events.push({ type: EVENT.PROP_HIT, prop, worn: factor > 0 });
-  if (factor > 0 && harm === HARM.FIRE) ignite(world, prop);
+  prop.health -= damage * wear(materialOf(prop), harm);
+  world.events.push({ type: EVENT.PROP_HIT, prop });
+  if (harm === HARM.FIRE) ignite(world, prop);
   if (prop.health <= 0) breakProp(world, prop, harm);
 }
 

@@ -1,6 +1,6 @@
 import { COMMAND } from '../shared/commands.js';
-import { canHarm } from '../shared/party.js';
 import { foeAt, obstacleAt, usableAt } from '../shared/pointing.js';
+import { canHarm } from '../shared/props.js';
 import { covetedAt } from '../shared/theft.js';
 import { thingById } from '../shared/simulation.js';
 
@@ -23,7 +23,7 @@ export function goodsDeedAt(world, { x, y }) {
   const onMark = covetedAt(world, x, y);
   if (onMark) return onMark;
   const obstacle = obstacleAt(world, x, y);
-  return obstacle?.owned && canHarm(world.hero, obstacle) ? { type: COMMAND.FIGHT, targetId: obstacle.id } : null;
+  return obstacle?.owned && canHarm(world, world.hero, obstacle) ? { type: COMMAND.FIGHT, targetId: obstacle.id } : null;
 }
 
 function deedAt(world, { x, y }) {
@@ -34,6 +34,6 @@ function deedAt(world, { x, y }) {
   const onMark = covetedAt(world, x, y);
   if (onMark) return onMark;
   const obstacle = obstacleAt(world, x, y);
-  if (obstacle && canHarm(world.hero, obstacle)) return { type: COMMAND.FIGHT, targetId: obstacle.id };
+  if (obstacle && canHarm(world, world.hero, obstacle)) return { type: COMMAND.FIGHT, targetId: obstacle.id };
   return { type: COMMAND.WALK, x, y };
 }
