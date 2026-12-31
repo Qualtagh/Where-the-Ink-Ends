@@ -24,6 +24,11 @@ export function lightsAround(world, { x, y }, within = 0) {
   return lights;
 }
 
+// No foe bears the light of the campfire or of the gate.
+export function isInFirelight(world, spot) {
+  return isLitBy(firesOf(world), spot);
+}
+
 export function isLitBy(lights, { x, y }) {
   return lights.some((source) => Math.hypot(source.x - x, source.y - y) < source.light);
 }

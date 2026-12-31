@@ -24,6 +24,11 @@ test('a sentry raises the alarm over a stranger in plain view', () => {
   assert.equal(sentry.awake, true);
 });
 
+test('a sentry raises no alarm over one who stands in the firelight', () => {
+  const { world } = watched({ fires: [{ x: 7, y: 10, light: 3 }] });
+  assert.equal(alarms(run(world, 5)), 0);
+});
+
 test('a sentry does not see behind its back', () => {
   const { world, sentry } = watched({ facing: EAST });
   run(world, 6);

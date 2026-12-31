@@ -2,7 +2,7 @@ import { isOffGuard, isPeaceful, isStanding, sees } from './combat.js';
 import { EVENT } from './commands.js';
 import { forEachNear } from './crowd.js';
 import { FOES } from './kinds.js';
-import { carriedLight, isLitBy, lightsAround } from './light.js';
+import { carriedLight, isInFirelight, isLitBy, lightsAround } from './light.js';
 import { face, stand, travel } from './motion.js';
 import { PROP_KINDS, propNear } from './props.js';
 import { knows } from './skills.js';
@@ -124,7 +124,7 @@ function lowerGuard(foe) {
 function mostSuspicious(world, foe) {
   let best = null;
   for (const member of world.party) {
-    const seconds = isStanding(member) ? secondsToNotice(world, foe, member) : Infinity;
+    const seconds = isStanding(member) && !isInFirelight(world, member) ? secondsToNotice(world, foe, member) : Infinity;
     if (seconds < (best?.seconds ?? Infinity)) best = { member, seconds };
   }
   return best;
