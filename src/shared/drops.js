@@ -1,6 +1,6 @@
 import { EVENT } from './commands.js';
-import { handToUnarmed } from './gear.js';
-import { isConsumable, isWeapon, put } from './items.js';
+import { wearFound } from './gear.js';
+import { isConsumable, isGear, put } from './items.js';
 
 const PICK_REACH = 1.2;
 const PULL_REACH = 3.2;
@@ -20,7 +20,7 @@ export function scatter(world, x, y, items = {}) {
 export function collect(world, item, count, x, y) {
   put(world.bag, item, count);
   offerQuickSlot(world, item);
-  if (isWeapon(item)) handToUnarmed(world, item);
+  if (isGear(item)) wearFound(world, item);
   world.events.push({ type: EVENT.PICKED, item, x, y });
 }
 

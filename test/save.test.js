@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { leaveWorld, openWorld, storeWorld } from '../src/client/world-store.js';
 import { COMMAND, ORDER } from '../src/shared/commands.js';
+import { collect } from '../src/shared/drops.js';
 import { isSolid } from '../src/shared/grid.js';
 import { ignite } from '../src/shared/props.js';
 import { readSave, writeSave } from '../src/shared/save.js';
@@ -45,6 +46,15 @@ test('the party comes back where it stood, wearing and carrying what it had', ()
   assert.equal(reopened.hero, reopened.party[2]);
   assert.deepEqual(reopened.bag, { helmet: 1, herb: 3 });
   assert.equal(reopened.quick[4], 'herb');
+});
+
+test('a place bared by hand is still kept bare after reopening', () => {
+  const world = createWorld(openMap());
+  aloneWith(world, 'hero');
+  run(world, FRAME, [{ type: COMMAND.UNEQUIP, slot: 0, place: 'body' }]);
+  const reopened = reopen(world);
+  collect(reopened, 'vest', 1, 5, 10);
+  assert.equal(reopened.hero.gear.body, undefined);
 });
 
 test('a felled tree stays a stump and a closed door stays closed', () => {

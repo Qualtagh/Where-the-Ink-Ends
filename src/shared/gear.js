@@ -37,7 +37,7 @@ export function equip(world, member, item) {
   if (ITEMS[replaced]) put(world.bag, replaced);
   const { weapon, gear } = outfitWith(member, item);
   arm(member, weapon);
-  if (place === PLACE.HAND) member.prefersBareHands = false;
+  member.keptBare = placesKeptBare(member).filter((bare) => bare !== place);
   wearGear(member, gear);
 }
 
@@ -57,13 +57,22 @@ export function unequip(world, member, place) {
   if (!removed) return;
   put(world.bag, removed);
   wearGear(member, rest);
+  keepBare(member, place);
 }
 
 function putWeaponAway(world, member) {
   if (!ITEMS[member.weapon]) return;
   put(world.bag, member.weapon);
   arm(member, BARE_HANDS);
-  member.prefersBareHands = true;
+  keepBare(member, PLACE.HAND);
+}
+
+function placesKeptBare({ keptBare = [] }) {
+  return keptBare;
+}
+
+function keepBare(member, place) {
+  member.keptBare = [...placesKeptBare(member), place];
 }
 
 function qualitiesOf({ training = {} }, gear) {
@@ -71,7 +80,28 @@ function qualitiesOf({ training = {} }, gear) {
   return { armour: total('armour'), might: total('might'), haste: total('haste'), mends: total('mends'), hush: total('hush'), quick: total('quick') };
 }
 
-export function handToUnarmed(world, item) {
-  const unarmed = world.party.find((member) => canWear(member, item) && !isWeapon(member.weapon) && !member.prefersBareHands);
-  if (unarmed) equip(world, unarmed, item);
+export function wearFound(world, item) {
+  if (ITEMS[item].light) return;
+  const { hero, party } = world;
+  const wearer = [hero, ...party.filter((member) => member !== hero)].find((member) => canWear(member, item) && hasUseFor(member, item));
+  if (wearer) equip(world, wearer, item);
+}
+
+function hasUseFor(member, item) {
+  const { place } = ITEMS[item];
+  if (placesKeptBare(member).includes(place)) return false;
+  if (place === PLACE.HAND) return !isWeapon(member.weapon);
+  const worn = member.gear[place];
+  return !worn || isPlainlyBetter(item, worn);
+}
+
+function isPlainlyBetter(item, worn) {
+  const [found, old] = [item, worn].map(gearQualities);
+  const exceeds = (one, other) => Object.keys(one).some((quality) => one[quality] > (other[quality] ?? 0));
+  return exceeds(found, old) && !exceeds(old, found);
+}
+
+function gearQualities(item) {
+  const { label, place, ...qualities } = ITEMS[item];
+  return qualities;
 }

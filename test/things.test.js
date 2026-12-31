@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND, EVENT } from '../src/shared/commands.js';
+import { collect } from '../src/shared/drops.js';
 import { isSolid } from '../src/shared/grid.js';
 import { outfitWith, statsOf, wearGear } from '../src/shared/gear.js';
 import { createWorld } from '../src/shared/simulation.js';
@@ -159,6 +160,42 @@ test('whoever put a weapon away does not take the next one found', () => {
   run(world, 3, [{ type: COMMAND.UNEQUIP, slot: 0, place: 'hand' }, { type: COMMAND.USE, targetId: only(world).id }]);
   assert.equal(world.bag.axe, 1);
   assert.equal(world.hero.weapon, 'fists');
+});
+
+function find(item, gear) {
+  const world = createWorld(openMap());
+  aloneWith(world, 'hero', 'guard').forEach((member, slot) => wearGear(member, gear[slot] ?? {}));
+  collect(world, item, 1, 5, 10);
+  return { world, worn: world.party.map((member) => member.gear) };
+}
+
+test('found gear goes to the played hero first, and then to whoever has the place empty', () => {
+  assert.deepEqual(find('helmet', []).worn, [{ head: 'helmet' }, {}]);
+  assert.deepEqual(find('helmet', [{ head: 'crown' }]).worn, [{ head: 'crown' }, { head: 'helmet' }]);
+});
+
+test('found gear replaces what is plainly worse and leaves what is better in some way', () => {
+  const { world, worn } = find('helmet', [{ head: 'crown' }, { head: 'strawHat' }]);
+  assert.deepEqual(worn, [{ head: 'crown' }, { head: 'helmet' }]);
+  assert.deepEqual(world.bag, { strawHat: 1 });
+});
+
+test('a found light is not carried unasked', () => {
+  const { world, worn } = find('lantern', []);
+  assert.deepEqual(worn, [{}, {}]);
+  assert.deepEqual(world.bag, { lantern: 1 });
+});
+
+test('a place bared by hand stays bare until something is put there again', () => {
+  const world = createWorld(openMap());
+  const [hero] = aloneWith(world, 'hero');
+  wearGear(hero, { head: 'strawHat' });
+  run(world, 0.1, [{ type: COMMAND.UNEQUIP, slot: 0, place: 'head' }]);
+  collect(world, 'helmet', 1, hero.x, hero.y);
+  assert.equal(hero.gear.head, undefined);
+  run(world, 0.1, [{ type: COMMAND.EQUIP, slot: 0, item: 'strawHat' }]);
+  collect(world, 'helmet', 1, hero.x, hero.y);
+  assert.equal(hero.gear.head, 'helmet');
 });
 
 test('an animal keeps its fangs', () => {
