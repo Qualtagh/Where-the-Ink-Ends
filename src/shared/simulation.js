@@ -1,4 +1,4 @@
-import { advanceShots, foeNear, isHostile, isStanding, loose, scorch, sees } from './combat.js';
+import { advanceShots, isHostile, isStanding, scorch } from './combat.js';
 import { COMMAND, ORDER } from './commands.js';
 import { advanceFront, FRONT } from './erasure.js';
 import { explore } from './chambers.js';
@@ -17,13 +17,14 @@ import { BODY_RADIUS, FOES } from './kinds.js';
 import { passNight, SKY, turnSky } from './night.js';
 import { createMap, openSpotNear } from './map.js';
 import { commandCompanion, commandHero, findCamp, postAt, rest, tendFallen } from './party.js';
-import { knows, learn, learnFromFall } from './skills.js';
+import { learn, learnFromFall } from './skills.js';
 import { settle } from './places.js';
 import { burn, setUpProps } from './props.js';
 import { createMember, leaveStranger, meetStrangers } from './strangers.js';
 import { endSecondAction } from './second-action.js';
 import { advanceTide, openTide } from './tide.js';
 import { apply, assign } from './supplies.js';
+import { commandTurret } from './turrets.js';
 import { isBeside, isMeant, thinkBetter } from './theft.js';
 import { greet, isUsable } from './uses.js';
 import { hide, postSentry, witnessFall } from './watch.js';
@@ -33,9 +34,7 @@ const LONGEST_STEP = 1 / 30;
 const FLOW_SECONDS = 0.25;
 const FOE_ROOM = 1.25;
 const PASS_ON_SECONDS = 1.2;
-const CLOCKWORK = 0.6;
 const BREACHES = Object.freeze([...new Set(Object.values(FOES).flatMap(({ breaches }) => breaches ?? []))]);
-const TURRET = Object.freeze({ reach: 13, pause: 0.7, damage: 2 });
 
 export function createWorld(map = createMap()) {
   const world = {
@@ -240,18 +239,4 @@ function cool(actor, dt) {
   actor.hurt -= dt;
   if (actor.dazed > 0) actor.dazed -= dt;
   if (actor.steadied > 0) actor.steadied -= dt;
-}
-
-function commandTurret(world, turret, dt) {
-  turret.cooldown -= dt;
-  const target = foeNear(world, turret.x, turret.y, TURRET.reach, (foe) => isHostile(foe) && sees(world, muzzle(turret), foe));
-  if (!target) return;
-  turret.aim = Math.atan2(target.y - turret.y, target.x - turret.x);
-  if (turret.cooldown > 0) return;
-  turret.cooldown = TURRET.pause * (knows(world, 'clockwork') ? CLOCKWORK : 1);
-  loose(world, muzzle(turret, turret.aim), turret.aim, TURRET.damage);
-}
-
-function muzzle(turret, angle = 0) {
-  return { x: turret.x + Math.cos(angle) * 0.9, y: turret.y + 0.4 + Math.sin(angle) * 0.9 };
 }

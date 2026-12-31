@@ -4,7 +4,7 @@ import { clearLine, isSolid } from './grid.js';
 import { ATTACK, ITEMS, WEAPONS } from './items.js';
 import { FOES } from './kinds.js';
 import { HARM } from './materials.js';
-import { blast, canHarm, girthOf, harmOf, harmProp, igniteAround, materialOf, PROP_KINDS, propNear } from './props.js';
+import { batter, blast, canHarm, girthOf, harmOf, harmProp, igniteAround, materialOf, PROP_KINDS, propNear } from './props.js';
 import { knows } from './skills.js';
 import { lure } from './watch.js';
 import { wound } from './wounds.js';
@@ -12,7 +12,7 @@ import { wound } from './wounds.js';
 export const CHEST = 0.55;
 const ARROW_SPEED = 22;
 const ARROW_RANGE = 15;
-const ARROW_REACH = 0.3;
+export const ARROW_WIDTH = 0.3;
 const ARROW_FAN = 0.11;
 const TRUNK = 0.35;
 const SOLID_THING_REACH = 1.3;
@@ -104,9 +104,9 @@ export function throwItem(world, actor, item, goal) {
   world.events.push({ type: EVENT.THROWN, shot });
 }
 
-export function loose(world, source, angle, damage, pierces = 0) {
+export function loose(world, source, angle, damage, pierces = 0, turret = null) {
   const shot = {
-    id: world.nextId, attack: ATTACK.ARROW, x: source.x, y: source.y, angle, damage, pierces, struck: [], left: ARROW_RANGE / ARROW_SPEED,
+    id: world.nextId, attack: ATTACK.ARROW, x: source.x, y: source.y, angle, damage, pierces, struck: [], turret, left: ARROW_RANGE / ARROW_SPEED,
   };
   world.nextId += 1;
   world.shots.push(shot);
@@ -127,19 +127,21 @@ function meetGuard(world, target, source) {
   return GUARD.lets;
 }
 
+// Only foes and turrets are named as the source. Harm without one is the party's doing.
 export function hurt(world, target, blow, harm, source = null) {
   if (!isStanding(target)) return;
   const damage = blow * meetGuard(world, target, source);
   const offGuard = isOffGuard(target);
-  const surprised = offGuard && target.notice < WARY_NOTICE;
+  const isPartysDoing = source === null;
+  const surprised = isPartysDoing && offGuard && target.notice < WARY_NOTICE;
   const factor = (target.takes?.[harm] ?? 1) * (surprised ? SURPRISE_FACTOR * (knows(world, 'ambush') ? 2 : 1) : 1) * (harm === HARM.FIRE ? heatOf(world, target) : 1);
   const harmDone = Math.min(target.health, damage * factor * (1 - (target.dazed > 0 ? 0 : target.armour ?? 0)));
   target.health -= harmDone;
   if (target.wounds !== undefined) wound(target, harmDone);
   target.hurt = HURT_SECONDS;
-  if (FOES[target.kind]?.people) world.misdeeds.push({ victim: target });
+  if (isPartysDoing && FOES[target.kind]?.people) world.misdeeds.push({ victim: target });
   if (factor >= WEAK_SPOT_FACTOR) world.events.push({ type: EVENT.WEAK_SPOT, x: target.x, y: target.y });
-  if (isNest(target) || offGuard) target.provoked = true;
+  if (isNest(target) || (isPartysDoing && offGuard)) target.provoked = true;
   if (!isNest(target) && !isStanding(target)) world.events.push({ type: EVENT.FELL, actor: target });
 }
 
@@ -201,15 +203,16 @@ function flyArrow(world, shot, dt) {
     (blocked && thing.solid) || (stopsArrows(thing) && Math.hypot(thing.x - shot.x, thing.y - shot.y) < TRUNK)
   ));
   if (blocked || prop) {
-    if (prop) harmProp(world, prop, HARM.PIERCE, shot.damage);
+    if (prop && shot.turret) batter(world, prop, shot.damage, HARM.PIERCE);
+    else if (prop) harmProp(world, prop, HARM.PIERCE, shot.damage);
     if (!prop || isStanding(prop)) world.events.push({ type: EVENT.ARROW_STUCK, x: shot.x, y: shot.y, angle: shot.angle });
     return true;
   }
   const target = foeNear(world, shot.x, shot.y, 1.2, (foe) => (
-    Math.hypot(foe.x - shot.x, foe.y - shot.y) < foe.size + ARROW_REACH && !shot.struck.includes(foe.id)
+    Math.hypot(foe.x - shot.x, foe.y - shot.y) < foe.size + ARROW_WIDTH && !shot.struck.includes(foe.id)
   ));
   if (!target) return false;
-  hurt(world, target, shot.damage, HARM.PIERCE);
+  hurt(world, target, shot.damage, HARM.PIERCE, shot.turret);
   shot.struck.push(target.id);
   return shot.struck.length > shot.pierces;
 }

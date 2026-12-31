@@ -123,6 +123,7 @@ export function solidPropAt(world, cell) {
 }
 
 export function batter(world, prop, damage, harm = BATTERING) {
+  if (wear(materialOf(prop), harm) === 0) return;
   strain(world, prop, harm, damage);
 }
 
