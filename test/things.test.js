@@ -17,6 +17,10 @@ function worldWith(prop, weapon) {
   return world;
 }
 
+function unarm(world) {
+  run(world, 0.01, [{ type: COMMAND.UNEQUIP, slot: 0, place: 'hand' }]);
+}
+
 const only = (world) => [...world.props.values()][0];
 const attackThing = steer({ aimX: 7, aimY: 10, attack: true });
 
@@ -47,6 +51,34 @@ test('fire burns a tree but not a brick wall', () => {
   for (const world of [tree, wall]) run(world, 10, [attackThing]);
   assert.notEqual(only(tree)?.kind, 'pine');
   assert.equal(only(wall).health, only(wall).maxHealth);
+});
+
+test('bare hands leave a tree and a brick wall whole', () => {
+  for (const kind of ['pine', 'wall']) {
+    const world = worldWith({ kind });
+    unarm(world);
+    run(world, 3, [attackThing]);
+    assert.equal(only(world).health, only(world).maxHealth);
+  }
+});
+
+test('bare hands break a crate at the cost of a small wound', () => {
+  const world = worldWith({ kind: 'crate' });
+  unarm(world);
+  run(world, 4, [attackThing]);
+  const { health, maxHealth, wounds } = world.hero;
+  assert.equal(world.props.size, 0);
+  assert.ok(wounds > 0);
+  assert.ok(maxHealth - health > 1 && maxHealth - health < 3);
+});
+
+test('splinters never fell anyone', () => {
+  const world = worldWith({ kind: 'crate' });
+  unarm(world);
+  world.hero.health = 1.2;
+  run(world, 4, [attackThing]);
+  assert.equal(world.props.size, 0);
+  assert.ok(world.hero.health >= 1);
 });
 
 test('a pickaxe opens a gap in a brick wall', () => {

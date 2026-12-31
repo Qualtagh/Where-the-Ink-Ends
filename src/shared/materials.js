@@ -1,17 +1,21 @@
 export const HARM = Object.freeze({
-  PIERCE: 'pierce', CUT: 'cut', THRUST: 'thrust', CHOP: 'chop', CRUSH: 'crush', FIRE: 'fire', BITE: 'bite', CLAW: 'claw',
+  PIERCE: 'pierce', CUT: 'cut', THRUST: 'thrust', CHOP: 'chop', CRUSH: 'crush', FIRE: 'fire', BITE: 'bite', CLAW: 'claw', PUNCH: 'punch',
 });
 
-const { PIERCE, CUT, THRUST, CHOP, CRUSH, FIRE, BITE, CLAW } = HARM;
+const { PIERCE, CUT, THRUST, CHOP, CRUSH, FIRE, BITE, CLAW, PUNCH } = HARM;
+
+const WOOD = Object.freeze({ [CUT]: 0.4, [THRUST]: 0.3, [CHOP]: 1, [CRUSH]: 0.8, [FIRE]: 0.6, [BITE]: 0.1, burns: 5, catches: 0.35 });
 
 export const MATERIAL = Object.freeze({
   TREE: { [CUT]: 0.25, [CHOP]: 1, [CRUSH]: 0.1, [FIRE]: 0.5, burns: 6, catches: 0.16 },
   DEAD_TREE: { [CUT]: 0.35, [CHOP]: 1.4, [CRUSH]: 0.25, [FIRE]: 1, burns: 4, catches: 0.3 },
-  PLANT: { [CUT]: 1, [THRUST]: 1, [CHOP]: 1, [CRUSH]: 1, [FIRE]: 1, [BITE]: 1, [CLAW]: 1, burns: 1.5, catches: 0.25 },
-  WOOD: { [CUT]: 0.4, [THRUST]: 0.3, [CHOP]: 1, [CRUSH]: 0.8, [FIRE]: 0.6, [BITE]: 0.1, burns: 5, catches: 0.35 },
+  PLANT: { [CUT]: 1, [THRUST]: 1, [CHOP]: 1, [CRUSH]: 1, [FIRE]: 1, [BITE]: 1, [CLAW]: 1, [PUNCH]: 1, burns: 1.5, catches: 0.25 },
+  WOOD,
+  // Splinters are the health lost by bare hands for each point they break off.
+  THIN_WOOD: { ...WOOD, [PUNCH]: 0.8, splinters: 0.5 },
   CLOTH: { [CUT]: 1, [THRUST]: 0.7, [CHOP]: 0.8, [CRUSH]: 0.2, [FIRE]: 1, [BITE]: 0.5, [CLAW]: 0.7, burns: 4, catches: 0.5 },
-  PAPER: { [CUT]: 1, [THRUST]: 1, [CHOP]: 1, [CRUSH]: 1, [FIRE]: 2, [BITE]: 1, [CLAW]: 1, burns: 2, catches: 0.7 },
-  PORCELAIN: { [PIERCE]: 1, [CUT]: 1, [THRUST]: 1, [CHOP]: 1, [CRUSH]: 1, [BITE]: 1, [CLAW]: 1 },
+  PAPER: { [CUT]: 1, [THRUST]: 1, [CHOP]: 1, [CRUSH]: 1, [FIRE]: 2, [BITE]: 1, [CLAW]: 1, [PUNCH]: 1, burns: 2, catches: 0.7 },
+  PORCELAIN: { [PIERCE]: 1, [CUT]: 1, [THRUST]: 1, [CHOP]: 1, [CRUSH]: 1, [BITE]: 1, [CLAW]: 1, [PUNCH]: 1 },
   OIL: { [THRUST]: 0.4, [CHOP]: 0.5, [CRUSH]: 1, [FIRE]: 1, burns: 0.6, catches: 1, explodes: true },
   STONE: { [CRUSH]: 1 },
   BRICK: { [CRUSH]: 1 },

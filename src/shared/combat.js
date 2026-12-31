@@ -4,7 +4,7 @@ import { clearLine, isSolid } from './grid.js';
 import { ATTACK, ITEMS, WEAPONS } from './items.js';
 import { FOES } from './kinds.js';
 import { HARM } from './materials.js';
-import { blast, girthOf, harmProp, igniteAround, PROP_KINDS, propNear } from './props.js';
+import { blast, girthOf, harmProp, igniteAround, materialOf, PROP_KINDS, propNear } from './props.js';
 import { knows } from './skills.js';
 import { lure } from './watch.js';
 import { wound } from './wounds.js';
@@ -35,6 +35,7 @@ const HEAVY = Object.freeze({ pierces: 3, spread: 1.5, reach: 0.6, leap: 7, push
 const GUARD = Object.freeze({ halfAngle: 1.2, lets: 0.12, parrySeconds: 0.3, daze: 1.8 });
 export const WILDFIRE = 1.35;
 const STEADY_SECONDS = 2;
+const LEAST_HEALTH = 1;
 export const LARGEST_FOE = 1;
 
 export function isStanding(actor) {
@@ -187,7 +188,7 @@ function isProp(target) {
 }
 
 function strike(world, actor, target, harm) {
-  if (isProp(target)) harmProp(world, target, harm, powerOf(actor));
+  if (isProp(target)) pound(world, actor, target, harm, powerOf(actor));
   else hurt(world, target, powerOf(actor), harm);
 }
 
@@ -286,7 +287,19 @@ function hew(world, actor, angle, { harm, arc }, target, force = 1) {
   const prop = isProp(target) ? target : propNear(world, actor.x, actor.y, reach + 0.6, (thing) => (
     !isSpared(world, thing) && Math.hypot(thing.x - actor.x, thing.y - actor.y) < reach + girthOf(thing) - 0.3 && turnBetween(angle, actor, thing) < arc
   ));
-  if (prop && isStanding(prop)) harmProp(world, prop, harm, powerOf(actor) * force);
+  if (prop && isStanding(prop)) pound(world, actor, prop, harm, powerOf(actor) * force);
+}
+
+function pound(world, actor, prop, harm, damage) {
+  const before = prop.health;
+  harmProp(world, prop, harm, damage);
+  if (harm === HARM.PUNCH) splinter(world, actor, prop, before - Math.max(0, prop.health));
+}
+
+function splinter(world, actor, prop, broken) {
+  const { splinters = 0 } = materialOf(prop);
+  const scratch = Math.min(broken * splinters, actor.health - LEAST_HEALTH);
+  if (scratch > 0) hurt(world, actor, scratch, HARM.PIERCE);
 }
 
 function turnBetween(angle, actor, target) {
