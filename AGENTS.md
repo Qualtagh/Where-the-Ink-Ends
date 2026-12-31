@@ -56,6 +56,9 @@
 
 - Check every effect and property of an item, a material, a creature or a person against the real world before adding or changing it: what it is made of, how strong it is, what it could do to a body. A campfire warms and cooks but closes no wounds; bare hands fell no trees; skeletons, not rats, leave bones. Depart from this only for magic or for a reason written in [design.md](design.md).
 
+- Before adding or changing a quest, a line of speech, a trade or a sign, read "Quests and people" in [design.md](design.md) and follow it.
+- Offer no action that can never succeed: a thing that the hero can't affect with the present weapon and strength doesn't react to a blow.
+
 ## Naming and comments
 
 - When a name gains a second meaning, rename one of the two at once.

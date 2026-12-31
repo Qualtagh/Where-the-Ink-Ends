@@ -99,6 +99,16 @@ The world is a written manuscript, so things are what they are written as. A bli
 - Three branches are open from the start: strength, endurance and stealth. Building opens with the first thing built, fire with a book in the old ruin or with the scribe, and beasts with the first tamed animal.
 - A new player can start playing at once: no long introduction, no required tutorial, no long conversations.
 
+## Quests and people
+
+- Everything a quest needs is in its place from the beginning, whether or not anyone has spoken of it. Whoever finds it first can bring it at once, so no quest sends the player back to a place already visited.
+- Before writing a line, live through the story as the one who says it: who they are, what happened to them, what they know and can't know, what they are afraid of, and who this stranger in their house is to them. Then ask what they would really say, and leave the rest out.
+- People don't hand out tasks. They ask, remember, worry or warn, as one does with a stranger, and promise nothing. What to do about it is for the player to decide, and a thank-you comes as a surprise.
+- Say the wish, not the condition. "Please don't hurt him" is a sister speaking; "nobody has to die for it" is a rule of the game speaking.
+- Test: take the quest away. If the line still makes sense from this person, keep it. If it only makes sense as an instruction, rewrite it.
+- People trade what they have for what they need, given who they are and what is coming. Their goods are finite and lie somewhere in their house.
+- A sign says what someone needed to tell those who pass: where a road leads, or what to beware of. A sign put up in fear looks like a warning. Never put on it what nobody would write there, such as where treasure lies.
+
 ## Avoid
 
 - Habit-forming mobile design: a choice of three upgrades at each level, daily bonuses, frequent clicking for its own sake.
