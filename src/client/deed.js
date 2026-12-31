@@ -1,8 +1,10 @@
 import { COMMAND } from '../shared/commands.js';
-import { foeAt, obstacleAt, usableAt } from '../shared/pointing.js';
+import { foeAt, inDanger, isBeyondHarm, isCover, isLeftForPeace, obstacleAt, usableAt } from '../shared/pointing.js';
 import { canHarm } from '../shared/props.js';
 import { covetedAt } from '../shared/theft.js';
 import { thingById } from '../shared/simulation.js';
+
+const ATTACK = Object.freeze({ isAttack: true, command: null });
 
 export function startDeed(world, spotUnderFinger, send) {
   let deed = deedAt(world, spotUnderFinger());
@@ -18,8 +20,18 @@ export function startDeed(world, spotUnderFinger, send) {
   };
 }
 
-// What a click takes besides usable things: goods already reached for, by their mark, and goods that can only be broken.
-export function goodsDeedAt(world, { x, y }) {
+// What a click does besides attacking: a command, or nothing where a blow would be in vain.
+export function clickAt(world, { x, y }) {
+  const isFighting = inDanger(world);
+  const thing = usableAt(world, x, y);
+  if (thing && !(isFighting && isLeftForPeace(thing)) && !foeAt(world, x, y)) return { isAttack: false, command: { type: COMMAND.USE, targetId: thing.id } };
+  if (thing || isFighting || foeAt(world, x, y)) return ATTACK;
+  const command = goodsDeedAt(world, { x, y });
+  return command || isBeyondHarm(world, x, y) ? { isAttack: false, command } : ATTACK;
+}
+
+// Goods already reached for, by their mark, and goods that can only be broken.
+function goodsDeedAt(world, { x, y }) {
   const onMark = covetedAt(world, x, y);
   if (onMark) return onMark;
   const obstacle = obstacleAt(world, x, y);
@@ -30,7 +42,8 @@ function deedAt(world, { x, y }) {
   const foe = foeAt(world, x, y);
   if (foe) return { type: COMMAND.FIGHT, targetId: foe.id };
   const thing = usableAt(world, x, y);
-  if (thing) return { type: COMMAND.USE, targetId: thing.id };
+  // Whoever sneaks into the wheat means to hide in it.
+  if (thing && !(world.sneaking && isCover(thing))) return { type: COMMAND.USE, targetId: thing.id };
   const onMark = covetedAt(world, x, y);
   if (onMark) return onMark;
   const obstacle = obstacleAt(world, x, y);

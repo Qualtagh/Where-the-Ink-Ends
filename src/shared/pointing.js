@@ -1,6 +1,7 @@
 import { isPeaceful, isStanding } from './combat.js';
 import { forEachNear, nearestOf } from './crowd.js';
-import { heightOf } from './props.js';
+import { OFFERS } from './exchange.js';
+import { canHarm, heightOf, PROP_KINDS, propNear, USE } from './props.js';
 import { isUsable } from './uses.js';
 
 const BODY_LIFT = 0.5;
@@ -44,7 +45,7 @@ export function usablesNear(world, x, y, reach) {
 
 export function usableNearHero(world) {
   const { x, y } = world.hero;
-  const prop = nearestOf(world.propCrowd, x, y, NEAR_HERO, isUsable);
+  const prop = nearestOf(world.propCrowd, x, y, NEAR_HERO, (thing) => isUsable(thing) && !isCover(thing));
   const person = closest(peopleOf(world), x, y, () => NEAR_HERO);
   if (!prop || !person) return prop ?? person;
   return Math.hypot(prop.x - x, prop.y - y) < Math.hypot(person.x - x, person.y - y) ? prop : person;
@@ -52,6 +53,24 @@ export function usableNearHero(world) {
 
 export function obstacleAt(world, x, y) {
   return nearestOf(world.propCrowd, x, y + BODY_LIFT, FOOT_REACH, (prop) => prop.solid && !prop.unseen);
+}
+
+// What the weapon in hand cannot harm is not worth a swing, unless something breakable stands in the same spot.
+export function isBeyondHarm(world, x, y) {
+  if (propNear(world, x, y + BODY_LIFT, FOOT_REACH, (prop) => !prop.unseen && canHarm(world, world.hero, prop))) return false;
+  if (obstacleAt(world, x, y)) return true;
+  let isOnObstacle = false;
+  forEachNear(world.propCrowd, x, y, TALLEST, (prop) => { isOnObstacle ||= prop.solid && !prop.unseen && isOver(prop, heightOf(prop), x, y); });
+  return isOnObstacle;
+}
+
+export function isCover({ kind }) {
+  return PROP_KINDS[kind]?.hides === true;
+}
+
+// Lying down, trading or crafting is no business for a fight, and a sweep through the wheat is meant for the foe in it.
+export function isLeftForPeace(thing) {
+  return OFFERS[thing.kind] !== undefined || PROP_KINDS[thing.kind]?.use === USE.SLEEP || isCover(thing);
 }
 
 export function inDanger(world) {

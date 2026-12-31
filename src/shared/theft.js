@@ -13,7 +13,7 @@ const HEADROOM = 2;
 
 export const MARK_SIZE = Object.freeze({ width: 2.1, height: 1.1, lift: 0.1 });
 
-export function isTakeable({ kind }) {
+function isTakeable({ kind }) {
   return TAKING.has(PROP_KINDS[kind]?.use);
 }
 

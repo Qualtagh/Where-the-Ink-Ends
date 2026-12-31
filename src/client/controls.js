@@ -1,9 +1,8 @@
 import { canBuild, tileUnder } from '../shared/building.js';
 import { COMMAND, ORDER } from '../shared/commands.js';
 import { isWeapon, ITEMS, PLACE } from '../shared/items.js';
-import { foeAt, inDanger, usableAt, usableNearHero } from '../shared/pointing.js';
-import { isTakeable } from '../shared/theft.js';
-import { goodsDeedAt, startDeed } from './deed.js';
+import { usableAt, usableNearHero } from '../shared/pointing.js';
+import { clickAt, startDeed } from './deed.js';
 import { element, MARK, write } from './icons.js';
 import { followTouches } from './touch.js';
 
@@ -16,6 +15,7 @@ const RIGHT = 2;
 const BODY_LIFT = 0.5;
 const AUTO_ATTACK_KEY = 'where-the-ink-ends.auto-attack';
 const WEAPON_CYCLE_MS = 90;
+const VAIN_OPACITY = 0.35;
 
 export function createControls(canvas, stage, world, storage) {
   const cursor = element('div', 'cursor');
@@ -59,9 +59,6 @@ export function createControls(canvas, stage, world, storage) {
 
   // While walking Shift means running, and a click does what it usually does.
   const alwaysAttacks = () => shiftHeld && held.size === 0;
-  const usedByClick = (thing, { x, y }) => (
-    thing && !alwaysAttacks() && (isTakeable(thing) || !inDanger(world)) && !foeAt(world, x, y) ? thing : null
-  );
   const applyItemInHand = () => {
     if (!itemInHand) return false;
     if (ITEMS[itemInHand].built) {
@@ -132,13 +129,9 @@ export function createControls(canvas, stage, world, storage) {
       itemInHand = null;
     }
     if (event.button !== LEFT || applyItemInHand()) return;
-    const spot = stage.toWorld(pointer);
-    const usable = usableAt(world, spot.x, spot.y);
-    const thing = usedByClick(usable, spot);
-    const goods = usable || alwaysAttacks() || inDanger(world) ? null : goodsDeedAt(world, spot);
-    if (thing) send({ type: COMMAND.USE, targetId: thing.id });
-    else if (goods) send(goods);
-    else attack = true;
+    const { isAttack, command } = alwaysAttacks() ? { isAttack: true } : clickAt(world, stage.toWorld(pointer));
+    if (command) send(command);
+    attack = isAttack;
   });
   window.addEventListener('mouseup', (event) => {
     if (event.button === LEFT) attack = false;
@@ -188,9 +181,11 @@ export function createControls(canvas, stage, world, storage) {
       const aim = stage.toWorld(pointer);
       pointed = pointer.overField ? usableAt(world, aim.x, aim.y) : null;
       if (itemInHand && !world.bag[itemInHand]) itemInHand = null;
-      const pressing = !pointer.overField || itemInHand !== null || usedByClick(pointed, aim) !== null;
+      const click = pointer.overField && !itemInHand && !alwaysAttacks() ? clickAt(world, aim) : null;
+      const pressing = !pointer.overField || itemInHand !== null || (click !== null && click.command !== null);
       write(cursor, pressing ? MARK.USE : MARK.ATTACK);
       cursor.classList.toggle('pressing', pressing);
+      cursor.style.opacity = click && !click.isAttack && !click.command ? VAIN_OPACITY : 1;
       touches.hold();
       const steering = { moveX, moveY, aimX: aim.x, aimY: aim.y + BODY_LIFT, aiming, attack, second, autoAttack, running: shiftHeld };
       const commands = [{ type: COMMAND.STEER, steering }, ...pending];
