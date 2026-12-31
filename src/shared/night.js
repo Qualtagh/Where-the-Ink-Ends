@@ -29,7 +29,7 @@ export function isRoamer({ nest, post, raids, storms }) {
 export function passNight(world, dt) {
   world.skyLeft -= dt;
   if (world.skyLeft <= 0) turnSky(world);
-  if (!world.night || !world.map.isWild || !world.campFound || isFleeing(world) || isSettled(world)) return;
+  if (!world.night || !world.map.isWild || isFleeing(world) || isSettled(world)) return;
   world.untilOuting -= dt;
   if (world.untilOuting > 0) return;
   world.untilOuting = OUTING.pause;
