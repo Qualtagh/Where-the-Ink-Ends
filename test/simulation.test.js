@@ -196,11 +196,6 @@ test('the prisoner of the outpost can be freed from the camp', () => {
 test('the picture in the ruin and the chest of the storehouse can be reached from the camp', () => {
   for (const [plan, holds] of [[OUTPOST, 'portrait'], [STOREHOUSE, 'ring']]) {
     const { world, useThing, thingsIn } = heroOnRealMap();
-    if (holds === 'portrait') {
-      const sister = world.folk.find(({ kind }) => kind === 'sister');
-      useThing(sister, 6);
-      useThing(sister, 1);
-    }
     const chest = thingsIn(plan, 'chest').find((each) => each.holds[holds]);
     useThing(chest, 8);
     if (chest.owned) useThing(chest, 2);

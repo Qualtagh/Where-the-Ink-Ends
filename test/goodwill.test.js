@@ -191,12 +191,8 @@ function sisterOnRealMap() {
   return { world, talk };
 }
 
-test('bringing the picture pays when nobody in the ruin has died', () => {
+test('the picture is thanked for at the first meeting too, when nobody in the ruin has died', () => {
   const { world, talk } = sisterOnRealMap();
-  talk();
-  talk();
-  const chest = [...world.props.values()].find(({ holds }) => holds?.portrait);
-  assert.ok(chest);
   world.bag.portrait = 1;
   talk();
   assert.equal(countOf(world, 'scarf'), 1);
@@ -205,8 +201,6 @@ test('bringing the picture pays when nobody in the ruin has died', () => {
 
 test('the picture pays nothing once a soldier of the ruin has died', () => {
   const { world, talk } = sisterOnRealMap();
-  talk();
-  talk();
   world.foes.find(({ kind }) => kind === 'hollow').health = 0;
   world.bag.portrait = 1;
   assert.equal(talk(), 1);
