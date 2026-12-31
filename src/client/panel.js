@@ -1,12 +1,12 @@
-import { COMMAND, ORDER } from '../shared/commands.js';
+import { COMMAND } from '../shared/commands.js';
 import { hasShield } from '../shared/second-action.js';
+import { createCompany } from './company.js';
 import { isTouchFirst } from './controls.js';
 import { createDrag } from './drag.js';
-import { portraitOf } from './draw/figures.js';
 import { dressPage } from './frame.js';
 import { createExchange } from './exchange.js';
 import { createHotbar } from './hotbar.js';
-import { element, iconButton, MARK, picture, setHidden, setShare, write } from './icons.js';
+import { element, iconButton, MARK, setHidden, setShare, write } from './icons.js';
 import { createInventory } from './inventory.js';
 import { createSkills } from './skill-tree.js';
 import { pointsLeft } from '../shared/skills.js';
@@ -29,44 +29,28 @@ export function createPanel(world, controls, tooltip, menu) {
   const inventory = createInventory(world, controls, hotbar, drag, tooltip, toSkills);
   const skills = createSkills(world, controls, tooltip, bookmark('Inventory', 'I', MARK.BAG, () => inventory));
   const exchange = createExchange(world, controls, tooltip);
-  const cards = [];
-  const row = element('div', 'compartment cards');
-  const welcomeNewcomers = () => {
-    for (const [slot, member] of [...world.party.entries()].slice(cards.length)) {
-      const card = createCard(world, controls, tooltip, member, slot);
-      cards.push(card);
-      row.append(card.view);
-    }
-  };
+  const company = createCompany(world, controls, tooltip);
   const action = (text, key, press, mark) => {
     const button = iconButton('action glyph', text, press, mark);
     tooltip.explain(button, () => ({ text, key }));
     return button;
   };
-  const waiting = iconButton('action glyph', 'Have the others wait or follow', controls.toggleWaiting, MARK.CALL_BACK);
-  tooltip.explain(waiting, () => ({ text: controls.isAnyoneWaiting() ? 'Call everyone back' : 'Have the others wait here', key: 'F' }));
+  const waiting = iconButton('action glyph', 'Wait or follow', controls.toggleWaiting, MARK.CALL_BACK);
+  tooltip.explain(waiting, () => ({ text: controls.isAnyoneWaiting() ? 'Call back' : 'Wait here', key: 'F' }));
   const sneak = action('Sneak', 'C', () => controls.send({ type: COMMAND.TOGGLE_SNEAK }), MARK.SNEAK);
-  const autoAttack = action('Attack foes within reach by oneself', 'R', controls.toggleAutoAttack, MARK.AUTO_ATTACK);
+  const autoAttack = action('Auto-attack', 'R', controls.toggleAutoAttack, MARK.AUTO_ATTACK);
   const second = createSecond(controls);
   const bag = action('Inventory', 'I', () => turnTo(skills.view.hidden ? inventory : skills), MARK.BAG);
-  const actions = element(
-    'div', 'compartment actions',
-    waiting,
-    sneak,
-    autoAttack,
-    ...(isTouchFirst() ? [second] : []),
-    bag,
-  );
-  const panel = element(
-    'div', 'spine',
-    row,
+  const crest = element('div', 'crest', waiting, sneak, autoAttack, ...(isTouchFirst() ? [second] : []), bag);
+  const board = element(
+    'div', 'board',
     element('div', 'band'),
-    element('div', 'compartment quickSlots', hotbar.view),
+    element('div', 'rows', hotbar.view, company.view),
     element('div', 'band'),
-    actions,
   );
-  const sky = iconButton('glyph', 'Switch between day and night', () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
-  tooltip.explain(sky, () => ({ text: world.night ? 'Bring the day' : 'Bring the night' }));
+  const panel = element('div', 'panel', crest, board);
+  const sky = iconButton('glyph', 'Day or night', () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
+  tooltip.explain(sky, () => ({ text: world.night ? 'Day' : 'Night' }));
   menu.add(sky);
   const hud = element('div', 'hud', exchange.view, inventory.view, skills.view, panel);
   document.body.append(hud);
@@ -89,9 +73,8 @@ export function createPanel(world, controls, tooltip, menu) {
   return {
     update() {
       write(sky, world.night ? MARK.NIGHT : MARK.DAY);
-      welcomeNewcomers();
       setHidden(waiting, world.party.length === 1);
-      for (const card of cards) card.update();
+      company.update();
       hotbar.update();
       write(second, hasShield(world.hero) ? MARK.GUARD : MARK.HEAVY);
       setShare(second, world.hero.guarding ? 1 : world.hero.strain ?? 0);
@@ -113,34 +96,11 @@ function countPoints(button, points) {
 }
 
 function createSecond(controls) {
-  const button = iconButton('action glyph', 'Hold to raise the shield or gather strength for a heavy blow', () => {});
+  const button = iconButton('action glyph', 'Hold: shield or heavy blow', () => {});
   button.addEventListener('pointerdown', (event) => {
     button.setPointerCapture(event.pointerId);
     controls.holdSecond(true);
   });
   for (const end of ['pointerup', 'pointercancel']) button.addEventListener(end, () => controls.holdSecond(false));
   return button;
-}
-
-function createCard(world, controls, tooltip, member, slot) {
-  const face = iconButton(
-    'face', member.name, () => controls.send({ type: COMMAND.PLAY, slot }), picture(portraitOf(member.kind)),
-  );
-  const wounds = element('div', 'wounds');
-  const life = element('div', 'life', element('div', 'blood'), wounds);
-  const order = iconButton('order glyph', `Call ${member.name} back`, () => controls.send({ type: COMMAND.FOLLOW, slots: [slot] }), MARK.STAY);
-  tooltip.explain(face, () => ({ text: member.wounds > 0 ? `${member.name} has wounds that only food, medicine or sleep will close` : member.name }));
-  tooltip.explain(order, () => ({ text: `Call ${member.name} back` }));
-  const view = element('div', 'card', face, life, order);
-  return {
-    view,
-    update() {
-      const fallen = member.health <= 0;
-      setShare(life, fallen ? member.revival : member.health / member.maxHealth);
-      setShare(wounds, fallen ? 0 : member.wounds / member.maxHealth);
-      setHidden(order, member.order.type !== ORDER.STAY);
-      view.classList.toggle('playing', member === world.hero);
-      view.classList.toggle('fallen', fallen);
-    },
-  };
 }

@@ -29,16 +29,20 @@ export function dressPage() {
         { glyph: '✤', x: 67, y: 28.5, size: 11 }, { glyph: '✤', x: 28.5, y: 67, size: 11 },
       ],
     }),
-    'portrait-frame': tools.frame({
-      corner: 14, edge: 32, tone: TONE.BRONZE,
-      rolls: [{ inset: 5, size: 5, glyphs: ['✦', '✦', '✦', '✦', '✦'] }],
-      corners: [{ glyph: '✤', x: 7, size: 11 }],
+    'portrait-ring': tools.wreath({
+      width: 84, height: 84, tone: TONE.BRONZE, rings: [{ glyphs: ['✦', '⁕'], count: 36, inset: 5, size: 6 }],
     }),
-    'playing-frame': tools.frame({
-      corner: 18, edge: 40, tone: TONE.BRIGHT,
-      rules: [{ inset: 1, thickness: 1.2 }],
-      rolls: [{ inset: 7, size: 7, glyphs: ['✤', '✦', '✤', '✦', '✤'] }],
-      corners: [{ glyph: '🙣', x: 10, size: 18 }],
+    'playing-ring': tools.wreath({
+      width: 84, height: 84, tone: TONE.BRIGHT, rings: [{ glyphs: ['✤', '✦'], count: 24, inset: 5, size: 10 }],
+    }),
+    'quick-ring': tools.wreath({
+      width: 50, height: 50, tone: TONE.BRONZE, rings: [{ glyphs: ['⬥'], count: 24, inset: 3, size: 5 }],
+    }),
+    'worn-ring': tools.wreath({
+      width: 50, height: 50, tone: TONE.BRIGHT, rings: [{ glyphs: ['✦'], count: 20, inset: 3, size: 7 }],
+    }),
+    'crest-ring': tools.wreath({
+      width: 320, height: 116, tone: TONE.GOLD, rings: [{ glyphs: ['❧', '⁕'], count: 56, inset: 8, size: 12, turn: Math.PI / 2 }],
     }),
     'cell-frame': tools.frame({
       corner: 8, edge: 28, tone: TONE.BRONZE,

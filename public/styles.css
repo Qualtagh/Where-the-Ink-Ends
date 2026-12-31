@@ -34,6 +34,8 @@ body {
 
 body {
   --slot: 44px;
+  --seat: 80px;
+  --crest: 320px;
   --stored: 46px;
   --gold: #c9a25a;
   --bright-gold: #f3d58c;
@@ -77,7 +79,8 @@ button {
   pointer-events: none;
 }
 
-.spine,
+.board,
+.crest,
 .inventory,
 .exchange,
 .gallery,
@@ -86,7 +89,8 @@ button {
   background-image: var(--leather), radial-gradient(ellipse at 50% 35%, #5a3120, #3a1f14 60%, #24120b);
 }
 
-.spine,
+.board,
+.crest,
 .inventory,
 .exchange,
 .gallery {
@@ -96,26 +100,47 @@ button {
   pointer-events: auto;
 }
 
-.spine {
-  position: relative;
+.panel {
   display: flex;
   flex: none;
+  flex-direction: column;
+  align-items: center;
   max-width: 100%;
-  padding: 0 14px;
+}
+
+.crest {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  justify-content: center;
+  width: var(--crest);
+  height: 58px;
+  margin-bottom: -4px;
   background-image:
-    linear-gradient(90deg, #0009, #c08a5c2b 7px, #0000 11px, #0008 14px, #0000 20px),
-    linear-gradient(270deg, #0009, #c08a5c2b 7px, #0000 11px, #0008 14px, #0000 20px),
+    var(--crest-ring),
+    var(--leather),
+    linear-gradient(#23110a, #5a3120 40%, #47271a);
+  background-position: top;
+  background-repeat: no-repeat, repeat, no-repeat;
+  background-size: var(--crest) 116px, auto, auto;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+
+.board {
+  position: relative;
+  display: flex;
+  padding: 0 12px;
+  background-image:
     var(--leather),
     linear-gradient(#23110a, #5a3120 22%, #47271a 60%, #1e0e08);
 }
 
-.compartment {
-  box-sizing: border-box;
+.rows {
   display: flex;
+  flex-direction: column;
+  gap: 2px;
   align-items: center;
-  justify-content: center;
-  border: 18px solid transparent;
-  border-image: var(--spine-frame) 44 / 22px round;
+  padding: 7px 12px 5px;
 }
 
 .band {
@@ -132,33 +157,63 @@ button {
   box-shadow: 5px 0 7px -1px #000b, -3px 0 5px -1px #0009;
 }
 
-.cards {
+.company,
+.seats {
+  display: flex;
   gap: 8px;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: center;
+}
+
+.company {
+  width: 100%;
+}
+
+.company::before,
+.company::after {
+  flex: 1 1 0;
+  height: 20px;
+  background: var(--sprig) center / auto 100% no-repeat;
+  content: "";
+}
+
+.turn {
+  flex: none;
+  width: 30px;
+  height: var(--seat);
+  color: var(--gold);
+  font-size: 24px;
+  text-shadow: -1px -1px 0 #060302, 1px 1px 0 #9a6a4599;
 }
 
 .card {
   position: relative;
-  width: 58px;
+  width: var(--seat);
+  height: var(--seat);
 }
 
-.card.playing {
-  width: 74px;
+.card::after {
+  position: absolute;
+  inset: -2px;
+  background: var(--portrait-ring) center / 100% no-repeat;
+  content: "";
+  pointer-events: none;
+}
+
+.card.playing::after {
+  background-image: var(--playing-ring);
 }
 
 .face {
-  box-sizing: border-box;
-  width: 100%;
-  aspect-ratio: 1;
-  padding: 1px;
+  position: absolute;
+  inset: 13px;
+  padding: 3px;
   background: radial-gradient(#7a563a, #22120b);
-  border: 7px solid transparent;
-  border-image: var(--portrait-frame) 28 / 12px round;
+  border-radius: 50%;
 }
 
 .playing .face {
-  background: radial-gradient(#9a7446, #2f1a0f);
-  border-image: var(--playing-frame) 36 / 16px round;
+  background: radial-gradient(#b98c55, #3d2314);
 }
 
 .face canvas,
@@ -173,75 +228,47 @@ button {
   filter: grayscale(1) brightness(0.6);
 }
 
+.life,
+.wounds {
+  position: absolute;
+  border-radius: 50%;
+}
+
 .life {
-  position: relative;
-  box-sizing: border-box;
-  height: 11px;
-  margin-top: 1px;
-  padding: 2px;
-  background: var(--hollow);
-  border: 1px solid #8a6636;
-}
-
-.playing .life {
-  border-color: var(--bright-gold);
-}
-
-.blood {
-  height: 100%;
-  background: linear-gradient(#d0503f, #8e1f1a 55%, #5e1210);
-  transform: scaleX(var(--share));
-  transform-origin: left;
+  --blood: #c4442f;
+  inset: 7px;
+  background: conic-gradient(var(--blood) calc(var(--share) * 360deg), var(--hollow) 0);
 }
 
 .wounds {
-  position: absolute;
-  inset: 2px;
-  background: repeating-linear-gradient(135deg, #7a6a58 0 2px, #2b211a 2px 4px);
-  clip-path: inset(0 0 0 calc(100% - var(--share) * 100%));
+  inset: 0;
+  background: repeating-linear-gradient(135deg, #8d7b66 0 2px, #2b211a 2px 4px);
+  mask: conic-gradient(#0000 calc((1 - var(--share)) * 360deg), #000 0);
 }
 
-.fallen .blood {
-  background: linear-gradient(#e0c070, #8a6636);
+.fallen .life {
+  --blood: #e0c070;
 }
 
 .order {
   position: absolute;
-  top: -8px;
-  right: -7px;
+  top: -2px;
+  right: -2px;
+  z-index: 1;
   width: 25px;
   height: 25px;
   background: var(--hollow);
   border: 1px solid var(--gold);
+  border-radius: 50%;
   color: var(--bright-gold);
   font-size: 15px;
   line-height: 23px;
   text-align: center;
 }
 
-.quickSlots {
-  flex-direction: column;
-  gap: 1px;
-}
-
-.quickSlots::before,
-.quickSlots::after,
-.actions::before,
-.actions::after {
-  content: "";
-  width: 100%;
-  height: 20px;
-  background: var(--garland) center / auto 100% no-repeat;
-}
-
-.quickSlots::after,
-.actions::after {
-  scale: 1 -1;
-}
-
 .hotbar {
   display: flex;
-  gap: 3px;
+  gap: 6px;
 }
 
 .cell {
@@ -254,15 +281,30 @@ button {
   box-shadow: inset 1px 2px 4px #000c, 1px 1px 0 #9a6a4544;
 }
 
-.quick,
 .cell.filled {
   border: 4px solid transparent;
   border-image: var(--cell-frame) 16 / 8px stretch;
 }
 
-.cell.filled.worn,
-.cell.ready {
-  border-image-source: var(--worn-frame);
+.quick,
+.quick.filled {
+  border: 4px solid transparent;
+  border-image: none;
+  border-radius: 50%;
+  background-origin: border-box;
+}
+
+.quick::after {
+  position: absolute;
+  inset: -7px;
+  background: var(--quick-ring) center / 100% no-repeat;
+  content: "";
+  pointer-events: none;
+}
+
+.quick.worn::after,
+.quick.ready::after {
+  background-image: var(--worn-ring);
 }
 
 .cell.ready {
@@ -318,8 +360,9 @@ button {
 
 .quick .keycap {
   position: absolute;
-  top: -6px;
-  left: -5px;
+  z-index: 1;
+  top: -7px;
+  left: -6px;
   min-width: 13px;
   padding: 0 2px;
   background: linear-gradient(#5a3a26, #331d12);
@@ -328,17 +371,6 @@ button {
   border-radius: 3px;
   color: var(--bright-gold);
   font: 9px/10px "Noto Sans";
-}
-
-.actions {
-  flex-wrap: wrap;
-  gap: 1px 8px;
-  width: 206px;
-}
-
-.actions::before,
-.actions::after {
-  background-image: var(--sprig);
 }
 
 .action {
@@ -357,6 +389,7 @@ button {
   }
 
   .action:hover,
+  .turn:hover,
   .corner button:hover {
     color: var(--bright-gold);
   }
@@ -901,24 +934,6 @@ button {
   font: 700 30px/36px "Noto Emoji";
 }
 
-@media (max-width: 1172px) {
-  .spine {
-    display: grid;
-    grid-template-columns: auto 22px auto;
-  }
-
-  .quickSlots {
-    grid-row: 2;
-    grid-column: 1 / -1;
-  }
-
-  .quickSlots::before,
-  .quickSlots::after,
-  .band ~ .band {
-    display: none;
-  }
-}
-
 @media (pointer: coarse) {
   .cursor,
   .keycap {
@@ -927,39 +942,27 @@ button {
 }
 
 @media (max-width: 620px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
-  body {
-    --edge: 9px;
-  }
-
   .hud {
     inset:
       max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right))
       max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
   }
 
-  .spine {
-    display: flex;
-    gap: 4px;
+  .board {
     padding: 0 4px;
   }
 
-  .compartment {
-    border-width: var(--edge);
-    border-image-width: 11px;
+  .rows {
+    padding: 6px;
   }
 
   .band,
   .hinge,
-  .actions::before,
-  .actions::after,
+  .company::before,
+  .company::after,
   .stock::before,
   .stock::after {
     display: none;
-  }
-
-  .actions {
-    gap: 3px;
-    width: auto;
   }
 
   .action {
@@ -968,32 +971,26 @@ button {
     line-height: var(--slot);
   }
 
-  .cards {
+  .company {
     position: fixed;
     top: max(4px, env(safe-area-inset-top));
     left: max(4px, env(safe-area-inset-left));
     z-index: 2;
-    gap: 5px;
-    border: 0;
+    width: auto;
   }
 
-  .card,
-  .card.playing {
-    width: var(--card);
+  .company,
+  .seats {
+    gap: 3px;
   }
 
   .face {
-    border-width: 5px;
-    border-image-width: 8px;
-  }
-
-  .playing .face {
-    border-image-width: 11px;
+    inset: 8px;
+    padding: 1px;
   }
 
   .life {
-    height: 8px;
-    padding: 1px;
+    inset: 4px;
   }
 
   .order {
@@ -1073,16 +1070,18 @@ button {
   body {
     --slot: min(44px, (100vw - 84px) / 8);
     --stored: min(44px, (100vw - 62px) / 8, (100dvh - 420px) / 6);
-    --card: min(44px, (100vw - 140px) / 5);
+    --seat: min(52px, (100vw - 130px) / 5);
+    --crest: 276px;
+  }
+
+  .crest {
+    gap: 3px;
   }
 
   .hotbar {
     display: grid;
     grid-template-columns: repeat(5, var(--slot));
-  }
-
-  .actions {
-    width: calc(var(--slot) * 3 + 6px + var(--edge) * 2);
+    gap: 6px 10px;
   }
 
   .inventory {
@@ -1122,9 +1121,9 @@ button {
 
 @media (max-height: 500px) and (orientation: landscape) {
   body {
-    --slot: min(44px, (100vw - 100px) / 15);
+    --slot: min(44px, (100vw - 330px) / 10);
     --stored: min(44px, (100dvh - 122px) / 6);
-    --card: min(44px, (100dvh - 82px) / 5 - 14px);
+    --seat: min(52px, (100dvh - 24px) / 5);
   }
 
   .hud {
@@ -1137,12 +1136,9 @@ button {
     left: -62px;
   }
 
-  .cards {
+  .company,
+  .seats {
     flex-direction: column;
-  }
-
-  .actions {
-    flex-wrap: nowrap;
   }
 
   .wearer {
