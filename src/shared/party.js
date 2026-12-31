@@ -322,7 +322,7 @@ function fight(world, ally, foe, dt) {
   if (ally.cooldown <= 0) {
     stand(world, ally, dt);
     attack(world, ally, foe, foe);
-  } else if (distance < ally.comfort && !PROP_KINDS[foe.kind] && hasCoolRetreat(world, ally, foe, distance)) {
+  } else if (distance < ally.comfort && ally.comfort < ally.reach && !PROP_KINDS[foe.kind] && hasCoolRetreat(world, ally, foe, distance)) {
     walkAroundCorners(world, ally, ally.x - foe.x, ally.y - foe.y, dt);
     face(ally, foe);
   } else stand(world, ally, dt);

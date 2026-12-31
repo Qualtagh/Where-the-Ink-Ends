@@ -32,6 +32,22 @@ test('a companion comes to help a friend beaten by a crowd', () => {
   assert.equal(world.foes.length, 0);
 });
 
+test('a companion keeps away from a foe only with a weapon that reaches it from there', () => {
+  const farthestFrom = (weapon) => {
+    const world = createWorld(openMap({ party: [{ kind: 'hero', x: 5, y: 10 }, { kind: 'scribe', x: 6, y: 10, weapon }] }));
+    const foe = addFoe(world, 'rhino', 7, 10, { speed: 0, charges: false, damage: 0, health: 1e6 });
+    run(world, 2);
+    let farthest = 0;
+    for (let i = 0; i < 180; i += 1) {
+      run(world, FRAME);
+      farthest = Math.max(farthest, distance(world.party[1], foe));
+    }
+    return farthest;
+  };
+  assert.ok(farthestFrom('fists') < 2);
+  assert.ok(farthestFrom('bow') > 3);
+});
+
 test('a badly hurt companion hides behind the hero', () => {
   const world = createWorld(openMap());
   const [hero, guard] = aloneWith(world, 'hero', 'guard');
