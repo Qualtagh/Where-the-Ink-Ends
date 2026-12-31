@@ -8,19 +8,19 @@ const ANIMAL_PLACES = Object.freeze([PLACE.CHARM]);
 
 export const PARTY = Object.freeze([
   {
-    kind: 'hero', name: 'Osric', health: 40, speed: 5.4, size: 0.3, weapon: 'bow', gear: { body: 'coat', feet: 'boot' }, places: PERSON_PLACES,
+    kind: 'hero', name: 'Tom', health: 40, speed: 5.4, size: 0.3, weapon: 'bow', gear: { body: 'coat', feet: 'boot' }, places: PERSON_PLACES,
     temper: TEMPER.FOLLOW, boldness: 8, nerve: 14, retreatsAt: 0.35, comfort: 3.5,
   },
   {
-    kind: 'guard', name: 'Rowan', health: 60, speed: 5, size: 0.32, weapon: 'sword', gear: { head: 'helmet', body: 'vest', feet: 'boot' }, places: PERSON_PLACES,
+    kind: 'guard', name: 'Jack', health: 60, speed: 5, size: 0.32, weapon: 'sword', gear: { head: 'helmet', body: 'vest', feet: 'boot' }, places: PERSON_PLACES,
     temper: TEMPER.FOLLOW, boldness: 5.5, nerve: 12, retreatsAt: 0.3,
   },
   {
-    kind: 'scribe', name: 'Maren', health: 30, speed: 4.9, size: 0.3, weapon: 'wand', gear: { body: 'robe', feet: 'boot' }, places: PERSON_PLACES,
+    kind: 'scribe', name: 'Anna', health: 30, speed: 4.9, size: 0.3, weapon: 'wand', gear: { body: 'robe', feet: 'boot' }, places: PERSON_PLACES,
     temper: TEMPER.FOLLOW, boldness: 9.5, nerve: 40, retreatsAt: 0.45, comfort: 4,
   },
   {
-    kind: 'dog', name: 'Bruno', health: 35, speed: 6.4, size: 0.3, weapon: 'fangs', gear: {}, places: ANIMAL_PLACES,
+    kind: 'dog', name: 'Rex', health: 35, speed: 6.4, size: 0.3, weapon: 'fangs', gear: {}, places: ANIMAL_PLACES,
     temper: TEMPER.PATROL, boldness: 8, nerve: 7, retreatsAt: 0.3,
   },
   {
