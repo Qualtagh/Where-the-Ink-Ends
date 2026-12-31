@@ -108,6 +108,28 @@ test('foes do not follow the party into the firelight', () => {
   assert.ok(foe.x > 11);
 });
 
+test('a foe waits at the rim of the firelight while one it hunts steps in and out', () => {
+  const world = createWorld(openMap({ fires: [{ x: 5, y: 10, light: 3 }] }));
+  const [hero] = aloneWith(world, 'hero');
+  Object.assign(hero, { x: 7.8, y: 10, health: 1e6 });
+  const foe = addFoe(world, 'spider', 12, 10, { nest: { x: 30, y: 10, left: 0 } });
+  let turns = 0;
+  for (let i = 0; i < 10; i += 1) {
+    hero.x = i % 2 === 0 ? 7.8 : 8.2;
+    turns += countTurnsBack(world, foe, 1);
+  }
+  assert.ok(turns < 3);
+  assert.ok(distance(foe, hero) < 3);
+});
+
+test('a foe caught in the firelight steps out of it', () => {
+  const world = createWorld(openMap({ fires: [{ x: 5, y: 10, light: 6 }] }));
+  aloneWith(world, 'hero');
+  const foe = addFoe(world, 'hollow', 9, 10);
+  run(world, 3);
+  assert.ok(distance(foe, { x: 5, y: 10 }) > 6);
+});
+
 function postedGuard(world, x) {
   const [, guard] = aloneWith(world, 'hero', 'guard');
   guard.order = { type: ORDER.STAY, x, y: 10 };

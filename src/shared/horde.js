@@ -6,7 +6,7 @@ import { AFTER_DARK, FOE_ORDER, FOE_PAUSE, FOE_REACH, FOES } from './kinds.js';
 import { barrierAhead, UNREACHED } from './flow.js';
 import { firesOf } from './gate.js';
 import { cellAt, cellCentre } from './grid.js';
-import { isLitBy, lightsAround } from './light.js';
+import { isInFirelight, isLitBy, lightsAround } from './light.js';
 import { isHaven, isRoamer } from './night.js';
 import { openSpotNear } from './map.js';
 import { face, faceAhead, stand, travel, walk, walkAroundCorners, walkToward } from './motion.js';
@@ -100,14 +100,12 @@ export function commandFoe(world, foe, dt) {
   const flow = chooseFlow(world, foe);
   const reachable = flow.costs[cellAt(world.map.grid, foe.x, foe.y)] !== UNREACHED;
   foe.interest = reachable && distance < foe.sight ? foe.patience : foe.interest - dt;
-  if (foe.storms) {
-    foe.interest = foe.patience;
-    if (!prey) {
-      besiege(world, foe, flow, dt);
-      return;
-    }
-  }
+  if (foe.storms) foe.interest = foe.patience;
   if (foe.raids && raidBeacon(world, foe, distance, dt)) return;
+  if (!prey && foe.interest > 0 && !isRoamer(foe)) {
+    waitAtRim(world, foe, flow, dt);
+    return;
+  }
   if (!prey || foe.interest <= 0 || (isRoamer(foe) && !world.night)) {
     if (foe.post) standDown(foe);
     else if (isRoamer(foe)) roam(world, foe, dt);
@@ -157,13 +155,18 @@ function keepAway(world, foe, prey, distance, dt) {
   face(foe, prey);
 }
 
-// While everyone they hunt is in the light of the gate, the horde crowds at its rim.
-function besiege(world, foe, flow, dt) {
+// While everyone they hunt is in the firelight, foes wait at its rim.
+function waitAtRim(world, foe, flow, dt) {
   const member = nearestMember(world, foe, () => true);
-  const isAtRim = firesOf(world).some(({ x, y, light }) => Math.hypot(x - foe.x, y - foe.y) < light + RIM);
-  if (!member || isAtRim) stand(world, foe, dt);
-  else walkToward(world, foe, member, flow, dt);
-  if (member) face(foe, member);
+  if (!member) {
+    stand(world, foe, dt);
+    return;
+  }
+  const fire = firesOf(world).find(({ x, y, light }) => Math.hypot(x - foe.x, y - foe.y) < light + RIM);
+  if (!fire) walkToward(world, foe, member, flow, dt);
+  else if (isInFirelight(world, foe)) walkAroundCorners(world, foe, foe.x - fire.x, foe.y - fire.y, dt);
+  else stand(world, foe, dt);
+  face(foe, member);
 }
 
 // Raiders make for the beacon and turn only on whoever stands close to them.
@@ -232,7 +235,7 @@ function approachSpot(world, foe, prey, distance) {
 }
 
 function nearestPrey(world, foe) {
-  return nearestMember(world, foe, (member) => !isLit(world, member) && !(foe.shuns && isShunned(world, member)));
+  return nearestMember(world, foe, (member) => !isInFirelight(world, member) && !(foe.shuns && isShunned(world, member)));
 }
 
 function isShunned(world, member) {
@@ -250,10 +253,6 @@ function nearestMember(world, foe, accept) {
     bestDistance = distance;
   }
   return best;
-}
-
-function isLit(world, { x, y }) {
-  return isLitBy(firesOf(world), { x, y });
 }
 
 function hasCourage(world, foe, dt) {
