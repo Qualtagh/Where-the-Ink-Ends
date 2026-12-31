@@ -52,6 +52,13 @@ test('a guard on its way strikes what comes within reach', () => {
   assert.ok(near.health < near.maxHealth && warden.cooldown > 0);
 });
 
+test('a guard leaves alone a gentle soldier of the ruin inside the place it guards', () => {
+  const { world } = guarded();
+  const gentle = addFoe(world, 'brother', 17, 10, { interest: 0 });
+  run(world, 3);
+  assert.equal(gentle.health, gentle.maxHealth);
+});
+
 test('nobody blames the party for a guard who falls to beasts', () => {
   const { world, warden } = guarded({ hero: INSIDE, posts: [POST, [23, 10]] });
   hurt(world, warden, 1000, undefined, rat(world, 24, 14));

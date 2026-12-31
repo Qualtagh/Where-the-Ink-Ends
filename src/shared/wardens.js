@@ -63,7 +63,7 @@ export function strikeInPassing(world, fighter) {
 }
 
 export function isBeast(foe) {
-  return FOES[foe.kind] !== undefined && !isPerson(foe) && isStanding(foe);
+  return FOES[foe.kind] !== undefined && !FOES[foe.kind].gentle && !isPerson(foe) && isStanding(foe);
 }
 
 function reachOf({ reach = FOE_REACH }) {
