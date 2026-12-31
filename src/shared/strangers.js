@@ -13,7 +13,12 @@ export const STRANGERS = Object.freeze({
   dog: { wonBy: WON_BY.BONE },
   cat: { wonBy: WON_BY.MILK },
   guard: { wonBy: WON_BY.RESCUE, line: 'Thank you! I thought I\'d end up like them. My sword is in one of those chests.' },
-  scribe: { wonBy: WON_BY.RESCUE, line: 'Thank you! I hid here from the soldiers of bone, and then I couldn\'t get out.', calls: ['Hello? The wall just moved! What did you touch?', 'I saw a picture of these candles in the ruin, down south. Not all of them burned.'] },
+  scribe: { wonBy: WON_BY.RESCUE, line: 'Thank you! I hid here from the soldiers of bone, and then I couldn\'t get out.', calls: [
+    'Hello? Did you touch a candle? The wall just moved!',
+    'I saw a picture of these candles in the ruin, down south. Not all of them were burning.',
+    'It moves every time you touch one. Some should burn, and some shouldn\'t.',
+    'The wall sounds thin here. A pickaxe might break it.',
+  ] },
 });
 
 export function createMember(placed) {
@@ -47,7 +52,7 @@ export function callThroughWall(world, wall) {
   if (!captive) return;
   const { calls } = STRANGERS[captive.kind];
   const told = wall.told ?? 0;
-  world.events.push({ type: EVENT.SPOKE, source: wall, line: calls[Math.min(told, calls.length - 1)] });
+  world.events.push({ type: EVENT.SPOKE, source: wall, line: calls[told < calls.length ? told : 1 + ((told - 1) % (calls.length - 1))] });
   wall.told = told + 1;
 }
 
