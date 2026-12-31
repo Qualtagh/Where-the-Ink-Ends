@@ -57,7 +57,7 @@ export const ITEMS = Object.freeze({
   medkit: { label: 'Healer\'s bag: closes the wounds of everyone who stands', heals: 100, shared: true },
   wall: { label: 'Wall: built where you point, and mends a broken one', built: true },
   door: { label: 'Door: built where you point', built: true },
-  turret: { label: 'Turret: shoots by itself; can be taken up and moved', built: true },
+  turret: { label: 'Turret: shoots by itself', built: true },
   beacon: { label: 'Beacon: the blank keeps away from its light', built: true },
   wood: { label: 'Wood' },
   stone: { label: 'Stone' },

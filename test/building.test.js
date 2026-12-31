@@ -39,7 +39,7 @@ test('building on a damaged wall mends it', () => {
   assert.equal(world.props.size, 1);
 });
 
-test('a built turret shoots, keeps standing after reopening, and can be taken up again', () => {
+test('a built turret shoots and keeps standing after reopening', () => {
   const { world, build } = builder({ turret: 1 });
   build('turret', 7.5, 10.5);
   const foe = addFoe(world, 'rhino', 14, 10, { speed: 0, charges: false });
@@ -48,9 +48,14 @@ test('a built turret shoots, keeps standing after reopening, and can be taken up
   world.foes = [];
   const reopened = readSave(writeSave(world), openMap({ party: [HERO] }));
   assert.equal(reopened.turrets.length, 1);
-  run(reopened, 2, [{ type: COMMAND.USE, targetId: reopened.turrets[0].id }]);
-  assert.equal(reopened.bag.turret, 1);
-  assert.equal(reopened.turrets.length, 0);
+});
+
+test('an axe breaks a turret into wood', () => {
+  const { world } = builder({ axe: 1 }, { props: [{ kind: 'turret', x: 7.5, y: 10.5 }] });
+  run(world, 6, [{ type: COMMAND.EQUIP, slot: 0, item: 'axe' }, { type: COMMAND.FIGHT, targetId: world.turrets[0].id }]);
+  run(world, 2);
+  assert.equal(world.turrets.length, 0);
+  assert.ok(world.bag.wood > 0);
 });
 
 test('things are made at a table and only from what is in the bag', () => {

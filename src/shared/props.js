@@ -43,7 +43,7 @@ export const PROP_KINDS = Object.freeze({
   bell: { height: 1.7, material: MATERIAL.IRON, health: 1, reach: 0.3, use: USE.RING },
   door: { height: 1.35, tile: true, material: MATERIAL.WOOD, health: 10, yields: { wood: 1 }, use: USE.DOOR },
   beacon: { height: 1.3, material: MATERIAL.STONE, health: 40, reach: 0.35, light: 6, yields: { stone: 2 } },
-  turret: { height: 1.8, material: MATERIAL.WOOD, health: 24, reach: 0.4, yields: { wood: 4 }, taken: { turret: 1 }, use: USE.TAKE },
+  turret: { height: 1.8, material: MATERIAL.WOOD, health: 24, reach: 0.4, yields: { wood: 4 } },
 });
 
 const GATHERED = new Set(['wood', 'stone', 'cloth']);
