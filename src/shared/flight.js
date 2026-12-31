@@ -4,7 +4,7 @@ import { ARRIVAL, FLIGHT, GATE, isFleeing, isGateOpen, isSettled } from './gate.
 import { GRUDGE } from './goodwill.js';
 import { pushOutOfSolids } from './grid.js';
 import { calmFoes } from './horde.js';
-import { BODY_RADIUS, FOE_ORDER, FOE_PAUSE, FOES } from './kinds.js';
+import { BODY_RADIUS, FOE_ORDER, FOE_PAUSE, FOES, isAnimal } from './kinds.js';
 import { openSpotNear } from './map.js';
 import { faceAhead, stand, travel } from './motion.js';
 import { turnSky } from './night.js';
@@ -25,7 +25,7 @@ const GATHER = 2.6;
 const HURT_SHARE = 0.5;
 const ROYALS = Object.freeze({ mage: { x: GATE.x - 1.9, y: GATE.y + 0.6 }, knight: { x: GATE.x + 2, y: GATE.y + 1 }, gatekeeper: { x: GATE.x + 1.8, y: GATE.y - 1.2 } });
 
-// One pull asks and the next one means it, because there is no way back.
+// One touch warns and the next one means it, because there is no way back.
 export function ringBell(world, bell) {
   if (world.flight) return;
   const since = world.time - (bell.askedAt ?? -Infinity);
@@ -34,12 +34,12 @@ export function ringBell(world, bell) {
   world.events.push({ type: EVENT.BELL_RUNG, bell, isAsking });
   if (isAsking) {
     bell.askedAt = world.time;
-    say(world, 'elder', world.strangers.length > 0 ? 'You\'d be leaving someone behind. Ring again only if we must go now.' : 'Are you ready? Ring once more. There\'s no coming back.');
+    say(world, speakerOf(world), world.strangers.length > 0 ? 'It hums under my hand. Should I touch it again while someone is still out there?' : 'It hums under my hand. Do I really want to touch it again?');
     return;
   }
   world.flight = { time: 0, due: 0, isOver: false };
   for (const foe of world.foes) if (FOES[foe.kind].people) flee(foe);
-  say(world, 'elder', 'They\'ll hear it. So will the others. Get ready!');
+  say(world, speakerOf(world), 'Everyone must have heard that.');
 }
 
 export function advanceFlight(world, dt) {
@@ -48,12 +48,12 @@ export function advanceFlight(world, dt) {
   const before = flight.time;
   flight.time += dt;
   const comes = (moment) => before < moment && flight.time >= moment;
-  if (comes(FLIGHT.surge)) say(world, 'elder', 'Here they come! Run west, all of you!');
+  if (comes(FLIGHT.surge)) say(world, speakerOf(world), 'Something is coming! I must run west, to the village!');
   if (comes(FLIGHT.opens)) {
     placeFolk(world, ROYALS);
-    say(world, 'mage', 'Through the gate, all of you! I can\'t hold it for long!');
+    say(world, neighbour(world, 'mage'), 'Through the gate, all of you! I can\'t hold it for long!');
   }
-  if (comes(FLIGHT.warns)) say(world, 'mage', 'It\'s closing! Leave them and come!');
+  if (comes(FLIGHT.warns)) say(world, neighbour(world, 'mage'), 'It\'s closing! Leave them and come!');
   if (comes(FLIGHT.closes)) for (const person of world.folk) person.away = true;
   if (flight.time >= FLIGHT.surge) sendHorde(world, dt);
   for (const person of world.folk) if (!person.away && !ROYALS[person.kind]) person.away = runToGate(world, person, dt);
@@ -78,9 +78,9 @@ export function arrive(world, isRescued) {
   });
   if (world.night) turnSky(world);
   world.events.push({ type: EVENT.FLED });
-  if (isRescued) say(world, 'knight', 'They told us someone had stayed behind. We went back for you.');
-  else if (anyoneFell) say(world, 'mage', 'We carried your friends out. They\'re hurt, but they\'ll live.');
-  else say(world, 'mage', 'That was close. You\'re safe here.');
+  if (isRescued) say(world, neighbour(world, 'knight'), 'They told us someone had stayed behind. We went back for you.');
+  else if (anyoneFell) say(world, neighbour(world, 'mage'), 'We carried your friends out. They\'re hurt, but they\'ll live.');
+  else say(world, neighbour(world, 'mage'), 'That was close. You\'re safe here.');
 }
 
 // What was taken is forgotten after such a night. A death is not: the guards of the storehouse go elsewhere, and the grudge stays.
@@ -156,8 +156,15 @@ function hordeSpot(world, id) {
   return openSpotNear(grid, Math.min(edgeAt(world.tide, y) - 1, camp.x + HORDE.away), y);
 }
 
-function say(world, kind, line) {
-  const source = world.folk.find((person) => person.kind === kind && !person.away);
+function neighbour(world, kind) {
+  return world.folk.find((person) => person.kind === kind && !person.away);
+}
+
+function speakerOf({ hero, party }) {
+  return [hero, ...party].find((member) => isStanding(member) && !isAnimal(member.kind));
+}
+
+function say(world, source, line) {
   if (source) world.events.push({ type: EVENT.SPOKE, source, line });
 }
 

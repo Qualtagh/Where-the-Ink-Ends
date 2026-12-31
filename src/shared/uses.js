@@ -19,7 +19,7 @@ export const FOLK = Object.freeze({
   elder: {
     lines: [
       'My son\'s house stands empty. Sleep there, and take what you need.',
-      'When you want to leave for good, ring the bell by the fire. The king\'s people will come for us all.',
+      'An old bell stands in the north, across the stream. I wouldn\'t touch it.',
       'A short rest helps a little. Real wounds need food or sleep.',
       'Soldiers of bone took a young man to the ruin in the south.',
       'Give the cat some milk. It will follow you anywhere.',
@@ -137,7 +137,7 @@ export function greet(world) {
     if (person.told === 0) talk(world, person);
     else if (!person.urged && isReadyToLeave(world)) {
       person.urged = true;
-      world.events.push({ type: EVENT.SPOKE, source: person, line: 'Nobody is left out there now. When you\'re ready to leave, ring the bell.' });
+      world.events.push({ type: EVENT.SPOKE, source: person, line: 'Nobody is left out there now. Maybe it\'s time to look at the bell in the north.' });
     }
   }
 }

@@ -7,7 +7,7 @@ const EVERY_SECONDS = 180;
 const CLOSEST_SECONDS = 45;
 const CALM_SECONDS = 5;
 
-// Marks points to return to: now and then while all is calm, just before the player lays hands on others' goods, and when the bell is about to be rung for good.
+// Marks points to return to: now and then while all is calm, just before the player lays hands on others' goods, and when the bell warns before it is touched for good.
 export function createMomentKeeper(world, moments, takePicture) {
   let sinceLast = CLOSEST_SECONDS;
   let wasCoveting = false;

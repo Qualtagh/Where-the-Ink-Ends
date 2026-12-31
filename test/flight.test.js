@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND, EVENT, ORDER } from '../src/shared/commands.js';
 import { createFlow, spreadFlow, UNREACHED } from '../src/shared/flow.js';
-import { FLIGHT, GATE, isSettled } from '../src/shared/gate.js';
+import { ARRIVAL, FLIGHT, GATE, isSettled } from '../src/shared/gate.js';
 import { GRUDGE } from '../src/shared/goodwill.js';
 import { cellCentre, isBlank } from '../src/shared/grid.js';
 import { createMap, landAt } from '../src/shared/map.js';
@@ -11,6 +11,7 @@ import { ignite } from '../src/shared/props.js';
 import { REFUGE_SPOTS } from '../src/shared/refuge.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
+import { TIDE } from '../src/shared/tide.js';
 import { distance, run, steer, wholeParty } from './field.js';
 
 const MARGIN = 1;
@@ -24,7 +25,11 @@ function village(party = [{ kind: 'hero', x: 29.4, y: 30 }]) {
 }
 
 const bellOf = (world) => [...world.props.values()].find(({ kind }) => kind === 'bell');
-const ring = (world) => run(world, 2, [{ type: COMMAND.USE, targetId: bellOf(world).id }]);
+const ring = (world) => {
+  const bell = bellOf(world);
+  Object.assign(world.hero, { x: bell.x - 1, y: bell.y + 1 });
+  return run(world, 2, [{ type: COMMAND.USE, targetId: bell.id }]);
+};
 
 function fleeing(world = village(), seconds = 0) {
   ring(world);
@@ -59,7 +64,7 @@ test('the trees that close the village in do not burn', () => {
   assert.ok(world.props.has(tree.id) && !tree.burning);
 });
 
-test('the bell asks once before it calls anyone', () => {
+test('the bell warns once before it calls anyone', () => {
   const world = village();
   assert.equal(linesOf(ring(world)).length, 1);
   assert.equal(world.flight, null);
@@ -67,8 +72,33 @@ test('the bell asks once before it calls anyone', () => {
   assert.ok(world.flight);
 });
 
+test('whoever touches the bell says the warning', () => {
+  const world = village();
+  assert.equal(ring(world).find(({ type }) => type === EVENT.SPOKE).source, world.hero);
+});
+
+test('the blank never comes to the bell before the flight', () => {
+  const world = village();
+  world.tide = TIDE.west;
+  run(world, 0.05);
+  const { x, y } = bellOf(world);
+  const around = [...world.map.grid.blank.keys()].map((cell) => cellCentre(world.map.grid, cell)).filter((spot) => distance(spot, { x, y }) < 3);
+  assert.deepEqual(around.filter((spot) => isBlank(world.map.grid, spot.x, spot.y)), []);
+});
+
+test('a hero who sets out from the bell at once reaches the gate on foot', () => {
+  const world = village();
+  world.tide = TIDE.west;
+  fleeing(world);
+  world.hero.order = { type: ORDER.GO, x: GATE.x, y: GATE.y, stalled: 0, fromX: world.hero.x, fromY: world.hero.y };
+  run(world, 20);
+  assert.ok(isSettled(world));
+  assert.ok(distance(world.hero, ARRIVAL) < distance(world.hero, REFUGE_SPOTS.infirmary));
+});
+
 test('the horde comes and the fire no longer keeps it off', () => {
-  const world = fleeing(village([{ kind: 'hero', x: 27.5, y: 32 }]), FLIGHT.surge);
+  const world = fleeing(village(), FLIGHT.surge);
+  Object.assign(world.hero, { x: 27.5, y: 32 });
   run(world, 25);
   assert.ok(world.hero.health < world.hero.maxHealth || isSettled(world));
 });
