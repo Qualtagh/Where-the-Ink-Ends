@@ -1,5 +1,5 @@
 import { canWear, outfitWith, outfitWithout, statsOf } from '../shared/gear.js';
-import { isGear, ITEMS } from '../shared/items.js';
+import { isGear } from '../shared/items.js';
 import { TEXT } from '../shared/texts.js';
 import { element, MARK } from './icons.js';
 
@@ -52,7 +52,7 @@ export function isWearable(member, item) {
 }
 
 export function noteOn(member, item, key) {
-  return { text: ITEMS[item].label, effects: isWearable(member, item) ? effectsOf(member, item) : [], key };
+  return { text: TEXT.items[item], effects: isWearable(member, item) ? effectsOf(member, item) : [], key };
 }
 
 function effectsOf(member, item) {

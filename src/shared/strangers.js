@@ -3,6 +3,8 @@ import { EVENT, ORDER } from './commands.js';
 import { arm, wearGear } from './gear.js';
 import { take } from './items.js';
 import { gainInsight, INSIGHT, train } from './skills.js';
+import { say } from './speech.js';
+import { TEXT } from './texts.js';
 import { PARTY, WON_BY } from './kinds.js';
 
 const FIRST_ID = 1e6;
@@ -12,13 +14,8 @@ const CALL_REACH = 6;
 export const STRANGERS = Object.freeze({
   dog: { wonBy: WON_BY.BONE },
   cat: { wonBy: WON_BY.MILK },
-  guard: { wonBy: WON_BY.RESCUE, line: 'Thank you! I thought I\'d end up like them. My sword is in one of those chests.' },
-  scribe: { wonBy: WON_BY.RESCUE, line: 'Thank you! I hid here from the soldiers of bone, and then I couldn\'t get out.', calls: [
-    'Hello? Did you touch a candle? The wall just moved!',
-    'I saw a picture of these candles in the ruin, down south. Not all of them were burning.',
-    'It moves every time you touch one. Some should burn, and some shouldn\'t.',
-    'The wall sounds thin here. A pickaxe might break it.',
-  ] },
+  guard: { wonBy: WON_BY.RESCUE, line: TEXT.guard.rescued },
+  scribe: { wonBy: WON_BY.RESCUE, line: TEXT.scribe.rescued, calls: TEXT.scribe.calls },
 });
 
 export function createMember(placed) {
@@ -52,7 +49,7 @@ export function callThroughWall(world, wall) {
   if (!captive) return;
   const { calls } = STRANGERS[captive.kind];
   const told = wall.told ?? 0;
-  world.events.push({ type: EVENT.SPOKE, source: wall, line: calls[told < calls.length ? told : 1 + ((told - 1) % (calls.length - 1))] });
+  say(world, wall, calls[told < calls.length ? told : 1 + ((told - 1) % (calls.length - 1))]);
   wall.told = told + 1;
 }
 
@@ -81,5 +78,5 @@ function join(world, stranger) {
   gainInsight(world, INSIGHT.friend);
   world.events.push({ type: EVENT.JOINED, member: stranger });
   const { line } = STRANGERS[stranger.kind];
-  if (line) world.events.push({ type: EVENT.SPOKE, source: stranger, line });
+  if (line) say(world, stranger, line);
 }

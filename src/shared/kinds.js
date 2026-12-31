@@ -1,5 +1,6 @@
 import { PLACE } from './items.js';
 import { HARM } from './materials.js';
+import { TEXT } from './texts.js';
 
 // The item that wins a stranger over, or the deed that does.
 export const WON_BY = Object.freeze({ BONE: 'bone', MILK: 'milk', RESCUE: 'rescue' });
@@ -10,23 +11,23 @@ const ANIMAL_PLACES = Object.freeze([PLACE.CHARM]);
 
 export const PARTY = Object.freeze([
   {
-    kind: 'hero', name: 'Tom', health: 40, speed: 5.4, size: 0.3, weapon: 'bow', gear: { body: 'coat', feet: 'boot' }, places: PERSON_PLACES,
+    kind: 'hero', name: TEXT.names.hero, health: 40, speed: 5.4, size: 0.3, weapon: 'bow', gear: { body: 'coat', feet: 'boot' }, places: PERSON_PLACES,
     temper: TEMPER.FOLLOW, boldness: 8, nerve: 14, retreatsAt: 0.35, comfort: 3.5,
   },
   {
-    kind: 'guard', name: 'Jack', health: 60, speed: 5, size: 0.32, weapon: 'sword', gear: { head: 'helmet', body: 'vest', feet: 'boot' }, places: PERSON_PLACES,
+    kind: 'guard', name: TEXT.names.guard, health: 60, speed: 5, size: 0.32, weapon: 'sword', gear: { head: 'helmet', body: 'vest', feet: 'boot' }, places: PERSON_PLACES,
     temper: TEMPER.FOLLOW, boldness: 5.5, nerve: 12, retreatsAt: 0.3,
   },
   {
-    kind: 'scribe', name: 'Anna', health: 30, speed: 4.9, size: 0.3, weapon: 'wand', gear: { body: 'robe', feet: 'boot' }, places: PERSON_PLACES,
+    kind: 'scribe', name: TEXT.names.scribe, health: 30, speed: 4.9, size: 0.3, weapon: 'wand', gear: { body: 'robe', feet: 'boot' }, places: PERSON_PLACES,
     temper: TEMPER.FOLLOW, boldness: 9.5, nerve: 40, retreatsAt: 0.45, comfort: 4,
   },
   {
-    kind: 'dog', name: 'Rex', health: 35, speed: 6.4, size: 0.3, weapon: 'fangs', gear: {}, places: ANIMAL_PLACES,
+    kind: 'dog', name: TEXT.names.dog, health: 35, speed: 6.4, size: 0.3, weapon: 'fangs', gear: {}, places: ANIMAL_PLACES,
     temper: TEMPER.PATROL, boldness: 8, nerve: 7, retreatsAt: 0.3,
   },
   {
-    kind: 'cat', name: 'Soot', health: 25, speed: 6.6, size: 0.24, weapon: 'claws', gear: {}, places: ANIMAL_PLACES,
+    kind: 'cat', name: TEXT.names.cat, health: 25, speed: 6.6, size: 0.24, weapon: 'claws', gear: {}, places: ANIMAL_PLACES,
     temper: TEMPER.ROAM, boldness: 9, nerve: 5, retreatsAt: 0.5, biggestPrey: 0.31,
   },
 ]);

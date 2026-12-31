@@ -1,6 +1,6 @@
 import { COMMAND, EVENT } from '../shared/commands.js';
 import { canExchange, isOffered, isWithinExchange, OFFERS } from '../shared/exchange.js';
-import { ITEMS } from '../shared/items.js';
+import { TEXT } from '../shared/texts.js';
 import { createCell, element, iconButton, MARK, setHidden } from './icons.js';
 
 export function createExchange(world, controls, tooltip) {
@@ -12,7 +12,7 @@ export function createExchange(world, controls, tooltip) {
   const view = element(
     'section', 'exchange',
     ...Object.values(rows).flat().map((row) => row.view),
-    iconButton('glyph leave', 'Leave', close, MARK.NO),
+    iconButton('glyph leave', TEXT.exchange.close, close, MARK.NO),
   );
   view.hidden = true;
   return {
@@ -32,13 +32,13 @@ export function createExchange(world, controls, tooltip) {
 function createRow(world, tooltip, offer, accept) {
   const cellFor = (item) => {
     const cell = createCell('ware');
-    tooltip.explain(cell.view, () => ({ text: ITEMS[item].label }));
+    tooltip.explain(cell.view, () => ({ text: TEXT.items[item] }));
     return { cell, item };
   };
   const asked = Object.entries(offer.asks).map(([item, count]) => ({ ...cellFor(item), count }));
   const got = cellFor(offer.item);
   const view = iconButton(
-    'offer', ITEMS[offer.item].label, accept,
+    'offer', TEXT.items[offer.item], accept,
     element('span', 'price', ...asked.map(({ cell }) => cell.view)), element('span', 'glyph', '→'), got.cell.view,
   );
   return {

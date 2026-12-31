@@ -11,6 +11,8 @@ import { turnSky } from './night.js';
 import { hash } from './noise.js';
 import { settle } from './places.js';
 import { createRefugePlace, REFUGE_SPOTS } from './refuge.js';
+import { say } from './speech.js';
+import { TEXT } from './texts.js';
 import { roadX } from './road.js';
 import { edgeAt, loseLand } from './tide.js';
 import { standDown } from './watch.js';
@@ -34,12 +36,12 @@ export function ringBell(world, bell) {
   world.events.push({ type: EVENT.BELL_RUNG, bell, isAsking });
   if (isAsking) {
     bell.askedAt = world.time;
-    say(world, speakerOf(world), world.strangers.length > 0 ? 'It hums under my hand. Should I touch it again while someone is still out there?' : 'It hums under my hand. Do I really want to touch it again?');
+    say(world, speakerOf(world), world.strangers.length > 0 ? TEXT.flight.bellWithOthersLost : TEXT.flight.bell);
     return;
   }
   world.flight = { time: 0, due: 0, isOver: false };
   for (const foe of world.foes) if (FOES[foe.kind].people) flee(foe);
-  say(world, speakerOf(world), 'Everyone must have heard that.');
+  say(world, speakerOf(world), TEXT.flight.rung);
 }
 
 export function advanceFlight(world, dt) {
@@ -48,12 +50,12 @@ export function advanceFlight(world, dt) {
   const before = flight.time;
   flight.time += dt;
   const comes = (moment) => before < moment && flight.time >= moment;
-  if (comes(FLIGHT.surge)) say(world, speakerOf(world), 'Something is coming! I must run west, to the village!');
+  if (comes(FLIGHT.surge)) say(world, speakerOf(world), TEXT.flight.surge);
   if (comes(FLIGHT.opens)) {
     placeFolk(world, ROYALS);
-    say(world, neighbour(world, 'mage'), 'Through the gate, all of you! I can\'t hold it for long!');
+    say(world, neighbour(world, 'mage'), TEXT.flight.open);
   }
-  if (comes(FLIGHT.warns)) say(world, neighbour(world, 'mage'), 'It\'s closing! Leave them and come!');
+  if (comes(FLIGHT.warns)) say(world, neighbour(world, 'mage'), TEXT.flight.closing);
   if (comes(FLIGHT.closes)) for (const person of world.folk) person.away = true;
   if (flight.time >= FLIGHT.surge) sendHorde(world, dt);
   for (const person of world.folk) if (!person.away && !ROYALS[person.kind]) person.away = runToGate(world, person, dt);
@@ -78,9 +80,9 @@ export function arrive(world, isRescued) {
   });
   if (world.night) turnSky(world);
   world.events.push({ type: EVENT.FLED });
-  if (isRescued) say(world, neighbour(world, 'knight'), 'They told us someone had stayed behind. We went back for you.');
-  else if (anyoneFell) say(world, neighbour(world, 'mage'), 'We carried your friends out. They\'re hurt, but they\'ll live.');
-  else say(world, neighbour(world, 'mage'), 'That was close. You\'re safe here.');
+  if (isRescued) say(world, neighbour(world, 'knight'), TEXT.flight.fetched);
+  else if (anyoneFell) say(world, neighbour(world, 'mage'), TEXT.flight.carried);
+  else say(world, neighbour(world, 'mage'), TEXT.flight.safe);
 }
 
 // What was taken is forgotten after such a night. A death is not: the guards of the storehouse go elsewhere, and the grudge stays.
@@ -162,10 +164,6 @@ function neighbour(world, kind) {
 
 function speakerOf({ hero, party }) {
   return [hero, ...party].find((member) => isStanding(member) && !isAnimal(member.kind));
-}
-
-function say(world, source, line) {
-  if (source) world.events.push({ type: EVENT.SPOKE, source, line });
 }
 
 function isInGate({ x, y }) {

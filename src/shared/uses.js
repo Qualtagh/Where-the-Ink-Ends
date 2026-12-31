@@ -10,7 +10,9 @@ import { PROP_KINDS, removeProp, setSolid, USE } from './props.js';
 import { openBranch } from './skills.js';
 import { talkOfBrother } from './quests.js';
 import { sleep } from './sleep.js';
+import { say } from './speech.js';
 import { approach, callThroughWall, STRANGERS } from './strangers.js';
+import { TEXT } from './texts.js';
 import { isTaking } from './theft.js';
 
 const FULL_UDDER_SECONDS = SKY.day + SKY.night;
@@ -18,43 +20,16 @@ const DOOR_KEEPS_CLEAR = 0.8;
 
 export const FOLK = Object.freeze({
   elder: {
-    lines: [
-      'My son\'s house stands empty. Sleep there, and take what you need.',
-      'An old bell stands in the north, across the stream. I wouldn\'t touch it.',
-      'A short rest helps a little. Real wounds need food or sleep.',
-      'Soldiers of bone took a young man to the ruin in the south.',
-      'The cow is behind the house. Have some milk, she gives more than I can drink.',
-      'That cat isn\'t mine. It only comes by when I\'ve milked the cow.',
-      'There are people south of here. They\'d be glad of a hot meal.',
-      'Rats pour out of a hole in the east. A hunter took his best bow there and never came back.',
-      'A woman went into the cave with a candle. She never came out.',
-      'Nobody hunts rats like a cat.',
-      'Arrows slip between the bones of a skeleton. Take a sword.',
-      'The second hole is worse. A soldier went to close it with a trident. The hole is still there.',
-      'Careful with fire. Trees burn.',
-      'After dark something hunts beyond the stream. It keeps away from light.',
-      'The dead see poorly at night. Unless you carry a lantern.',
-      'The land in the east turns white, a little more each day. Holes in the ground feed it.',
-      'The white keeps away from a beacon. But something comes at night to put it out.',
-      'A pickaxe goes right through brick.',
-    ],
-    settled: [
-      'This house is empty. It\'s yours now.',
-      'There\'s a field beside it. The soil is good.',
-      'Everyone got out. I counted twice.',
-      'I miss the old place. I don\'t miss the rats.',
-      'Real wounds need food or sleep. You have a bed for that now.',
-    ],
+    lines: TEXT.elder.lines,
+    settled: TEXT.elder.settled,
     gift: { herb: 4, strawHat: 1 },
   },
   trader: {},
   sister: {},
-  warden: {
-    lines: ['Look around, but keep your hands to yourself.', 'It\'s been a hungry year. If you have food to spare, talk to the trader.', 'If you hear something break, that\'s the cat again. I hope.'],
-  },
-  mage: { lines: ['A gate like that takes all my strength. I could sleep for a week.', 'The white can\'t follow through a closed gate.'] },
-  knight: { lines: ['Rest. Nothing comes this far.', 'One day we\'ll take that land back. We\'re not strong enough yet.'] },
-  gatekeeper: { lines: ['We walled up the road to the border. Nothing gets through.'] },
+  warden: { lines: TEXT.warden.lines },
+  mage: { lines: TEXT.mage.lines },
+  knight: { lines: TEXT.knight.lines },
+  gatekeeper: { lines: TEXT.gatekeeper.lines },
   campfire: {},
   cow: { gives: 'milk' },
 });
@@ -139,7 +114,7 @@ export function greet(world) {
     if (person.told === 0) talk(world, person);
     else if (!person.urged && isReadyToLeave(world)) {
       person.urged = true;
-      world.events.push({ type: EVENT.SPOKE, source: person, line: 'Nobody is left out there now. Maybe it\'s time to look at the bell in the north.' });
+      say(world, person, TEXT.elder.bell);
     }
   }
 }
@@ -147,8 +122,8 @@ export function greet(world) {
 function consult(world, elder) {
   if (world.isBeaconLost && !isSettled(world)) {
     world.isBeaconLost = false;
-    world.events.push({ type: EVENT.SPOKE, source: elder, line: 'A light in the east went out last night.' });
-  } else if (world.grudge) world.events.push({ type: EVENT.SPOKE, source: elder, line: makeAmends(world) });
+    say(world, elder, TEXT.elder.beaconLost);
+  } else if (world.grudge) say(world, elder, makeAmends(world));
   else talk(world, elder);
 }
 
@@ -160,7 +135,7 @@ function linesOf(world, { kind }) {
 function talk(world, person) {
   const { gift } = FOLK[person.kind];
   const lines = linesOf(world, person);
-  world.events.push({ type: EVENT.SPOKE, source: person, line: lines[(person.told ?? 0) % lines.length] });
+  say(world, person, lines[(person.told ?? 0) % lines.length]);
   if (gift && person.told === 0 && !isSettled(world)) scatter(world, person.x, person.y + 0.7, gift);
   person.told = (person.told ?? 0) + 1;
 }

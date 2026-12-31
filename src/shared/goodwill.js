@@ -1,7 +1,8 @@
 import { isPeaceful } from './combat.js';
-import { EVENT } from './commands.js';
 import { take } from './items.js';
 import { FOES } from './kinds.js';
+import { say } from './speech.js';
+import { TEXT } from './texts.js';
 import { witnessOf } from './theft.js';
 import { raiseAlarm } from './watch.js';
 
@@ -18,7 +19,7 @@ export function judge(world) {
     if (!witness) continue;
     if (isPeaceful(world, witness)) {
       world.grudge = GRUDGE.WRONG;
-      world.events.push({ type: EVENT.SPOKE, source: witness, line: victim ? 'Help! To me!' : 'Thief!' });
+      say(world, witness, victim ? TEXT.warden.attacked : TEXT.warden.robbed);
       raiseAlarm(world, witness);
     }
     if (victim && victim.health <= 0) world.grudge = GRUDGE.DEATH;
@@ -34,10 +35,10 @@ export function spend(bag, goods) {
 }
 
 export function makeAmends(world) {
-  if (world.grudge === GRUDGE.DEATH) return 'Someone died there because of you. I can\'t mend that.';
-  if (!holdsAll(world.bag, AMENDS)) return 'They call you a thief. Bring me ten wood and six stone, and I\'ll speak for you.';
+  if (world.grudge === GRUDGE.DEATH) return TEXT.elder.amends.impossible;
+  if (!holdsAll(world.bag, AMENDS)) return TEXT.elder.amends.price;
   spend(world.bag, AMENDS);
   world.grudge = null;
   for (const foe of world.foes) if (FOES[foe.kind].people) foe.interest = 0;
-  return 'I\'ll take this to them. Behave yourself next time.';
+  return TEXT.elder.amends.paid;
 }

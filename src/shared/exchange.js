@@ -2,6 +2,8 @@ import { EVENT } from './commands.js';
 import { collect } from './drops.js';
 import { isSettled } from './gate.js';
 import { holdsAll, spend } from './goodwill.js';
+import { say } from './speech.js';
+import { TEXT } from './texts.js';
 
 export const EXCHANGE_REACH = 4;
 
@@ -27,11 +29,11 @@ export const OFFERS = Object.freeze({
 
 export function openOffers(world, source) {
   if (source.kind === 'trader' && world.grudge) {
-    world.events.push({ type: EVENT.SPOKE, source, line: 'I don\'t deal with your kind. Go.' });
+    say(world, source, TEXT.trader.grudge);
     return;
   }
   if (!hasOffers(world, source)) {
-    world.events.push({ type: EVENT.SPOKE, source, line: 'I have nothing left to trade. No carts come here anymore.' });
+    say(world, source, TEXT.trader.soldOut);
     return;
   }
   world.events.push({ type: EVENT.OFFERS_OPENED, source });

@@ -30,6 +30,7 @@
 ## One source of truth
 
 - Declare each list and constant once (steps, views, file names, eye height) in a module both the server and the page can import, so without Node imports. Derive everything else from it.
+- Every word the player can read lives in `src/shared/texts.js`. Code refers to it by name and never holds the words itself.
 - Use one identifier per concept in code, on disk and in the API. Only display labels differ.
 - Keep one implementation per idea: one store for versions, one function that decides what is out of date, one set of rules for what the game shows.
 - Put rules the game and the tools share in `src/shared`, behind an interface each side implements.
