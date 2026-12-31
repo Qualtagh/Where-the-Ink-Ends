@@ -19,44 +19,18 @@ test('a turret shoots a foe in the open', () => {
   assert.ok(shotsOf(guarded().world) > 0);
 });
 
-test('a turret holds its fire while a peaceful guard stands between it and a foe', () => {
-  assert.equal(shotsOf(guarded({ sentries: [warden(14, 10)] }).world), 0);
-});
-
-test('a turret holds its fire while a peaceful guard stands behind a foe', () => {
-  assert.equal(shotsOf(guarded({ sentries: [warden(21, 10)] }).world), 0);
-});
-
-test('a turret holds its fire while one of the party stands before a foe', () => {
-  assert.equal(shotsOf(guarded({ party: [{ kind: 'hero', x: 14, y: 10 }] }).world), 0);
-});
-
-test('a turret shoots another foe when the nearest one is behind a person', () => {
-  const { world } = guarded({ sentries: [warden(14, 10)] });
-  const other = addFoe(world, 'rhino', 10, 19, { speed: 0, charges: false });
-  run(world, 2);
-  assert.ok(other.health < other.maxHealth);
-});
-
-function struckByArrow(map) {
-  const { world: other } = guarded();
-  run(other, 0.05);
-  const world = createWorld(openMap({ party: [{ kind: 'hero', x: 3, y: 18 }], ...map }));
-  world.shots.push(other.shots[0]);
-  run(world, 1);
-  return world;
-}
-
 test('nobody blames the party for a guard struck by the arrow of a turret', () => {
-  const world = struckByArrow({ sentries: [warden(14, 10)] });
-  const [guard] = world.foes;
+  const { world } = guarded({ sentries: [warden(14, 10)] });
+  const guard = world.foes.find(({ kind }) => kind === 'warden');
+  run(world, 1.5);
   assert.ok(guard.health < guard.maxHealth);
   assert.equal(world.grudge, null);
   assert.equal(guard.awake, false);
 });
 
 test('nobody blames the party for goods struck by the arrow of a turret', () => {
-  const world = struckByArrow({ props: [{ kind: 'crate', x: 14, y: 10, owned: true }], sentries: [warden(14, 6)] });
+  const { world } = guarded({ props: [{ kind: 'crate', x: 14, y: 10, owned: true }], sentries: [warden(14, 6)] });
+  run(world, 1.5);
   const [crate] = world.props.values();
   assert.ok(crate.health < crate.maxHealth);
   assert.equal(world.grudge, null);

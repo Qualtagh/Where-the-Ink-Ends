@@ -85,13 +85,13 @@ The world is a written manuscript, so things are what they are written as. A bli
 - The storehouse south of the camp is held by people, and nothing there attacks a visitor. Their things can be traded for, stolen, or taken by force. A theft counts only if someone sees or hears it.
 - A wrong that is seen turns the people against the party and closes their trade. It can be paid for through the old woman. A death there can never be paid for.
 - The soldiers of the ruin were people once. The sister in the storehouse remembers a picture of her and her brother. It lies in the ruin from the start. Whoever brings it is thanked, unless someone there has died: she knows.
-- The storehouse needs food and warm clothes. It has one shield and one sword to give for them, and they lie there to be seen or stolen.
+- The storehouse needs cooked food and warm clothes. It has one shield and one sword to give for them, and they lie there to be seen or stolen. What someone wears can be given too.
 - The cow gives milk once a day, and nobody else has any.
 - Things are made at any table and meals at the campfire, from what the party gathers. At first there are a wall and a warm coat to make at a table, and stew and bread at the campfire. A door, a turret and a beacon can be made once a nest is closed. A wall, a door or a turret is then built where the player points, a few steps from the hero; the same wall mends a damaged one. A turret stays where it was built, and anyone can break it.
 - Fighting a garrison in the open is allowed but has a price. An alarmed hollow sentry raises a shield, which stops most of a blow, and hits harder. A party in its first gear will likely lose; one with rewards from the nests can win and pays in wounds.
 - Foes that lose sight of the party go where they last saw it, look over a few likely places and give up. A sentry that searches sees only ahead of it, and its eye closes as it loses interest. Running steps nearby are heard even through a wall.
 - The guards of the storehouse drive off beasts that come near or inside, and nobody blames the party for what the beasts do. With a grudge they attack whoever enters the storehouse or strikes them, and leave alone those outside.
-- A turret holds its fire when someone peaceful or one of the party is in the way.
+- A turret shoots at foes whoever stands in the way. Nobody blames the party for its arrows.
 - Sentries that lose the party go back to their posts, so a failed attempt can be repeated.
 - A chamber of a cave is covered by rock until someone from the party steps into it. Its things and dwellers appear only then.
 - A secret door is told apart from the cliff by slightly different marks. It opens when the right candles burn. The picture of the right candles hangs in the outpost, so one place helps with the other. After every wrong change the door trembles and sheds letters, and whoever is shut in behind it calls out what moved and where to look, without giving the answer. The door is thin, so a pickaxe is another way in.

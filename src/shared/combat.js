@@ -12,7 +12,7 @@ import { wound } from './wounds.js';
 export const CHEST = 0.55;
 const ARROW_SPEED = 22;
 const ARROW_RANGE = 15;
-export const ARROW_WIDTH = 0.3;
+const ARROW_WIDTH = 0.3;
 const ARROW_FAN = 0.11;
 const TRUNK = 0.35;
 const SOLID_THING_REACH = 1.3;
