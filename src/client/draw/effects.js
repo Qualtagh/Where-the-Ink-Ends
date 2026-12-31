@@ -24,7 +24,7 @@ const BUBBLE_LIFT = 1.8;
 const BUBBLE_INK = 0x5c4633;
 const PICTURES_HEIGHT = 1.1;
 const WORD_WIDTH = 0.85;
-const LINE = Object.freeze({ fontPx: 48, size: 0.62, widest: 9, padding: 0.3 });
+const LINE = Object.freeze({ fontPx: 48, size: 0.46, leastPx: 12, widest: 7.5, padding: 0.25 });
 const STRIKES = Object.freeze({
   slash: { glyph: 'slash', height: 1.7, reach: 1.15 },
   bite: { glyph: 'scratch', height: 0.35, reach: 0.85 },
@@ -39,9 +39,9 @@ function buildBubble(width, height) {
   return bubble;
 }
 
-function buildLineBubble(line) {
-  const { fontPx, size, widest, padding } = LINE;
-  const scale = size / fontPx;
+function buildLineBubble(line, pixelsPerUnit) {
+  const { fontPx, size, leastPx, widest, padding } = LINE;
+  const scale = Math.max(size, leastPx / pixelsPerUnit) / fontPx;
   const text = new Text({
     text: line,
     anchor: { x: 0.5, y: 1 },
@@ -196,7 +196,7 @@ export function createEffects(stage) {
       });
     },
     speak(source, line) {
-      hangBubble(source, buildLineBubble(line));
+      hangBubble(source, buildLineBubble(line, stage.unit));
     },
     showPictures(source, words) {
       hangBubble(source, buildPictureBubble(words));
