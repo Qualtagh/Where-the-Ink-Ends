@@ -6,7 +6,7 @@ import { usableAt } from '../src/shared/pointing.js';
 import { setSolid } from '../src/shared/props.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
-import { openMap, run, steer } from './field.js';
+import { addFoe, openMap, run, steer } from './field.js';
 
 const HERO = { kind: 'hero', x: 5, y: 10 };
 const meeting = (kind, x, map = {}) => createWorld(openMap({ party: [HERO], strangers: [{ kind, x, y: 10 }], ...map }));
@@ -25,11 +25,14 @@ test('a dog wants a bone, joins only for that and eats it', () => {
   assert.equal(world.bag.bone, undefined);
 });
 
-test('one of the first rats leaves a bone', () => {
-  const world = createWorld(createMap());
-  for (const foe of world.foes) if (foe.kind === 'rat') foe.health = 0;
-  run(world, 0.02);
-  assert.equal(world.drops.filter(({ item }) => item === 'bone').length, 1);
+test('skeletons leave a single bone, and only while a dog wants one', () => {
+  const bonesLeft = (world) => {
+    for (const y of [4, 5]) addFoe(world, 'hollow', 30, y, { health: 0 });
+    run(world, 0.02);
+    return world.drops.filter(({ item }) => item === 'bone').length;
+  };
+  assert.equal(bonesLeft(meeting('dog', 7)), 1);
+  assert.equal(bonesLeft(meeting('cat', 7)), 0);
 });
 
 test('a cat shows that it wants milk and joins only for that', () => {

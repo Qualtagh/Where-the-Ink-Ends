@@ -14,6 +14,7 @@ import { hash } from './noise.js';
 import { pushTideBack } from './tide.js';
 import { batter, solidPropAt } from './props.js';
 import { gainInsight, INSIGHT } from './skills.js';
+import { isGiftWanted } from './strangers.js';
 import { keepWatch, returnToPost, standDown } from './watch.js';
 
 export const CHASE_REACH = 60;
@@ -327,7 +328,9 @@ function roam(world, foe, dt) {
 }
 
 export function dropLoot(world, foe) {
-  scatter(world, foe.x, foe.y, { ...FOES[foe.kind].loot, ...foe.holds });
+  const { loot, gift } = FOES[foe.kind];
+  scatter(world, foe.x, foe.y, loot);
+  if (gift && isGiftWanted(world, gift)) scatter(world, foe.x, foe.y, { [gift]: 1 });
   if (hash(foe.id, 77) < HERB_CHANCE) scatter(world, foe.x, foe.y, { herb: 1 });
 }
 

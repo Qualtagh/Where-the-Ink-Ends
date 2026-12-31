@@ -70,7 +70,7 @@ const GATE_PLACE = Object.freeze({
   name: 'gate', plan: { left: 11, top: 30, rows: Array.from({ length: 7 }, () => '.'.repeat(8)) }, room: 0, chambers: [], sentries: [], props: [],
 });
 const WILDWOOD_PLACE = wildwoodPlace({ ...BORDER, bottom: SHORE + 1 });
-const STRAYS = Object.freeze([[50, 50], [49, 49], [50.6, 48.7], [49.6, 47.6]].map(([x, y], i) => ({ kind: 'rat', route: [[x, y]], facing: Math.PI / 2, watch: 4.5, shout: 5, holds: i === 0 ? { bone: 1 } : undefined })));
+const STRAYS = Object.freeze([[50, 50], [49, 49], [50.6, 48.7], [49.6, 47.6]].map(([x, y]) => ({ kind: 'rat', route: [[x, y]], facing: Math.PI / 2, watch: 4.5, shout: 5 })));
 
 export function createMap() {
   const grid = createGrid(FIELD.width, FIELD.height);

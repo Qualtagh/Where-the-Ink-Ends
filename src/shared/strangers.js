@@ -3,13 +3,11 @@ import { EVENT, ORDER } from './commands.js';
 import { arm, wearGear } from './gear.js';
 import { take } from './items.js';
 import { gainInsight, INSIGHT, train } from './skills.js';
-import { PARTY } from './kinds.js';
+import { PARTY, WON_BY } from './kinds.js';
 
 const FIRST_ID = 1e6;
 const RESCUE_REACH = 3.2;
 const CALL_REACH = 6;
-
-export const WON_BY = Object.freeze({ BONE: 'bone', MILK: 'milk', RESCUE: 'rescue' });
 
 export const STRANGERS = Object.freeze({
   dog: { wonBy: WON_BY.BONE },
@@ -57,6 +55,12 @@ export function approach(world, stranger) {
   const { wonBy } = STRANGERS[stranger.kind];
   if (wonBy !== WON_BY.RESCUE && take(world.bag, wonBy)) join(world, stranger);
   else world.events.push({ type: EVENT.PICTURES_SHOWN, source: stranger, words: wonBy === WON_BY.RESCUE ? ['door'] : [wonBy, 'to', 'heart'] });
+}
+
+// A gift has no other use, so there is never more of it than one stranger needs.
+export function isGiftWanted(world, item) {
+  return world.strangers.some(({ kind }) => STRANGERS[kind].wonBy === item)
+    && !world.bag[item] && !world.drops.some((drop) => drop.item === item && !drop.blanked);
 }
 
 function hasVisitor(world, stranger) {
