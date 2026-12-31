@@ -18,6 +18,7 @@ import { gainInsight, INSIGHT } from './skills.js';
 import { isGiftWanted } from './strangers.js';
 import { findsParty, hasReachedSpot, isLost, keepTrail, lookOverPlaces, pickUpTrail } from './search.js';
 import { keepWatch, lookAbout, returnToPost, standDown } from './watch.js';
+import { fightRival, isQuarry } from './wardens.js';
 
 export const CHASE_REACH = 60;
 const WAKE_REACH = 10;
@@ -80,7 +81,8 @@ export function calmFoes(world) {
 
 export function commandFoe(world, foe, dt) {
   if (foe.flees) return;
-  if (isOffGuard(foe)) {
+  if (!isBusy(foe) && fightRival(world, foe, foe.slams ? beginSlam : bite, dt)) return;
+  if (isOffGuard(foe) && !isBusy(foe)) {
     keepWatch(world, foe, dt);
     return;
   }
@@ -104,7 +106,7 @@ export function commandFoe(world, foe, dt) {
   const distance = prey ? Math.hypot(prey.x - foe.x, prey.y - foe.y) : Infinity;
   const flow = chooseFlow(world, foe);
   const reachable = flow.costs[cellAt(world.map.grid, foe.x, foe.y)] !== UNREACHED;
-  const isSure = reachable && distance < foe.sight && (finds || foe.interest > 0);
+  const isSure = prey && isQuarry(world, foe, prey) && reachable && distance < foe.sight && (finds || foe.interest > 0);
   foe.interest = isSure || foe.provoked || foe.storms ? foe.patience : foe.interest - dt;
   foe.provoked = false;
   if (foe.raids && raidBeacon(world, foe, distance, dt)) return;
@@ -124,8 +126,7 @@ export function commandFoe(world, foe, dt) {
   }
   if (foe.slams && distance < SLAM.from && foe.cooldown <= 0 && sees(world, foe, prey)) {
     face(foe, prey);
-    foe.slam = SLAM.windUp;
-    world.events.push({ type: EVENT.SLAM_BEGUN, foe });
+    beginSlam(world, foe);
     return;
   }
   if (distance < FOE_REACH + foe.size && sees(world, foe, prey)) {
@@ -146,6 +147,11 @@ export function commandFoe(world, foe, dt) {
   }
   walkToward(world, foe, approachSpot(world, foe, prey, distance), flow, dt);
   face(foe, prey);
+}
+
+// Whatever has begun a blow or was thrown off balance sees it through.
+function isBusy({ dazed, slam, charge }) {
+  return dazed > 0 || slam > 0 || charge > 0;
 }
 
 export function trackParty(world, dt) {
@@ -248,6 +254,11 @@ function barrierInReach(world, foe, flow) {
   return Math.hypot(x - foe.x, y - foe.y) < FOE_REACH ? solidPropAt(world, cell) : null;
 }
 
+function beginSlam(world, foe) {
+  foe.slam = SLAM.windUp;
+  world.events.push({ type: EVENT.SLAM_BEGUN, foe });
+}
+
 function bite(world, foe, prey) {
   lunge(world, foe);
   hurt(world, prey, foe.damage, undefined, foe);
@@ -333,6 +344,9 @@ function slam(world, foe, dt) {
   world.events.push({ type: EVENT.SLAMMED, x, y });
   forEachNear(world.partyCrowd, x, y, SLAM.reach, (member) => {
     if (sees(world, foe, member)) hurt(world, member, SLAM.damage, undefined, foe);
+  });
+  forEachNear(world.foeCrowd, x, y, SLAM.reach, (other) => {
+    if (FOES[other.kind]?.people && sees(world, foe, other)) hurt(world, other, SLAM.damage, undefined, foe);
   });
   const near = [];
   forEachNear(world.propCrowd, x, y, SLAM.reach, (prop) => { if (prop.solid) near.push(prop); });

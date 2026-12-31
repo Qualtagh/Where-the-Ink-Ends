@@ -142,7 +142,9 @@ export function hurt(world, target, blow, harm, source = null) {
   if (isPartysDoing && FOES[target.kind]?.people) world.misdeeds.push({ victim: target });
   if (factor >= WEAK_SPOT_FACTOR) world.events.push({ type: EVENT.WEAK_SPOT, x: target.x, y: target.y });
   if (isNest(target) || (isPartysDoing && FOES[target.kind])) target.provoked = true;
-  if (!isNest(target) && !isStanding(target)) world.events.push({ type: EVENT.FELL, actor: target });
+  if (isNest(target) || isStanding(target)) return;
+  target.slainBy = source;
+  world.events.push({ type: EVENT.FELL, actor: target });
 }
 
 function heatOf(world, target) {

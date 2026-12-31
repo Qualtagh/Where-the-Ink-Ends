@@ -6,6 +6,7 @@ import { carriedLight, isInFirelight, isLitBy, lightsAround } from './light.js';
 import { face, stand, travel } from './motion.js';
 import { PROP_KINDS, propNear } from './props.js';
 import { isSearching } from './search.js';
+import { driveOffBeasts, isQuarry, isWary } from './wardens.js';
 import { knows } from './skills.js';
 
 export const WATCH = Object.freeze({ reach: 8, halfAngle: 0.6 });
@@ -64,7 +65,8 @@ export function isWatching(world, foe, spot, earshot) {
 }
 
 export function keepWatch(world, foe, dt) {
-  if (isPeaceful(world, foe)) {
+  if (driveOffBeasts(world, foe, dt)) return;
+  if (isPeaceful(world, foe) || (!foe.provoked && !isWary(world, foe))) {
     Object.assign(foe, { notice: 0, provoked: false, gait: PATROL_PACE });
     patrol(world, foe, dt);
     return;
@@ -83,6 +85,7 @@ export function keepWatch(world, foe, dt) {
 }
 
 export function witnessFall(world, fallen) {
+  if (fallen.slainBy) return;
   forEachNear(world.foeCrowd, fallen.x, fallen.y, WATCH.reach, (other, distance) => {
     if (other !== fallen && isOffGuard(other) && isInView(world, other, fallen, distance)) other.provoked = true;
   });
@@ -125,7 +128,7 @@ function lowerGuard(foe) {
 function mostSuspicious(world, foe) {
   let best = null;
   for (const member of world.party) {
-    const seconds = isStanding(member) && !isInFirelight(world, member) ? secondsToNotice(world, foe, member) : Infinity;
+    const seconds = isStanding(member) && isQuarry(world, foe, member) && !isInFirelight(world, member) ? secondsToNotice(world, foe, member) : Infinity;
     if (seconds < (best?.seconds ?? Infinity)) best = { member, seconds };
   }
   return best;
