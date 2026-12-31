@@ -32,8 +32,8 @@ Open the printed URL in Chrome or Firefox.
 
 | Input | Action |
 | --- | --- |
-| WASD or arrows | walk |
-| Left mouse button | use the thing under the cursor (the cursor becomes a hand), otherwise attack; attack only while enemies are near or Shift is held |
+| WASD or arrows | walk; with Shift, run |
+| Left mouse button | use the thing under the cursor (the cursor becomes a hand), otherwise attack; near enemies only things to pick up are used, and with Shift held while standing it always attacks |
 | E | use the nearest thing |
 | The same again | take or break what belongs to others: the first time the hero only reaches for it, and an eye beside the hand means that someone is watching |
 | Alt, held | outline everything that can be used |
@@ -45,7 +45,7 @@ Open the printed URL in Chrome or Firefox.
 | Click a portrait | play as that character, and show their gear in the inventory |
 | Tab, Shift+Tab | play as the next or the previous character |
 | F | have the others wait where they stand, or call them back |
-| R | attack foes within reach by oneself, on or off |
+| R | auto-attack, on or off |
 | C | sneak or walk |
 | Corner button | a menu: full screen, return to an earlier moment, day or night, begin a new world |
 
@@ -59,13 +59,13 @@ On a touch screen:
 | Shield or arm button, held | cover the front, or gather strength for a heavy blow and let go to strike |
 | A bomb, a vase, or something to build in a quick slot | take it in hand; the next touch on the field throws or builds it |
 
-Attacking by oneself starts on with a touch screen and off with a mouse, and the browser remembers a change.
+Auto-attack starts on with a touch screen and off with a mouse, and the browser remembers a change.
 
 The server listens on port 4173. Set `PORT` or pass `--port` to use another port.
 
 The world is saved by itself in the browser's local storage, every ten seconds and whenever the page is hidden or closed, and the game opens where it was left.
 
-The open book in the corner menu shows earlier moments to return to. Up to six are marked by themselves: every three minutes while all is calm, and just before the hero lays hands on what belongs to others, and when the village bell is first rung. The older they are, the further apart they lie. Up to five more are kept by hand with the bookmark. Returning marks the present as well, so it can be taken back. The world stands still while the book is open.
+The open book in the corner menu shows earlier moments to return to. Up to six are marked by themselves: every three minutes while all is calm, and just before the hero lays hands on what belongs to others, and when the bell in the north is first touched. The older they are, the further apart they lie. Up to five more are kept by hand with the bookmark. Returning marks the present as well, so it can be taken back. The world stands still while the book is open.
 
 `npm test` runs the tests.
 

@@ -25,8 +25,8 @@ The world is a written manuscript, so things are what they are written as. A bli
 - The village is closed in, and it is plain to see why: trees too old for any axe or fire stand on three sides, and the blight has taken the only road and the land in the east. Inside, everything is open and can be done in any order.
 - The house at the camp belongs to the old woman's son. She speaks first when someone comes and lets them live there. Her farm and the cow are behind it.
 - The edge of the blank is never still: it seeps in and out, and letters come loose from the ground.
-- The flight is the one scripted event. A bell by the campfire calls the king's people. The first pull only asks, and says if a companion has not been found yet; nothing forces the player to ring it, and the old woman speaks of it again once nobody is left to find.
-- After the second pull the campfire dies, the blank rushes to the stream and hordes come out of it without end. The villagers run to a gate that the king's mages open in the west and hold for about a minute. Loose letters drift towards it from around the hero. Foes keep out of its light.
+- The flight is the one scripted event. It begins at a bell that stands alone in a clearing in the north, which the blank doesn't reach before the flight. The first touch only warns, without saying what will happen, and hints at a companion who has not been found yet; nothing forces the player to touch it again, and the old woman speaks of it once nobody is left to find. What stands there, and why, is to be decided with the lore.
+- After the second touch the campfire dies, the blank rushes to the stream and hordes come out of it without end. The villagers run to a gate that the king's mages open in the west and hold for about a minute. Loose letters drift towards it from around the hero. Foes keep out of its light.
 - Whoever walks through the gate brings everyone along. Companions who fell or stayed behind are carried out alive but wounded. If the whole party falls, or the gate closes without it, the king's people fetch it, so the flight always ends in the calm land. No villager dies.
 - The gate closes for good and the blank covers the whole village, kept as it was. Companions who were never found stay there. Winning it back belongs to a much later stage and will be hard. *(idea)*
 - The calm land has a village where the old neighbours live and trade, and a house with a field that is the hero's own. Nothing hunts there by day or night, and the party wakes there after a defeat. It is closed in by the same old trees and a wall across the road to the border, until there are more lands to go to.
@@ -51,16 +51,16 @@ The world is a written manuscript, so things are what they are written as. A bli
 - A bed, or a tent out of doors, passes the time until dusk or dawn and closes every wound. The front moves on meanwhile, and nobody sleeps with foes near. A healer's bag does the same for wounds at once.
 - A fallen party member can be revived by another. When everyone falls, the party wakes at the camp, on the road if it has not found the camp yet, or at the hero's own house after the flight, keeps its belongings, and time has passed at the frontier.
 - The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. Each is won in its own way: the dog by a bone from a fallen foe, the cat by milk, the prisoner of the outpost by opening the door, the scribe by opening the secret door. None is needed to go on, and they can be found in any order. People use weapons. Animals fight as animals do: they bite and scratch.
-- With a mouse, the left button does what fits the thing under it: it uses a chest, a herb or a person, and attacks otherwise. Near enemies it always attacks, so a fight is never interrupted by a door. WASD walks.
+- With a mouse, the left button does what fits the thing under it: it uses a chest, a herb or a person, and attacks otherwise. Near enemies it attacks or picks things up, so a fight is never interrupted by a door. WASD walks, and Shift makes the hero run; companions keep up.
 - With a finger, a touch walks to a place, uses a thing, or fights a foe until it falls. A thing the weapon can break is broken.
-- The hero can attack foes within reach by oneself. This is on at first with a finger and off with a mouse. It spares sentries and nests that suspect nothing.
+- Auto-attack: the hero attacks foes within reach without being told. This is on at first with a finger and off with a mouse. It spares sentries and nests that suspect nothing.
 - The right mouse button, or a button held with a finger, is the second action, and what is carried decides it. A shield is raised: it stops most of a blow from the front and nothing from behind. Without one, strength is gathered for a heavy blow or shot, which breaks off what the foe was doing. Both slow the steps.
 - A shield raised just before a blow dazes the attacker, and a dazed foe has no use of its hide or armour. A foe that was just dazed keeps its feet for a while, so it can't be held helpless.
 - The strongest foes, such as the bull at the pass, show where they are about to strike. Stepping away, a shield or a heavy blow answers it; trading plain blows loses.
 - Every action the game needs can be done with fingers alone. Buttons that only fingers need are shown only on touch screens.
 - One bag without a limit, shared by the party. Things on the ground are picked up by walking near them.
 - Companions act by temperament when they have no order. The guard and the scribe follow, she at a distance from foes; the dog circles and protects; the cat goes its own way and hunts small prey. Each has its own daring, retreats when badly hurt, and leaves a fight when the hero leaves.
-- Foes act by kind: rats are brave only in a pack, spiders come from the side, rhinos charge, hollow ones hardly ever give up. Rhinos and hollow ones break through a wall or a door when the way around is long or there is none; the others need an opening. They lose interest instead of stopping at a line, and none of them bears the light of the campfire while it burns.
+- Foes act by kind: rats are brave only in a pack and otherwise keep their distance and watch, spiders come from the side, rhinos charge, hollow ones hardly ever give up. Rhinos and hollow ones break through a wall or a door when the way around is long or there is none; the others need an opening. They lose interest instead of stopping at a line, and none of them bears the light of the campfire while it burns: they wait at its rim for a while and leave.
 - The player can be any member of the party, animals included. The others then act by temperament. When the played one falls, control passes to the nearest one standing.
 - Companions take no orders to go or strike: the player switches to the one who should do it. The horn has the others wait where they stand, or calls them back. While they wait, the one the player leaves waits too, so the party can be placed one by one. A waiting companion joins the hero who comes back to it, and comes after a hero who walks far away.
 - People wear gear on the head, body and feet, a weapon and a shield, and a charm; animals wear only a charm. Gear softens blows, strengthens attacks or quickens steps.
@@ -68,21 +68,23 @@ The world is a written manuscript, so things are what they are written as. A bli
 - Companions come to help whoever is under attack nearby, even from a post, and then return to it.
 - Attack, defence and speed are shown on one scale for everyone, so a dog visibly outruns a person: green for one's own, gold for what gear adds, red for what is lost.
 - A nest wakes when it is hit, from any distance.
-- A sentry sees ahead of it and hears footsteps close by, and walls and rocks block its sight. Its gaze is drawn on the ground, and an eye above it opens as it grows suspicious. Then it calls the others nearby. An explosion alarms them too.
+- A sentry sees ahead of it and hears footsteps close by, and walls and rocks block its sight. Its gaze is drawn on the ground, unless it would not attack, and an eye above it opens as it grows suspicious. Then it calls the others nearby. An explosion alarms them too.
 - Night comes and goes by itself. A bed, a tent or the menu changes it at once.
 - By night sentries see less than half as far, except where a lamp burns or something is on fire. Putting out their lamps is a way in. A carried lantern shows whoever holds it, even in ferns, and takes the hand that could hold a shield.
 - Panthers hunt by night. They shun every light and circle just outside it, so a lantern trades hiding from people for safety from beasts. A lantern on the move brings bats instead, which are only a nuisance. Holes let out bats in place of rats.
-- Nothing hunts between the first house and the stream.
+- Nothing hunts between the first house and the stream, and nothing hunts by night until the camp is found.
 - Sneaking is slower, silent and lets one hide in ferns. The whole party sneaks together, close behind the hero. An alarm ends it.
 - A blow against a sentry that suspects nothing does five times the harm. One that has begun to notice is no longer surprised, and a sentry that sees another fall raises the alarm. Companions leave a sentry that suspects nothing alone.
 - Vermin call only the few beside them, not a whole garrison.
 - The first foes and the first nest can be beaten by the hero alone.
-- Whoever has empty hands takes up the first weapon found.
+- Whoever has empty hands takes up the first weapon found. Other gear is put on as it is found by whoever has nothing in its place, or something plainly worse. A lantern is not, because it gives its bearer away.
+- Bare hands break only what is thin: plants, paper, china, signs, chairs and crates. Splinters hurt a little.
+- The dog's bone comes from a skeleton, and there is only ever one, because it has no other use.
 - A crash draws every sentry that hears it to look, for a while. A vase can be picked up and thrown for that.
 - The storehouse south of the camp is held by people, and nothing there attacks a visitor. Their things can be traded for, stolen, or taken by force. A theft counts only if someone sees or hears it.
 - A wrong that is seen turns the people against the party and closes their trade. It can be paid for through the old woman. A death there can never be paid for.
 - The soldiers of the ruin were people once. The sister in the storehouse asks for a picture from the ruin and pays only if nobody there has died. If someone already has, she knows.
-- Things are made at any table and meals at the campfire, from what the party gathers. At first there is one thing to make at each: a wall and a stew. A door, a turret and a beacon can be made once a nest is closed. A wall, a door or a turret is then built where the player points, a few steps from the hero; the same wall mends a damaged one. A turret can be taken up and moved, and foes can break it.
+- Things are made at any table and meals at the campfire, from what the party gathers. At first there is one thing to make at each: a wall and a stew. A door, a turret and a beacon can be made once a nest is closed. A wall, a door or a turret is then built where the player points, a few steps from the hero; the same wall mends a damaged one. A turret stays where it was built, and anyone can break it.
 - Fighting a garrison in the open is allowed but has a price. An alarmed hollow sentry raises a shield, which stops most of a blow, and hits harder. A party in its first gear will likely lose; one with rewards from the nests can win and pays in wounds.
 - Sentries that lose the party go back to their posts, so a failed attempt can be repeated.
 - A chamber of a cave is covered by rock until someone from the party steps into it. Its things and dwellers appear only then.
@@ -94,7 +96,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 - Skills are a classic tree, visible in full from the start. Levels give points, which the player spends whenever they like; nothing pops up. Some branches open through discoveries in the world.
 - The whole party shares the tree and its points, so changing character loses nothing. There is a point for every skill in the end; the choice is what comes first.
 - Points come from more than killing: a closed nest, a new companion, a chamber found and a kept promise count too. Killing people teaches nothing.
-- Three branches are open from the start: strength, endurance and stealth. Building opens with the first thing built, fire with a book in the old ruin or with the scribe, and beasts with the friendship of an animal.
+- Three branches are open from the start: strength, endurance and stealth. Building opens with the first thing built, fire with a book in the old ruin or with the scribe, and beasts with the first tamed animal.
 - A new player can start playing at once: no long introduction, no required tutorial, no long conversations.
 
 ## Avoid
@@ -114,7 +116,8 @@ Simple and light, never silly. Individual jokes are welcome; the overall look is
 - Characters are assembled from emoji parts: head, clothes, boots, hat, weapon. What a person wears and holds is what is drawn.
 - Living things keep muted colour. Scenery is engraved: lines over a flat fill, light on dark at night and dark on pale by day. The blight drains colour, so blighted creatures are black with bone-white lines, and blighted ground is a page being emptied of its letters.
 - Magic is shown by what it does: flames, sparks, frost, light. It is never a written word. The dead fall apart into letters.
-- The interface is an old book: dark leather, tooled in gold with rows of small type ornaments, the way binders stamped it. The panel is the spine and the inventory is the cover, and it should be plain to see that the gold is made of characters.
+- The interface is an old book: dark leather, tooled in gold with rows of small type ornaments, the way binders stamped it. The panel is a bound book of roundels: the party in a row, the quick slots above it, the actions in a crest on top. The inventory is the cover. It should be plain to see that the gold is made of characters.
+- A map is not there from the start. It is bought in the calm land and lies as a round picture beside the panel.
 - Key hints appear only in tooltips, drawn as keycaps.
 - Day is a pale sepia page with soft ink, light and calm. Night is dark, lit by fires and lanterns.
 
