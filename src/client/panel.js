@@ -1,5 +1,6 @@
 import { COMMAND } from '../shared/commands.js';
 import { hasShield } from '../shared/second-action.js';
+import { TEXT } from '../shared/texts.js';
 import { createChart } from './chart.js';
 import { createCompany } from './company.js';
 import { isTouchFirst } from './controls.js';
@@ -30,13 +31,13 @@ export function createPanel(world, controls, tooltip, menu) {
     tooltip.explain(button, () => ({ text, key }));
     return button;
   };
-  const waiting = iconButton('action glyph', 'Wait or follow', controls.toggleWaiting, MARK.CALL_BACK);
-  tooltip.explain(waiting, () => ({ text: controls.isAnyoneWaiting() ? 'Call back' : 'Wait here', key: 'F' }));
-  const sneak = action('Sneak', 'C', () => controls.send({ type: COMMAND.TOGGLE_SNEAK }), MARK.SNEAK);
-  const autoAttack = action('Auto-attack', 'R', controls.toggleAutoAttack, MARK.AUTO_ATTACK);
+  const waiting = iconButton('action glyph', TEXT.panel.wait, controls.toggleWaiting, MARK.CALL_BACK);
+  tooltip.explain(waiting, () => ({ text: controls.isAnyoneWaiting() ? TEXT.panel.callBack : TEXT.panel.wait, key: 'F' }));
+  const sneak = action(TEXT.panel.sneak, 'C', () => controls.send({ type: COMMAND.TOGGLE_SNEAK }), MARK.SNEAK);
+  const autoAttack = action(TEXT.panel.autoAttack, 'R', controls.toggleAutoAttack, MARK.AUTO_ATTACK);
   const second = createSecond(controls);
-  const bag = action('Inventory', 'I', () => turnTo(inventory), MARK.BAG);
-  const tree = action('Skills', 'K', () => turnTo(skills), MARK.SKILLS);
+  const bag = action(TEXT.panel.inventory, 'I', () => turnTo(inventory), MARK.BAG);
+  const tree = action(TEXT.panel.skills, 'K', () => turnTo(skills), MARK.SKILLS);
   const crest = element(
     'div', 'crest',
     element('div', 'slope'), waiting, sneak, autoAttack, ...(isTouchFirst() ? [second] : []), bag, tree, element('div', 'slope'),
@@ -44,8 +45,8 @@ export function createPanel(world, controls, tooltip, menu) {
   const board = element('div', 'board', hotbar.view, company.view);
   const chart = createChart(world);
   const panel = element('div', 'panel', chart.view, element('div', 'book', crest, board));
-  const sky = iconButton('glyph', 'Day or night', () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
-  tooltip.explain(sky, () => ({ text: world.night ? 'Day' : 'Night' }));
+  const sky = iconButton('glyph', TEXT.menu.night, () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
+  tooltip.explain(sky, () => ({ text: world.night ? TEXT.menu.day : TEXT.menu.night }));
   menu.add(sky);
   const hud = element('div', 'hud', exchange.view, inventory.view, skills.view, panel);
   document.body.append(hud);
@@ -92,7 +93,7 @@ function countPoints(button, points) {
 }
 
 function createSecond(controls) {
-  const button = iconButton('action glyph', 'Hold: shield or heavy blow', () => {});
+  const button = iconButton('action glyph', TEXT.panel.second, () => {});
   button.addEventListener('pointerdown', (event) => {
     button.setPointerCapture(event.pointerId);
     controls.holdSecond(true);

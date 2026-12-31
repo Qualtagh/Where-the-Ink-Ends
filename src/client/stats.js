@@ -1,23 +1,24 @@
 import { canWear, outfitWith, outfitWithout, statsOf } from '../shared/gear.js';
 import { isGear, ITEMS } from '../shared/items.js';
+import { TEXT } from '../shared/texts.js';
 import { element, MARK } from './icons.js';
 
 const PIP = '◆';
 const PIP_COUNT = 10;
 const STATS = Object.freeze([
-  { name: 'attack', label: 'Attack', mark: MARK.ATTACK_STAT, perPip: 3, points: 1 },
-  { name: 'defence', label: 'Defence', mark: MARK.DEFENCE_STAT, perPip: 0.06, points: 100 },
-  { name: 'speed', label: 'Speed', mark: MARK.SPEED_STAT, perPip: 0.8, points: 1 },
+  { name: 'attack', mark: MARK.ATTACK_STAT, perPip: 3, points: 1 },
+  { name: 'defence', mark: MARK.DEFENCE_STAT, perPip: 0.06, points: 100 },
+  { name: 'speed', mark: MARK.SPEED_STAT, perPip: 0.8, points: 1 },
 ]);
 
 export function createStats(tooltip) {
   let current = null;
-  const rows = STATS.map(({ name, label, mark, perPip, points }) => {
+  const rows = STATS.map(({ name, mark, perPip, points }) => {
     const layers = Object.fromEntries(['empty', 'own', 'worn', 'gained', 'lost'].map((layer) => [layer, element('span', `pips ${layer}`, PIP.repeat(PIP_COUNT))]));
     const view = element('div', 'stat', element('span', 'glyph', mark), element('span', 'scale', ...Object.values(layers)));
     tooltip.explain(view, () => {
       const { own, total } = current[name];
-      return { text: label, amount: inPoints(own, points), extra: inPoints(total - own, points) };
+      return { text: TEXT.stats[name], amount: inPoints(own, points), extra: inPoints(total - own, points) };
     });
     return {
       view,

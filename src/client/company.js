@@ -1,4 +1,5 @@
 import { COMMAND, ORDER } from '../shared/commands.js';
+import { TEXT } from '../shared/texts.js';
 import { portraitOf } from './draw/figures.js';
 import { element, iconButton, MARK, picture, setHidden, setShare } from './icons.js';
 
@@ -21,7 +22,7 @@ export function createCompany(world, controls, tooltip) {
     tooltip.explain(button, () => ({ text: label }));
     return button;
   };
-  const arrows = [arrow(MARK.BACK, 'Previous', -1), arrow(MARK.ONWARD, 'Next', 1)];
+  const arrows = [arrow(MARK.BACK, TEXT.panel.previous, -1), arrow(MARK.ONWARD, TEXT.panel.next, 1)];
   const welcomeNewcomers = () => {
     for (const [slot, member] of [...world.party.entries()].slice(cards.length)) {
       const card = createCard(world, controls, tooltip, member, slot);
@@ -59,9 +60,9 @@ function createCard(world, controls, tooltip, member, slot) {
   );
   const wounds = element('div', 'wounds');
   const life = element('div', 'life', wounds);
-  const order = iconButton('order glyph', `Call ${member.name} back`, () => controls.send({ type: COMMAND.FOLLOW, slots: [slot] }), MARK.STAY);
-  tooltip.explain(face, () => ({ text: member.wounds > 0 ? `${member.name}: wounded, needs food or sleep` : member.name }));
-  tooltip.explain(order, () => ({ text: 'Call back' }));
+  const order = iconButton('order glyph', TEXT.panel.callMemberBack(member.name), () => controls.send({ type: COMMAND.FOLLOW, slots: [slot] }), MARK.STAY);
+  tooltip.explain(face, () => ({ text: member.wounds > 0 ? TEXT.panel.wounded(member.name) : member.name }));
+  tooltip.explain(order, () => ({ text: TEXT.panel.callBack }));
   const view = element('div', 'card', life, face, order);
   return {
     view,

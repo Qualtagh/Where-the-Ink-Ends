@@ -1,13 +1,11 @@
 import { COMMAND } from '../shared/commands.js';
-import { BRANCH, BRANCHES, isBranchShown, isOpen, isWithinGrasp, knows, pointsLeft, progressOf, rowsShown, SKILLS } from '../shared/skills.js';
+import { BRANCHES, isBranchShown, isOpen, isWithinGrasp, knows, pointsLeft, progressOf, rowsShown } from '../shared/skills.js';
+import { TEXT } from '../shared/texts.js';
 import { element, iconButton, MARK, picture, setHidden, setShare, write } from './icons.js';
 
 const SKILL_MARK = Object.freeze({
   might: '💪', quickness: '⚡', whirl: '🌀', hardiness: '❤', mending: '🌱', parry: '🛡', softStep: '👣', stillness: '🍃', ambush: '🗡',
   gathering: '🪵', sturdiness: '🧱', clockwork: '🏹', fireproof: '🧤', wildfire: '💥', scorching: '🔥', pack: '🐾', nineLives: '🐈', nightKin: '🐆',
-});
-const OPENED_BY = Object.freeze({
-  [BRANCH.HANDS]: 'Build something', [BRANCH.FIRE]: 'Find a book in a ruin', [BRANCH.BEASTS]: 'Tame a pet',
 });
 
 export function createSkills(world, controls, tooltip) {
@@ -29,9 +27,9 @@ export function createSkills(world, controls, tooltip) {
     words,
   );
   view.hidden = true;
-  tooltip.explain(level, () => ({ text: 'Level' }));
-  tooltip.explain(growth, () => ({ text: 'Next point' }));
-  tooltip.explain(points, () => ({ text: 'Points to spend' }));
+  tooltip.explain(level, () => ({ text: TEXT.progress.level }));
+  tooltip.explain(growth, () => ({ text: TEXT.progress.nextPoint }));
+  tooltip.explain(points, () => ({ text: TEXT.progress.points }));
   return {
     view,
     update() {
@@ -42,7 +40,7 @@ export function createSkills(world, controls, tooltip) {
       setShare(growth, share);
       write(points, `${MARK.POINT} ${left}`);
       points.classList.toggle('none', left === 0);
-      write(words, SKILLS[chosen]?.label ?? OPENED_BY[chosen] ?? '');
+      write(words, TEXT.skills[chosen] ?? TEXT.branches[chosen] ?? '');
       for (const branch of branches) branch.update(left > 0, chosen);
     },
   };
@@ -51,13 +49,13 @@ export function createSkills(world, controls, tooltip) {
 function createBranch(world, tooltip, branch, press, choose) {
   const { name, skills, opensWith } = branch;
   const nodes = skills.map((skill, row) => {
-    const { label } = SKILLS[skill];
+    const label = TEXT.skills[skill];
     const button = iconButton('skill glyph', label, () => press(skill), SKILL_MARK[skill]);
     tooltip.explain(button, () => ({ text: label }));
     return { skill, button, parts: row === 0 ? [button] : [element('span', 'chain', MARK.CHAIN), button] };
   });
-  const key = opensWith ? iconButton('key', OPENED_BY[name], () => choose(name), picture(opensWith)) : element('div', 'key');
-  if (opensWith) tooltip.explain(key, () => ({ text: OPENED_BY[name] }));
+  const key = opensWith ? iconButton('key', TEXT.branches[name], () => choose(name), picture(opensWith)) : element('div', 'key');
+  if (opensWith) tooltip.explain(key, () => ({ text: TEXT.branches[name] }));
   const view = element('div', 'branch', key, ...nodes.flatMap(({ parts }) => parts));
   return {
     view,

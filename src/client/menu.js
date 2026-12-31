@@ -1,3 +1,4 @@
+import { TEXT } from '../shared/texts.js';
 import { element, iconButton, MARK, setHidden } from './icons.js';
 
 export function createMenu(tooltip, gallery, beginAnew) {
@@ -6,18 +7,18 @@ export function createMenu(tooltip, gallery, beginAnew) {
     return button;
   };
   const question = element(
-    'div', 'question', element('span', 'words', 'Start over and lose this world?'),
-    iconButton('glyph', 'Begin a new world', beginAnew, MARK.YES),
-    iconButton('glyph', 'Keep this world', () => setHidden(question, true), MARK.NO),
+    'div', 'question', element('span', 'words', TEXT.menu.question),
+    iconButton('glyph', TEXT.menu.yes, beginAnew, MARK.YES),
+    iconButton('glyph', TEXT.menu.no, () => setHidden(question, true), MARK.NO),
   );
-  const fullScreen = explained(iconButton('glyph', 'Full screen', toggleFullScreen, MARK.FULL_SCREEN), 'Full screen');
+  const fullScreen = explained(iconButton('glyph', TEXT.menu.fullScreen, toggleFullScreen, MARK.FULL_SCREEN), TEXT.menu.fullScreen);
   setHidden(fullScreen, !document.fullscreenEnabled);
-  const anew = iconButton('glyph', 'Begin a new world', () => setHidden(question, !question.hidden), MARK.ANEW);
-  const goBack = iconButton('glyph', 'Return to an earlier moment', () => {
+  const anew = iconButton('glyph', TEXT.menu.anew, () => setHidden(question, !question.hidden), MARK.ANEW);
+  const goBack = iconButton('glyph', TEXT.menu.moments, () => {
     close();
     gallery.open();
   }, MARK.RETURN);
-  const choices = element('div', 'choices', fullScreen, explained(goBack, 'Earlier moments'), element('div', 'anew', question, explained(anew, 'New world')));
+  const choices = element('div', 'choices', fullScreen, explained(goBack, TEXT.menu.moments), element('div', 'anew', question, explained(anew, TEXT.menu.anew)));
   const close = () => {
     setHidden(choices, true);
     setHidden(question, true);
@@ -26,7 +27,7 @@ export function createMenu(tooltip, gallery, beginAnew) {
     if (choices.hidden) setHidden(choices, false);
     else close();
   };
-  const view = element('div', 'corner', explained(iconButton('glyph', 'Menu', toggle, MARK.MENU), 'Menu'), choices);
+  const view = element('div', 'corner', explained(iconButton('glyph', TEXT.menu.menu, toggle, MARK.MENU), TEXT.menu.menu), choices);
   close();
   document.body.append(view);
   view.addEventListener('mousedown', (event) => event.preventDefault());
