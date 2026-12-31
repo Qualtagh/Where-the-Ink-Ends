@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hurt } from '../src/shared/combat.js';
 import { COMMAND, EVENT } from '../src/shared/commands.js';
+import { isLost } from '../src/shared/search.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { aloneWith, distance, openMap, run, steer } from './field.js';
 
@@ -176,6 +177,58 @@ test('a sentry that loses the party goes back to its post', () => {
   run(world, 20);
   assert.equal(sentry.awake, false);
   assert.ok(distance(sentry, { x: 14, y: 10 }) < 1);
+});
+
+function chasing({ party = ['hero'], ...map } = {}) {
+  const { world, sentry } = watched({ width: 60, height: 40, at: [22, 20], hero: [16, 20], walls: [[14, 14, 15, 26]], party, ...map });
+  run(world, 1.5);
+  return { world, sentry };
+}
+
+function slipAway(world, x, y) {
+  Object.assign(world.hero, { x, y });
+  world.sneaking = true;
+}
+
+test('a sentry that loses sight of one who sneaks away goes where it saw them last, though they are elsewhere', () => {
+  const { world, sentry } = chasing({ walls: [[14, 0, 15, 40]] });
+  slipAway(world, 12, 36);
+  run(world, 5);
+  assert.equal(sentry.awake, true);
+  assert.ok(distance(sentry, { x: 16, y: 20 }) < 6);
+});
+
+test('a sentry that finds no one gives up the search and goes back to its post', () => {
+  const { world, sentry } = chasing();
+  slipAway(world, 2, 38);
+  run(world, 30);
+  assert.equal(sentry.awake, false);
+  assert.ok(distance(sentry, { x: 22, y: 20 }) < 1);
+});
+
+test('a sentry that searches takes up the chase when it sees the party again', () => {
+  const { world, sentry } = chasing();
+  slipAway(world, 2, 38);
+  run(world, 4);
+  const { interest } = sentry;
+  Object.assign(world.hero, { x: sentry.x + Math.cos(sentry.aim) * 4, y: sentry.y + Math.sin(sentry.aim) * 4 });
+  run(world, 0.1);
+  assert.ok(interest < sentry.patience);
+  assert.ok(sentry.interest > interest);
+  assert.ok(distance(sentry, world.hero) < 5);
+});
+
+test('running steps behind a wall keep a chase going', () => {
+  const lostAfterPassing = (sneaking) => {
+    const { world, sentry } = chasing({ walls: [[14, 0, 15, 40]] });
+    Object.assign(sentry, { x: 16, y: 20, speed: 0, damage: 0 });
+    slipAway(world, 13, 16);
+    world.sneaking = sneaking;
+    run(world, 1.3, [steer({ moveY: 1 })]);
+    return isLost(world);
+  };
+  assert.equal(lostAfterPassing(false), false);
+  assert.equal(lostAfterPassing(true), true);
 });
 
 test('sentries return to their posts when the whole party is beaten', () => {

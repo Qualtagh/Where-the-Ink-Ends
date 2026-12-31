@@ -5,6 +5,7 @@ import { FOES } from './kinds.js';
 import { carriedLight, isInFirelight, isLitBy, lightsAround } from './light.js';
 import { face, stand, travel } from './motion.js';
 import { PROP_KINDS, propNear } from './props.js';
+import { isSearching } from './search.js';
 import { knows } from './skills.js';
 
 export const WATCH = Object.freeze({ reach: 8, halfAngle: 0.6 });
@@ -18,7 +19,7 @@ const NOTICE_SECONDS = Object.freeze({ near: 0.3, far: 1.5, heard: 0.6 });
 const FORGET_SECONDS = 3;
 const SUSPICIOUS = 0.2;
 const SHOUT_REACH = 14;
-const ALERT_SECONDS = 8;
+const ALERT_SECONDS = 14;
 const PATROL_PACE = 0.55;
 const LOOK_SECONDS = 2.4;
 const LOOK_SWAY = 0.9;
@@ -134,13 +135,27 @@ function secondsToNotice(world, foe, member) {
   const distance = Math.hypot(member.x - foe.x, member.y - foe.y);
   const { near, far, heard } = NOTICE_SECONDS;
   if (isInView(world, foe, member, distance)) return (near + (far - near) * (distance / foe.post.watch)) * (1 + (member.hush ?? 0));
-  const audible = !world.sneaking && Math.hypot(member.vx, member.vy) > AUDIBLE_SPEED;
-  return audible && distance < HEARING ? heard * (1 + (member.hush ?? 0)) : Infinity;
+  return isHeard(world, member, distance) ? heard * (1 + (member.hush ?? 0)) : Infinity;
+}
+
+function isHeard(world, member, distance) {
+  return distance < HEARING && !world.sneaking && Math.hypot(member.vx, member.vy) > AUDIBLE_SPEED;
+}
+
+// A chase needs no turning about, but a sentry that searches is back to looking ahead of it.
+export function senses(world, foe, member) {
+  const distance = Math.hypot(member.x - foe.x, member.y - foe.y);
+  if (isHeard(world, member, distance)) return true;
+  if (foe.post && isSearching(world, foe)) return isInView(world, foe, member, distance);
+  return distance < (isCovered(world, member) ? HIDDEN_REACH : foe.sight) && sees(world, foe, member);
+}
+
+function isCovered(world, member) {
+  return member.hidden && !(world.night && carriedLight(member) > 0);
 }
 
 function isInView(world, foe, member, distance) {
-  const isCovered = member.hidden && !(world.night && carriedLight(member) > 0);
-  if (distance > (isCovered ? HIDDEN_REACH : foe.post.watch)) return false;
+  if (distance > (isCovered(world, member) ? HIDDEN_REACH : foe.post.watch)) return false;
   if (distance > sightReach(world, foe, member)) return false;
   const turn = Math.atan2(member.y - foe.y, member.x - foe.x) - foe.aim;
   return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < WATCH.halfAngle && sees(world, foe, member);
@@ -159,10 +174,14 @@ function investigate(world, foe, dt) {
     travel(world, foe, noise, dt);
     foe.aim = Math.atan2(foe.vy, foe.vx);
   } else {
-    stand(world, foe, dt);
-    foe.aim += Math.cos(noise.left * LOOK_RATE) * LOOK_SWAY * LOOK_RATE * dt;
+    lookAbout(world, foe, noise.left, dt);
   }
   if (noise.left <= 0) delete foe.post.lure;
+}
+
+export function lookAbout(world, foe, seconds, dt) {
+  stand(world, foe, dt);
+  foe.aim += Math.cos(seconds * LOOK_RATE) * LOOK_SWAY * LOOK_RATE * dt;
 }
 
 function patrol(world, foe, dt) {

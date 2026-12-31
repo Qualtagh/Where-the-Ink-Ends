@@ -1,4 +1,4 @@
-import { hurt, isOffGuard, isStanding, sees } from './combat.js';
+import { hurt, isHostile, isOffGuard, isStanding, sees } from './combat.js';
 import { EVENT } from './commands.js';
 import { forEachNear } from './crowd.js';
 import { scatter } from './drops.js';
@@ -16,7 +16,8 @@ import { pushTideBack } from './tide.js';
 import { batter, solidPropAt } from './props.js';
 import { gainInsight, INSIGHT } from './skills.js';
 import { isGiftWanted } from './strangers.js';
-import { keepWatch, returnToPost, standDown } from './watch.js';
+import { findsParty, hasReachedSpot, isLost, keepTrail, lookOverPlaces, pickUpTrail } from './search.js';
+import { keepWatch, lookAbout, returnToPost, standDown } from './watch.js';
 
 export const CHASE_REACH = 60;
 const WAKE_REACH = 10;
@@ -96,15 +97,23 @@ export function commandFoe(world, foe, dt) {
     charge(world, foe, dt);
     return;
   }
-  const prey = nearestPrey(world, foe);
+  if (foe.provoked || foe.storms) pickUpTrail(world);
+  const finds = findsParty(world, foe);
+  const lost = isLost(world);
+  const prey = lost ? null : nearestPrey(world, foe);
   const distance = prey ? Math.hypot(prey.x - foe.x, prey.y - foe.y) : Infinity;
   const flow = chooseFlow(world, foe);
   const reachable = flow.costs[cellAt(world.map.grid, foe.x, foe.y)] !== UNREACHED;
-  foe.interest = reachable && distance < foe.sight ? foe.patience : foe.interest - dt;
-  if (foe.storms) foe.interest = foe.patience;
+  const isSure = reachable && distance < foe.sight && (finds || foe.interest > 0);
+  foe.interest = isSure || foe.provoked || foe.storms ? foe.patience : foe.interest - dt;
+  foe.provoked = false;
   if (foe.raids && raidBeacon(world, foe, distance, dt)) return;
+  if (lost && foe.interest > 0 && !(isRoamer(foe) && !world.night) && !(foe.shuns && isShunned(world, world.trail.spot))) {
+    search(world, foe, flow, dt);
+    return;
+  }
   if (!prey && foe.interest > 0 && !isRoamer(foe)) {
-    waitAtRim(world, foe, flow, dt);
+    waitAtRim(world, foe, nearestMember(world, foe, () => true), flow, dt);
     return;
   }
   if (!prey || foe.interest <= 0 || (isRoamer(foe) && !world.night)) {
@@ -129,13 +138,7 @@ export function commandFoe(world, foe, dt) {
     keepAway(world, foe, prey, distance, dt);
     return;
   }
-  const barrier = flow.breaches ? barrierInReach(world, foe, flow) : null;
-  if (barrier) {
-    face(foe, barrier);
-    stand(world, foe, dt);
-    if (foe.cooldown <= 0) ram(world, foe, barrier, foe.breaches);
-    return;
-  }
+  if (breaksThrough(world, foe, flow, dt)) return;
   if (foe.charges && foe.cooldown <= 0 && distance > CHARGE.from && distance < CHARGE.until && sees(world, foe, prey)) {
     face(foe, prey);
     foe.charge = CHARGE.brace + CHARGE.seconds;
@@ -143,6 +146,39 @@ export function commandFoe(world, foe, dt) {
   }
   walkToward(world, foe, approachSpot(world, foe, prey, distance), flow, dt);
   face(foe, prey);
+}
+
+export function trackParty(world, dt) {
+  keepTrail(world, world.foes.some((foe) => isHostile(foe) && !foe.flees && foe.interest > 0), dt);
+}
+
+// Foes that have lost the party go where it was last seen, then look about there, and give up as their interest runs out.
+function search(world, foe, flow, dt) {
+  const { spot } = world.trail;
+  if (isInFirelight(world, spot)) {
+    waitAtRim(world, foe, spot, flow, dt);
+    return;
+  }
+  if (hasReachedSpot(world, foe)) {
+    lookOverPlaces(world, foe, dt);
+    return;
+  }
+  if (breaksThrough(world, foe, flow, dt)) return;
+  if (flow.costs[cellAt(world.map.grid, foe.x, foe.y)] === UNREACHED) {
+    lookAbout(world, foe, foe.interest, dt);
+    return;
+  }
+  walkToward(world, foe, spot, flow, dt);
+  if (Math.hypot(foe.vx, foe.vy) > 0.5) faceAhead(foe);
+}
+
+function breaksThrough(world, foe, flow, dt) {
+  const barrier = flow.breaches ? barrierInReach(world, foe, flow) : null;
+  if (!barrier) return false;
+  face(foe, barrier);
+  stand(world, foe, dt);
+  if (foe.cooldown <= 0) ram(world, foe, barrier, foe.breaches);
+  return true;
 }
 
 function keepAway(world, foe, prey, distance, dt) {
@@ -157,17 +193,16 @@ function keepAway(world, foe, prey, distance, dt) {
 }
 
 // While everyone they hunt is in the firelight, foes wait at its rim.
-function waitAtRim(world, foe, flow, dt) {
-  const member = nearestMember(world, foe, () => true);
-  if (!member) {
+function waitAtRim(world, foe, goal, flow, dt) {
+  if (!goal) {
     stand(world, foe, dt);
     return;
   }
   const fire = firesOf(world).find(({ x, y, light }) => Math.hypot(x - foe.x, y - foe.y) < light + RIM);
-  if (!fire) walkToward(world, foe, member, flow, dt);
+  if (!fire) walkToward(world, foe, goal, flow, dt);
   else if (isInFirelight(world, foe)) walkAroundCorners(world, foe, foe.x - fire.x, foe.y - fire.y, dt);
   else stand(world, foe, dt);
-  face(foe, member);
+  face(foe, goal);
 }
 
 // Raiders make for the beacon and turn only on whoever stands close to them.
@@ -202,7 +237,7 @@ function closeNest(world, nest) {
 function chooseFlow(world, foe) {
   const cell = cellAt(world.map.grid, foe.x, foe.y);
   const breachFlow = world.breachFlows[foe.breaches];
-  return breachFlow?.costs[cell] < world.partyFlow.costs[cell] ? breachFlow : world.partyFlow;
+  return breachFlow?.costs[cell] < world.chaseFlow.costs[cell] ? breachFlow : world.chaseFlow;
 }
 
 function barrierInReach(world, foe, flow) {
@@ -349,6 +384,7 @@ export function dropLoot(world, foe) {
 }
 
 function hatch(world, nest) {
+  pickUpTrail(world);
   const isBrute = nest.brutes > 0 && nest.left % Math.ceil(nest.brood / nest.brutes) === 0;
   const usual = FOE_ORDER[world.nextId % FOE_ORDER.length];
   const kind = isBrute ? 'bull' : (world.night && AFTER_DARK[usual]) || usual;

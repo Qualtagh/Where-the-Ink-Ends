@@ -11,7 +11,7 @@ import { advanceFlight } from './flight.js';
 import { createFlow, spreadFlow } from './flow.js';
 import { equip, unequip } from './gear.js';
 import { pushOutOfSolids } from './grid.js';
-import { calmFoes, CHASE_REACH, commandFoe, createNests, dropLoot, stirNest } from './horde.js';
+import { calmFoes, CHASE_REACH, commandFoe, createNests, dropLoot, stirNest, trackParty } from './horde.js';
 import { QUICK_SLOTS } from './items.js';
 import { BODY_RADIUS, FOES } from './kinds.js';
 import { passNight, SKY, turnSky } from './night.js';
@@ -20,6 +20,7 @@ import { commandCompanion, commandHero, findCamp, postAt, rest, tendFallen } fro
 import { learn, learnFromFall } from './skills.js';
 import { settle } from './places.js';
 import { burn, setUpProps } from './props.js';
+import { createTrail, isLost } from './search.js';
 import { createMember, leaveStranger, meetStrangers } from './strangers.js';
 import { endSecondAction } from './second-action.js';
 import { advanceTide, openTide } from './tide.js';
@@ -39,7 +40,7 @@ const BREACHES = Object.freeze([...new Set(Object.values(FOES).flatMap(({ breach
 export function createWorld(map = createMap()) {
   const world = {
     map, foes: [], shots: [], events: [], nests: createNests(map),
-    partyFlow: createFlow(map.grid), breachFlows: Object.fromEntries(BREACHES.map((breaches) => [breaches, createFlow(map.grid, { breaches })])), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, breachFlowsDue: [],
+    chaseFlow: createFlow(map.grid), breachFlows: Object.fromEntries(BREACHES.map((breaches) => [breaches, createFlow(map.grid, { breaches })])), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, trail: createTrail(), breachFlowsDue: [],
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
     steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, second: false, autoAttack: false, running: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
@@ -188,6 +189,7 @@ function advance(world, dt) {
   advanceFlight(world, dt);
   for (const nest of world.nests) stirNest(world, nest, dt);
   for (const foe of foes) if (isStanding(foe)) commandFoe(world, foe, dt);
+  trackParty(world, dt);
   for (const turret of world.turrets) if (!turret.blanked) commandTurret(world, turret, dt);
 
   spreadApart(world.foeCrowd, world.foes, (foe) => foe.size * FOE_ROOM);
@@ -220,16 +222,17 @@ function advance(world, dt) {
 
 function refreshFlows(world, standing, dt) {
   const { grid } = world.map;
+  const goals = isLost(world) ? [world.trail.spot] : standing;
   const hunted = world.foes.some(isHostile) || world.nests.some((nest) => nest.awake);
   world.flowAge += dt;
   if (world.flowAge >= FLOW_SECONDS) {
     world.flowAge = 0;
     spreadFlow(grid, world.heroFlow, [world.hero]);
-    if (hunted) spreadFlow(grid, world.partyFlow, standing, CHASE_REACH);
+    if (hunted) spreadFlow(grid, world.chaseFlow, goals, CHASE_REACH);
     // Left to the next steps, so that no single frame pays for all the flows.
     world.breachFlowsDue = BREACHES.filter((breaches) => world.foes.some((foe) => foe.breaches === breaches && isHostile(foe)));
   } else if (world.breachFlowsDue.length > 0) {
-    spreadFlow(grid, world.breachFlows[world.breachFlowsDue.shift()], standing, CHASE_REACH);
+    spreadFlow(grid, world.breachFlows[world.breachFlowsDue.shift()], goals, CHASE_REACH);
   }
 }
 

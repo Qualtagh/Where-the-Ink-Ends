@@ -1,6 +1,7 @@
 import { Container } from 'pixi.js';
 import { isOffGuard, isPeaceful, sees } from '../../shared/combat.js';
 import { lightsAround } from '../../shared/light.js';
+import { isSearching } from '../../shared/search.js';
 import { sightReach, WATCH } from '../../shared/watch.js';
 import { mixHex } from '../art/colour.js';
 import { heightOf } from './figures.js';
@@ -34,11 +35,13 @@ export function createWatch(stage, foe) {
   return {
     update(world) {
       const { hero } = world;
-      const shown = isOffGuard(foe) && !isPeaceful(world, foe) && Math.hypot(hero.x - foe.x, hero.y - foe.y) < SHOWN_WITHIN;
+      const searching = isSearching(world, foe);
+      const shown = (searching || (isOffGuard(foe) && !isPeaceful(world, foe))) && Math.hypot(hero.x - foe.x, hero.y - foe.y) < SHOWN_WITHIN;
       gaze.renderable = shown;
-      eye.visible = shown && foe.notice > 0;
+      // An eye opens as suspicion grows, and closes as a search is given up.
+      const notice = Math.min(1, searching ? foe.interest / foe.patience : foe.notice);
+      eye.visible = shown && notice > 0;
       if (!shown) return;
-      const notice = Math.min(1, foe.notice);
       gaze.position.set(foe.x, foe.y);
       const tint = mixHex(calm, ALERT, notice);
       const lights = world.night ? lightsAround(world, foe, foe.post.watch) : [];

@@ -63,6 +63,20 @@ test('a lone rat keeps its distance and a pack does not', () => {
   assert.ok(nearestAfter(6) < 2);
 });
 
+test('a foe that loses the party searches for a while and then goes home', () => {
+  const world = createWorld(openMap({ width: 60, height: 40, walls: [[14, 14, 15, 26]] }));
+  const [hero] = aloneWith(world, 'hero');
+  Object.assign(hero, { x: 16.5, y: 20 });
+  const foe = addFoe(world, 'spider', 24, 20, { nest: { x: 50, y: 20, left: 0 }, damage: 0 });
+  run(world, 0.5);
+  Object.assign(hero, { x: 2, y: 38 });
+  world.sneaking = true;
+  run(world, 3.5);
+  assert.ok(foe.x < 24 && foe.interest > 0);
+  run(world, 10);
+  assert.ok(foe.gone || foe.x > 30);
+});
+
 function countTurnsBack(world, foe, seconds) {
   let turns = 0;
   for (let time = 0; time < seconds; time += FRAME) {
@@ -79,6 +93,19 @@ test('a lone rat stands and watches instead of turning back and forth', () => {
   Object.assign(hero, { x: 8, y: 10 });
   const rat = addFoe(world, 'rat', 12, 10);
   assert.ok(countTurnsBack(world, rat, 10) < 5);
+});
+
+test('foes that search do not turn back and forth', () => {
+  for (const kind of ['rat', 'hollow']) {
+    const world = createWorld(openMap({ width: 60, height: 40, walls: [[14, 14, 15, 26]] }));
+    const [hero] = aloneWith(world, 'hero');
+    Object.assign(hero, { x: 16.5, y: 20 });
+    const foe = addFoe(world, kind, 24, 20, { nest: { x: 50, y: 20, left: 0 }, damage: 0, patience: 25 });
+    run(world, 0.5);
+    Object.assign(hero, { x: 2, y: 38 });
+    world.sneaking = true;
+    assert.ok(countTurnsBack(world, foe, 15) < 5);
+  }
 });
 
 test('a raiding rat does not waver between the beacon and whoever stands in its way', () => {
