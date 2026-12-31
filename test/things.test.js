@@ -94,6 +94,15 @@ test('a blow passes over what it cannot harm to what it can', () => {
   assert.deepEqual([...world.props.values()].map(({ kind }) => kind), ['stump']);
 });
 
+test('a blow does not reach a thing behind a wall', () => {
+  const world = createWorld(openMap({ props: [{ kind: 'wall', x: 7.5, y: 10.5 }, { kind: 'vase', x: 8.3, y: 10.5 }] }));
+  aloneWith(world, 'hero');
+  Object.assign(world.hero, { x: 6.7, y: 10.5 });
+  world.bag.sword = 1;
+  run(world, 1, [{ type: COMMAND.EQUIP, slot: 0, item: 'sword' }, steer({ aimX: 9, aimY: 10.5, attack: true })]);
+  assert.equal(world.props.size, 2);
+});
+
 test('hands of a stronger party break sturdy boards and still fell no tree', () => {
   const beatBare = (kind, learned) => {
     const world = worldWith({ kind });

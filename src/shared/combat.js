@@ -180,7 +180,7 @@ function powerOf(actor) {
 }
 
 function foeAhead(world, actor, angle) {
-  return foeNear(world, actor.x, actor.y, actor.reach + ELBOW_ROOM, (foe) => turnBetween(angle, actor, foe) < BITE_ARC);
+  return foeNear(world, actor.x, actor.y, actor.reach + ELBOW_ROOM, (foe) => turnBetween(angle, actor, foe) < BITE_ARC && sees(world, actor, foe));
 }
 
 function isProp(target) {
@@ -189,7 +189,7 @@ function isProp(target) {
 
 function strike(world, actor, target, harm) {
   if (isProp(target)) pound(world, actor, target, powerOf(actor));
-  else hurt(world, target, powerOf(actor), harm);
+  else if (sees(world, actor, target)) hurt(world, target, powerOf(actor), harm);
 }
 
 function flyArrow(world, shot, dt) {
@@ -261,7 +261,7 @@ function leap(actor, angle) {
 
 function sweep(world, actor, angle, { arc, harm }, force = 1) {
   forEachNear(world.foeCrowd, actor.x, actor.y, actor.reach + LARGEST_FOE, (foe, distance) => {
-    if (distance < actor.reach + foe.size + BLADE_WIDTH && turnBetween(angle, actor, foe) < arc) {
+    if (distance < actor.reach + foe.size + BLADE_WIDTH && turnBetween(angle, actor, foe) < arc && sees(world, actor, foe)) {
       if (force > 1) stagger(world, actor, foe);
       hurt(world, foe, powerOf(actor) * force, harm);
     }
@@ -285,7 +285,7 @@ function isSpared(world, { owned }) {
 function hew(world, actor, angle, arc = BITE_ARC, target = null, force = 1) {
   const reach = actor.reach + ELBOW_ROOM;
   const prop = isProp(target) ? target : propNear(world, actor.x, actor.y, reach + 0.6, (thing) => (
-    canHarm(world, actor, thing) && !isSpared(world, thing) && Math.hypot(thing.x - actor.x, thing.y - actor.y) < reach + girthOf(thing) - 0.3 && turnBetween(angle, actor, thing) < arc
+    canHarm(world, actor, thing) && !isSpared(world, thing) && Math.hypot(thing.x - actor.x, thing.y - actor.y) < reach + girthOf(thing) - 0.3 && turnBetween(angle, actor, thing) < arc && sees(world, actor, thing)
   ));
   if (prop && isStanding(prop)) pound(world, actor, prop, powerOf(actor) * force);
 }
