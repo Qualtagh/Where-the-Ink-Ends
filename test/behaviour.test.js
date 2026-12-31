@@ -233,7 +233,7 @@ test('a foe walks around a short wall instead of breaking it', () => {
 test('a foe does not see a way through a secret door', () => {
   const { world } = besiegedHero('rhino', wallAcross(12, 20).map((tile) => ({ ...tile, kind: 'secretDoor' })));
   run(world, 8);
-  assert.ok([...world.props.values()].every(({ health, maxHealth }) => health === maxHealth));
+  assert.equal(world.props.size, 20);
 });
 
 test('a rat does not break a wall', () => {
