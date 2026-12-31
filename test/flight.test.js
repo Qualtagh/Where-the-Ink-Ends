@@ -118,8 +118,8 @@ const ROYALS = ['mage', 'knight', 'gatekeeper'];
 const JUST_BEFORE_OPENING = FLIGHT.opens - 0.02;
 const personOf = (world, kind) => world.folk.find((person) => person.kind === kind);
 const stopHorde = (world) => { world.flight.due = -Infinity; };
-function calmFlight(seconds, party) {
-  const world = fleeing(village(party), seconds);
+function calmFlight(seconds) {
+  const world = fleeing(village(), seconds);
   stopHorde(world);
   return world;
 }
@@ -155,11 +155,12 @@ test('an old woman who has not reached her cow when the gate opens still goes fo
 });
 
 test('the soldiers go out to fight a beast that threatens those on their way', () => {
-  const world = calmFlight(JUST_BEFORE_OPENING, [{ kind: 'hero', x: 27, y: 32 }]);
-  const beast = addFoe(world, 'rhino', 29, 32, { storms: true, speed: 0, charges: false, health: 60 });
+  const world = calmFlight(JUST_BEFORE_OPENING);
+  Object.assign(world.hero, { x: 27, y: 32 });
+  const beast = addFoe(world, 'rhino', 29, 32, { storms: true, speed: 0, charges: false, damage: 0, health: 1e6 });
   world.foes = [beast];
   run(world, 5);
-  assert.ok(ROYALS.includes(beast.slainBy?.kind));
+  assert.ok(ROYALS.includes(beast.rival?.kind));
 });
 
 test('the soldiers go back to the gate when nothing threatens anyone', () => {

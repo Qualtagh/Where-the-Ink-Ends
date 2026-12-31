@@ -135,7 +135,9 @@ export function hurt(world, target, blow, harm, source = null) {
   const isPartysDoing = source === null;
   const surprised = isPartysDoing && offGuard && !FOES[target.kind].gentle && target.notice < WARY_NOTICE;
   const factor = (target.takes?.[harm] ?? 1) * (surprised ? SURPRISE_FACTOR * (knows(world, 'ambush') ? 2 : 1) : 1) * (harm === HARM.FIRE ? heatOf(world, target) : 1);
-  const harmDone = Math.min(target.health, damage * factor * (1 - (target.dazed > 0 ? 0 : target.armour ?? 0)));
+  // Whoever is in the flight holds out against the horde until the gate.
+  const mostHarm = target.flees && !isPartysDoing ? target.health - LEAST_HEALTH : target.health;
+  const harmDone = Math.min(mostHarm, damage * factor * (1 - (target.dazed > 0 ? 0 : target.armour ?? 0)));
   target.health -= harmDone;
   if (target.wounds !== undefined) wound(target, harmDone);
   target.hurt = HURT_SECONDS;
