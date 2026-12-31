@@ -249,6 +249,24 @@ test('a foe does not bite through a wall', () => {
   assert.equal(lossThroughWall('spider'), 0);
 });
 
+function lossOfFoeBehindWall(kind, ...commands) {
+  const world = createWorld(openMap({ walls: [[10, 0, 10.5, 20]] }));
+  [world.hero] = aloneWith(world, kind);
+  Object.assign(world.hero, { x: 9.75, y: 10 });
+  const foe = addFoe(world, 'rhino', 10.75, 10, { speed: 0, charges: false });
+  world.bag.sword = 1;
+  run(world, 2, [...commands, steer({ attack: true, aimX: 12 })]);
+  return foe.maxHealth - foe.health;
+}
+
+test('a sword does not reach a foe through a wall', () => {
+  assert.equal(lossOfFoeBehindWall('hero', { type: COMMAND.EQUIP, slot: 0, item: 'sword' }), 0);
+});
+
+test('fangs do not reach a foe through a wall', () => {
+  assert.equal(lossOfFoeBehindWall('dog'), 0);
+});
+
 test('the bull\'s blow does not reach through a wall', () => {
   assert.equal(lossThroughWall('bull', { slam: 0.1 }), 0);
 });
