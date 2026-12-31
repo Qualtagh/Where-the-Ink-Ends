@@ -8,6 +8,7 @@ import { foeAt, usableAt } from '../src/shared/pointing.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { OFFERS } from '../src/shared/exchange.js';
+import { TEXT } from '../src/shared/texts.js';
 import { covetedAt, markSpot } from '../src/shared/theft.js';
 import { distance, openMap, run, steer } from './field.js';
 
@@ -24,7 +25,7 @@ const countOf = ({ bag, party }, item) => (bag[item] ?? 0) + party.filter(({ gea
 const touchGoods = (world, seconds, type = COMMAND.USE) => run(world, seconds, [{ type, targetId: [...world.props.keys()][0] }]);
 const openChest = (world, seconds = 0.5) => {
   touchGoods(world, 0.5);
-  touchGoods(world, seconds);
+  return touchGoods(world, seconds);
 };
 
 test('wardens let a stranger walk about and are neither foes nor targets', () => {
@@ -41,6 +42,18 @@ test('theft in plain view turns the wardens against the party', () => {
   openChest(world);
   assert.equal(world.grudge, GRUDGE.WRONG);
   assert.equal(warden.awake, true);
+});
+
+test('only a theft makes the guards shout about a thief', () => {
+  const criesOver = (events) => events.filter(({ type }) => type === EVENT.SPOKE).map(({ line }) => line);
+  const stolen = village().world;
+  const broken = village({ props: [{ kind: 'vase', x: 9, y: 10, owned: true }] }).world;
+  const struck = village().world;
+  touchGoods(broken, 0.5, COMMAND.FIGHT);
+  hurt(struck, struck.foes[0], 1);
+  assert.deepEqual(criesOver(openChest(stolen)), [TEXT.warden.robbed]);
+  assert.deepEqual(criesOver(touchGoods(broken, 1, COMMAND.FIGHT)), [TEXT.warden.damaged]);
+  assert.deepEqual(criesOver(run(struck, 0.1)), [TEXT.warden.attacked]);
 });
 
 test('a single touch on what belongs to others takes nothing', () => {

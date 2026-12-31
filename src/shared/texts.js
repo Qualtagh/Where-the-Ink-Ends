@@ -157,6 +157,7 @@ export const TEXT = Object.freeze({
     ],
     attacked: 'Help! To me!',
     robbed: 'Thief!',
+    damaged: 'Stop that! It\'s ours!',
   },
   mage: {
     lines: [

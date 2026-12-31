@@ -14,16 +14,21 @@ export const AMENDS = Object.freeze({ wood: 10, stone: 6 });
 export function judge(world) {
   const { misdeeds } = world;
   world.misdeeds = [];
-  for (const { spot, victim } of misdeeds) {
+  for (const { spot, victim, isDamage } of misdeeds) {
     const witness = victim ?? witnessOf(world, spot);
     if (!witness) continue;
     if (isPeaceful(world, witness)) {
       world.grudge = GRUDGE.WRONG;
-      say(world, witness, victim ? TEXT.warden.attacked : TEXT.warden.robbed);
+      say(world, witness, cryOver(victim, isDamage));
       raiseAlarm(world, witness);
     }
     if (victim && victim.health <= 0) world.grudge = GRUDGE.DEATH;
   }
+}
+
+function cryOver(victim, isDamage) {
+  if (victim) return TEXT.warden.attacked;
+  return isDamage ? TEXT.warden.damaged : TEXT.warden.robbed;
 }
 
 export function holdsAll(bag, goods) {

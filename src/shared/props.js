@@ -152,7 +152,7 @@ export function girthOf(prop) {
 
 export function harmProp(world, prop, harm, damage) {
   if (wear(materialOf(prop), harm) === 0) return;
-  if (prop.owned) world.misdeeds.push({ spot: prop });
+  if (prop.owned) world.misdeeds.push({ spot: prop, isDamage: true });
   strain(world, prop, harm, damage);
 }
 
