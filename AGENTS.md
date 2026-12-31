@@ -52,6 +52,10 @@
 - Before writing code that preserves a file's formatting, check whether the format is canonical (`JSON.stringify` output).
 - In a process that deletes files it has read, turn sharp's file cache off (`sharp.cache({ files: 0 })`): Windows refuses to delete an open file.
 
+## Game rules
+
+- Check every effect and property of an item, a material, a creature or a person against the real world before adding or changing it: what it is made of, how strong it is, what it could do to a body. A campfire warms and cooks but closes no wounds; bare hands fell no trees; skeletons, not rats, leave bones. Depart from this only for magic or for a reason written in [design.md](design.md).
+
 ## Naming and comments
 
 - When a name gains a second meaning, rename one of the two at once.
@@ -64,6 +68,7 @@
 - Avoid disclaimers and help sections as summary/description labels in UI. Keep UI clean.
 - Depict things as images, not as labels. A spell, a state, an item or an event is shown by what it looks like, not by a word for it. Characters may be used as shapes and texture, but not to spell out what the player should see.
 - Preferring pictures to words is about the interface and effects, not about what people in the world say. They speak in words, as described in [design.md](design.md).
+- Be concise: use the shortest usual name for a thing or an action, such as "Auto-attack" or "Tame a pet", not a description of it.
 - Keep a tooltip to one short sentence. A list of keys or steps belongs in a tooltip, not in a panel.
 
 ## Dependencies and assets
