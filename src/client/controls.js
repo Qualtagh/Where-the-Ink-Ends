@@ -2,6 +2,7 @@ import { canBuild, tileUnder } from '../shared/building.js';
 import { COMMAND, ORDER } from '../shared/commands.js';
 import { isWeapon, ITEMS, PLACE } from '../shared/items.js';
 import { foeAt, inDanger, usableAt, usableNearHero } from '../shared/pointing.js';
+import { isTakeable } from '../shared/theft.js';
 import { goodsDeedAt, startDeed } from './deed.js';
 import { element, MARK, write } from './icons.js';
 import { followTouches } from './touch.js';
@@ -57,7 +58,7 @@ export function createControls(canvas, stage, world, storage) {
   };
 
   const usedByClick = (thing, { x, y }) => (
-    thing && !alwaysAttack && !inDanger(world) && !foeAt(world, x, y) ? thing : null
+    thing && !alwaysAttack && (isTakeable(thing) || !inDanger(world)) && !foeAt(world, x, y) ? thing : null
   );
   const applyItemInHand = () => {
     if (!itemInHand) return false;
