@@ -21,7 +21,7 @@ export function createGallery(tooltip, moments, returnTo) {
       keeper.record({ kept: true });
       fill();
     }, MARK.KEEP);
-    tooltip.explain(button, () => ({ text: 'Keep this moment' }));
+    tooltip.explain(button, () => ({ text: 'Keep' }));
     return button;
   };
   const createCard = ({ id, at, kept, picture }) => {
@@ -35,14 +35,14 @@ export function createGallery(tooltip, moments, returnTo) {
       keeper?.record();
       returnTo(text);
     }, image, element('span', 'age', age));
-    tooltip.explain(back, () => ({ text: 'Return to this moment' }));
+    tooltip.explain(back, () => ({ text: 'Return here' }));
     const card = element('div', 'moment', back);
     if (!kept) return card;
     const forget = iconButton('forget glyph', 'Forget this moment', () => {
       moments.remove(id);
       fill();
     }, MARK.NO);
-    tooltip.explain(forget, () => ({ text: 'Forget this moment' }));
+    tooltip.explain(forget, () => ({ text: 'Forget' }));
     card.classList.add('kept');
     card.append(forget);
     return card;

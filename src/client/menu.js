@@ -6,7 +6,7 @@ export function createMenu(tooltip, gallery, beginAnew) {
     return button;
   };
   const question = element(
-    'div', 'question', element('span', 'words', 'Begin a new world and lose this one?'),
+    'div', 'question', element('span', 'words', 'Start over and lose this world?'),
     iconButton('glyph', 'Begin a new world', beginAnew, MARK.YES),
     iconButton('glyph', 'Keep this world', () => setHidden(question, true), MARK.NO),
   );
@@ -17,7 +17,7 @@ export function createMenu(tooltip, gallery, beginAnew) {
     close();
     gallery.open();
   }, MARK.RETURN);
-  const choices = element('div', 'choices', fullScreen, explained(goBack, 'Return to an earlier moment'), element('div', 'anew', question, explained(anew, 'Begin a new world')));
+  const choices = element('div', 'choices', fullScreen, explained(goBack, 'Earlier moments'), element('div', 'anew', question, explained(anew, 'New world')));
   const close = () => {
     setHidden(choices, true);
     setHidden(question, true);

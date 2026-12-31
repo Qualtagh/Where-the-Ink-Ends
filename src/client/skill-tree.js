@@ -7,7 +7,7 @@ const SKILL_MARK = Object.freeze({
   gathering: '🪵', sturdiness: '🧱', clockwork: '🏹', fireproof: '🧤', wildfire: '💥', scorching: '🔥', pack: '🐾', nineLives: '🐈', nightKin: '🐆',
 });
 const OPENED_BY = Object.freeze({
-  [BRANCH.HANDS]: 'Opens when you build something', [BRANCH.FIRE]: 'Opens with a book left in an old wall', [BRANCH.BEASTS]: 'Opens with the friendship of an animal',
+  [BRANCH.HANDS]: 'Build something', [BRANCH.FIRE]: 'Find a book in a ruin', [BRANCH.BEASTS]: 'Tame a pet',
 });
 
 export function createSkills(world, controls, tooltip, toInventory) {
@@ -29,7 +29,7 @@ export function createSkills(world, controls, tooltip, toInventory) {
     words,
   );
   view.hidden = true;
-  tooltip.explain(growth, () => ({ text: 'Each level gives a point to spend here' }));
+  tooltip.explain(growth, () => ({ text: 'Next point' }));
   return {
     view,
     update() {
