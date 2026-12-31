@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isBlank, isSolid } from '../src/shared/grid.js';
+import { blankBehind, FRONT } from '../src/shared/erasure.js';
+import { cellCentre, isBlank, isSolid } from '../src/shared/grid.js';
 import { createMap } from '../src/shared/map.js';
 import { addProp, removeProp } from '../src/shared/props.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
-import { BEACON_CLEARS, edgeAt, TIDE } from '../src/shared/tide.js';
+import { BEACON_CLEARS, edgeAt, loseLand, TIDE } from '../src/shared/tide.js';
+import { SHORE } from '../src/shared/road.js';
 import { run } from './field.js';
 
 function frontier({ tide = 100, x = 30, y = 33, nests } = {}) {
@@ -70,6 +72,39 @@ test('what the blank covers comes back as it was', () => {
   assert.equal(sentry.blanked, false);
   assert.equal([...world.props.values()].filter(({ x, y }) => x > 74 && x < 80 && y > 36 && y < 50).length, inRuin);
   assert.ok(!isBlank(world.map.grid, sentry.x, sentry.y));
+});
+
+function eraseRoad(world) {
+  world.front = FRONT.end;
+  blankBehind(world.map.grid, FRONT.end);
+}
+
+function drawBack(world) {
+  world.tide = TIDE.east;
+  run(world, 0.02);
+  return world.map.grid.blank;
+}
+
+const cellsAlongShore = ({ map: { grid } }) => [...grid.blank.keys()].map((cell) => cellCentre(grid, cell)).filter(({ y }) => y > SHORE - 3 && y < SHORE + 6);
+
+test('the blank in the east meets the one in the south and leaves no gap', () => {
+  const world = frontier({ tide: TIDE.west });
+  run(world, 20);
+  const { map: { grid }, tide } = world;
+  const gaps = cellsAlongShore(world).filter(({ x, y }) => x > edgeAt(tide, y) + 1 && !(isBlank(grid, x, y) && isSolid(grid, x, y)));
+  assert.equal(world.front, FRONT.end);
+  assert.deepEqual(gaps, []);
+});
+
+test('road erased under the blank in the east stays erased when that gives way, also after reopening', () => {
+  const plain = frontier();
+  eraseRoad(plain);
+  const world = frontier();
+  loseLand(world);
+  eraseRoad(world);
+  const reopened = readSave(writeSave(world));
+  const erased = drawBack(plain);
+  for (const each of [world, reopened]) assert.ok(drawBack(each).every((layers, cell) => layers === erased[cell]));
 });
 
 test('by night raiders come out of the blank to put out a beacon', () => {

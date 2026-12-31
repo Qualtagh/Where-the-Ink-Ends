@@ -40,6 +40,12 @@ export function isBlank(grid, x, y) {
   return grid.blank[cellAt(grid, x, y)] !== 0;
 }
 
+// What the tide covers is still there. What was erased is gone, whether or not the tide lies over it.
+export function isErased({ blank, tide, columns }, cell) {
+  const column = cell % columns;
+  return blank[cell] > (column >= tide[(cell - column) / columns] ? 1 : 0);
+}
+
 export function isHot(grid, x, y) {
   return grid.hot[cellAt(grid, x, y)] !== 0;
 }

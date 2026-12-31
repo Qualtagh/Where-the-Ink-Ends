@@ -1,8 +1,8 @@
-import { cellCentre, CELL, isBlank } from '../../shared/grid.js';
+import { cellCentre, CELL, isBlank, isErased } from '../../shared/grid.js';
 import { isSettled } from '../../shared/gate.js';
 import { hash } from '../../shared/noise.js';
 import { terrainAt } from '../../shared/map.js';
-import { SHORE } from '../../shared/road.js';
+import { TIDE_END } from '../../shared/road.js';
 import { TERRAIN } from '../../shared/terrain.js';
 import { edgeAt } from '../../shared/tide.js';
 import { mixHex } from '../art/colour.js';
@@ -19,7 +19,7 @@ const LOOKS = 60;
 const VIEW = Object.freeze({ width: 46, height: 26 });
 const EDGE_REACH = 0.8;
 const LIFTS_LETTER = 0.45;
-const tideRows = Array.from({ length: SHORE / CELL }, (_, row) => (row + 0.5) * CELL);
+const tideRows = Array.from({ length: TIDE_END / CELL }, (_, row) => (row + 0.5) * CELL);
 const LETTERS_FROM = 0.86;
 
 // Ground is painted once, so what is erased later is covered with bare page.
@@ -37,9 +37,8 @@ export function createBlank(stage, world, effects) {
   };
   // Nobody sees the lost border again, so its bare page need not be laid out.
   for (let cell = 0; cell < grid.blank.length && !isSettled(world); cell += 1) {
-    if (grid.blank[cell] === 0) continue;
+    if (!isErased(grid, cell)) continue;
     const spot = cellCentre(grid, cell);
-    if (spot.y < SHORE && spot.x > grid.tide[Math.floor(spot.y / CELL)] * CELL) continue;
     if (terrainAt(spot.x, spot.y) !== TERRAIN.BLANK) cover(spot, 1);
   }
   const edge = tideRows.map((y) => {

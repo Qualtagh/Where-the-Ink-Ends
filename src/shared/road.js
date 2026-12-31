@@ -1,6 +1,8 @@
 import { noise } from './noise.js';
 
 export const SHORE = 60;
+// The blank in the east reaches below the shore, over the edge of the one in the south, so that no gap is left between them.
+export const TIDE_END = SHORE + 4;
 export const ROAD_END = 101;
 // Bare page below the road, so that the view can centre on whoever begins there.
 export const PAGE_END = 114;

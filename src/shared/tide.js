@@ -6,7 +6,7 @@ import { FOE_PAUSE, FOES } from './kinds.js';
 import { openSpotNear } from './map.js';
 import { noise } from './noise.js';
 import { PROP_KINDS } from './props.js';
-import { SHORE } from './road.js';
+import { SHORE, TIDE_END } from './road.js';
 
 // The blank in the east. What it covers is kept as it was, and comes back when the blank gives way.
 export const TIDE = Object.freeze({ start: 106, west: 57, east: 122 });
@@ -28,8 +28,7 @@ export function edgeAt(tide, y) {
 }
 
 export function openTide(world) {
-  const people = Math.max(...world.party.filter(({ y }) => y < SHORE).map(lineBeyond), 0);
-  world.tide ??= Math.max(TIDE.start, people);
+  world.tide ??= Math.max(TIDE.start, heldBy(world));
   coverLand(world);
   for (const thing of coverable(world)) thing.blanked = isUnder(world, thing);
 }
@@ -78,18 +77,18 @@ function beaconsOf(world) {
 
 // It waits a few steps away from everyone, and so never catches or cuts off anybody.
 function heldBy(world) {
-  return Math.max(0, ...world.party.filter(({ y }) => y < SHORE).map(lineBeyond));
+  return Math.max(0, ...world.party.map(lineBeyond));
 }
 
 function lineBeyond({ x, y }) {
   let line = 0;
-  for (let row = y - KEEPS_AWAY; row <= y + KEEPS_AWAY; row += CELL) line = Math.max(line, x + KEEPS_AWAY - edgeAt(0, row));
+  for (let row = y - KEEPS_AWAY; row <= Math.min(y + KEEPS_AWAY, TIDE_END); row += CELL) line = Math.max(line, x + KEEPS_AWAY - edgeAt(0, row));
   return line;
 }
 
 function coverLand({ map: { grid }, tide }) {
   let isChanged = false;
-  for (let row = 0; row < SHORE / CELL; row += 1) {
+  for (let row = 0; row < TIDE_END / CELL; row += 1) {
     const edge = Math.max(0, Math.min(grid.columns, Math.round(edgeAt(tide, (row + 0.5) * CELL) / CELL)));
     const before = grid.tide[row];
     if (edge === before) continue;
@@ -107,7 +106,7 @@ function coverLand({ map: { grid }, tide }) {
 }
 
 function coverable({ props, foes, nests, strangers, drops }) {
-  return [...props.values(), ...foes, ...nests, ...strangers, ...drops].filter(({ y }) => y < SHORE);
+  return [...props.values(), ...foes, ...nests, ...strangers, ...drops].filter(({ y }) => y < TIDE_END);
 }
 
 function isUnder({ map: { grid } }, { x, y }) {
