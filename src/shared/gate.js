@@ -5,6 +5,8 @@ export const FLIGHT = Object.freeze({ surge: 3, opens: 15, warns: 65, closes: 90
 const OPENING_SECONDS = 0.8;
 const FADING_SECONDS = 3;
 const SMALLEST = 0.4;
+// The ground shakes hard as the eye cracks and the blank breaks loose, and now and then again until the gate closes.
+const QUAKE = Object.freeze({ from: 1, full: 1.8, eases: 5, ends: 8, againEvery: 11, again: 1.6, againStrength: 0.35 });
 
 export function isFleeing({ flight }) {
   return Boolean(flight) && !flight.isOver;
@@ -23,6 +25,15 @@ export function firesOf(world) {
   const { fires } = world.map;
   if (!isFleeing(world)) return fires;
   return isGateOpen(world) ? [GATE] : [];
+}
+
+// From 0, when the ground is still, to 1.
+export function quakeOf(world) {
+  if (!isFleeing(world)) return 0;
+  const { time } = world.flight;
+  if (time < QUAKE.ends) return Math.max(0, Math.min(1, (time - QUAKE.from) / (QUAKE.full - QUAKE.from), (QUAKE.ends - time) / (QUAKE.ends - QUAKE.eases)));
+  const since = (time - QUAKE.ends) % QUAKE.againEvery - (QUAKE.againEvery - QUAKE.again);
+  return since > 0 ? Math.sin((since / QUAKE.again) * Math.PI) * QUAKE.againStrength : 0;
 }
 
 export function gateShown(world) {

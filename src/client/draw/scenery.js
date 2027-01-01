@@ -124,6 +124,12 @@ export function buildScenery(stage, world, effects) {
     shake(prop) {
       if (views.get(prop)?.sprite) shaking.set(prop, SHAKE_SECONDS);
     },
+    // Shakes some of what is in sight, picked at random.
+    rattle(count) {
+      if (count === 0) return;
+      const near = [...views.keys()].filter(isInSight);
+      for (let i = 0; i < count && near.length > 0; i += 1) this.shake(near[Math.floor(Math.random() * near.length)]);
+    },
     erase(prop) {
       const view = views.get(prop);
       if (!view) return;

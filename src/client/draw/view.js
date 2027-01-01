@@ -8,6 +8,7 @@ import { centre, createBar, createFigure, heightOf } from './figures.js';
 import { createGate } from './gate.js';
 import { createGlassEye } from './glass-eye.js';
 import { createHighlights } from './highlights.js';
+import { createQuake } from './quake.js';
 import { buildScenery } from './scenery.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
 import { createNames } from './names.js';
@@ -33,6 +34,7 @@ export function createView(stage, world, player) {
   const folk = new Map();
   const gate = createGate(stage, world, player, effects);
   const glassEye = createGlassEye(stage, world, effects);
+  const quake = createQuake(stage, world, scenery, effects);
   const foes = new Map();
   const watches = new Map();
   const drops = new Map();
@@ -99,6 +101,7 @@ export function createView(stage, world, player) {
       for (const person of folk.values()) person.update(time);
       gate(time, dt);
       glassEye.update(time, dt);
+      quake(dt);
       highlight(dt, time, pointed, revealing);
       heroMark(player.hero);
       goalMark(player.hero, time);

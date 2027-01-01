@@ -272,7 +272,7 @@ export const TEXT = Object.freeze({
   flight: {
     seenWithOthersLost: 'It turned and looked at me 😨 Should I touch it again while someone is still out there?',
     seen: 'It turned and looked at me 😨 Do I really want to touch it again?',
-    surge: 'Something is coming! I must run west, to the village!',
+    surge: 'The ground is shaking! Something is coming! I must run west, to the village!',
     // What each of them says when the blank comes, or while holding off what comes with it.
     cries: {
       elder: 'My cow! She\'s out in the field, all alone! 😱',
