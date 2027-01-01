@@ -123,7 +123,7 @@ export const TEXT = Object.freeze({
   elder: {
     lines: [
       'My son\'s house stands empty. Sleep there, and take what you need.',
-      'An old bell stands in the north, across the stream. I wouldn\'t touch it.',
+      'There\'s a stone in the north with an eye in it. It has watched over us since before my grandmother\'s time. I wouldn\'t touch it.',
       'A short rest helps a little. Real wounds need food or sleep.',
       'Soldiers of bone took a young man to the ruin across the stream.',
       'The cow is behind the house. Have some milk 🥛 She gives more than I can drink.',
@@ -148,7 +148,7 @@ export const TEXT = Object.freeze({
       'Everyone got out. I counted twice.',
       'I miss the old place. I don\'t miss the rats 🐀',
     ],
-    bell: 'Nobody is left out there now. Maybe it\'s time to look at the bell in the north.',
+    eye: 'Nobody is left out there now. Have you been to the stone in the north? I never stay long. It doesn\'t blink.',
     beaconLost: 'A light in the east went out last night 😟',
     amends: {
       price: 'They call you a thief. Bring me ten wood and six stone, and I\'ll speak for you.',
@@ -227,6 +227,7 @@ export const TEXT = Object.freeze({
     lines: [
       'A gate like that takes all my strength. I could sleep for a week 😴',
       'The white can\'t follow through a closed gate.',
+      'We tried to reach you for weeks. That eye let nothing through, not even us.',
     ],
   },
   knight: {
@@ -269,9 +270,8 @@ export const TEXT = Object.freeze({
     ],
   },
   flight: {
-    bellWithOthersLost: 'It hums under my hand. Should I touch it again while someone is still out there?',
-    bell: 'It hums under my hand. Do I really want to touch it again?',
-    rung: 'Everyone must have heard that.',
+    seenWithOthersLost: 'It turned and looked at me 😨 Should I touch it again while someone is still out there?',
+    seen: 'It turned and looked at me 😨 Do I really want to touch it again?',
     surge: 'Something is coming! I must run west, to the village!',
     // What each of them says when the blank comes, or while holding off what comes with it.
     cries: {

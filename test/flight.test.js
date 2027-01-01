@@ -28,16 +28,16 @@ function village(party = [{ kind: 'hero', x: 29.4, y: 30 }]) {
   return world;
 }
 
-const bellOf = (world) => [...world.props.values()].find(({ kind }) => kind === 'bell');
-const ring = (world) => {
-  const bell = bellOf(world);
-  Object.assign(world.host.hero, { x: bell.x - 1, y: bell.y + 1 });
-  return run(world, 2, [{ type: COMMAND.USE, targetId: bell.id }]);
+const eyeOf = (world) => [...world.props.values()].find(({ kind }) => kind === 'glassEye');
+const touch = (world) => {
+  const eye = eyeOf(world);
+  Object.assign(world.host.hero, { x: eye.x - 1, y: eye.y + 1 });
+  return run(world, 2, [{ type: COMMAND.USE, targetId: eye.id }]);
 };
 
 function fleeing(world = village(), seconds = 0) {
-  ring(world);
-  ring(world);
+  touch(world);
+  touch(world);
   if (seconds > 0) {
     world.flight.time = seconds;
     run(world, 0.05);
@@ -68,29 +68,29 @@ test('the trees that close the village in do not burn', () => {
   assert.ok(world.props.has(tree.id) && !tree.burning);
 });
 
-test('the bell warns once before it calls anyone', () => {
+test('the Eye only looks at the first touch and goes blind at the second', () => {
   const world = village();
-  assert.equal(linesOf(ring(world)).length, 1);
+  assert.equal(linesOf(touch(world)).length, 1);
   assert.equal(world.flight, null);
-  ring(world);
+  touch(world);
   assert.ok(world.flight);
 });
 
-test('whoever touches the bell says the warning', () => {
+test('whoever touches the Eye says the warning', () => {
   const world = village();
-  assert.equal(ring(world).find(({ type }) => type === EVENT.SPOKE).source, world.host.hero);
+  assert.equal(touch(world).find(({ type }) => type === EVENT.SPOKE).source, world.host.hero);
 });
 
-test('the blank never comes to the bell before the flight', () => {
+test('the blank never comes to the Eye before the flight', () => {
   const world = village();
   world.tide = TIDE.west;
   run(world, 0.05);
-  const { x, y } = bellOf(world);
+  const { x, y } = eyeOf(world);
   const around = [...world.map.grid.blank.keys()].map((cell) => cellCentre(world.map.grid, cell)).filter((spot) => distance(spot, { x, y }) < 3);
   assert.deepEqual(around.filter((spot) => isBlank(world.map.grid, spot.x, spot.y)), []);
 });
 
-test('a hero who sets out from the bell at once reaches the gate on foot', () => {
+test('a hero who sets out from the Eye at once reaches the gate on foot', () => {
   const world = village();
   world.tide = TIDE.west;
   fleeing(world);
@@ -284,19 +284,27 @@ test('a flight goes on after reopening and the refuge stays settled', () => {
   run(settled, 1);
 });
 
-test('a world saved before the village was closed in gets its bell and its trees', () => {
+test('a world saved before the village was closed in gets its Eye and its trees', () => {
   const before = village();
   const old = JSON.parse(writeSave(before));
-  const added = ['bell', 'gate', 'wildwood'];
+  const added = ['glassEye', 'gate', 'wildwood'];
   old.places = old.places.filter((name) => !added.includes(name));
-  old.props = old.props.filter(({ kind }) => kind !== 'bell' && kind !== 'ancientTree');
+  old.props = old.props.filter(({ kind }) => kind !== 'glassEye' && kind !== 'ancientTree');
   delete old.flight;
   Object.assign(old.slots[0].party[0], { x: 1, y: 30 });
   const world = reopen(before, undefined, JSON.stringify(old));
-  assert.ok(bellOf(world));
+  assert.ok(eyeOf(world));
   assert.ok([...world.props.values()].some(({ kind }) => kind === 'ancientTree'));
   assert.ok(distance(world.host.hero, world.map.camp) < 1);
   assert.equal(world.flight, null);
+});
+
+test('a world saved with a bell finds the Eye in its place', () => {
+  const before = village();
+  const old = writeSave(before).replaceAll('"glassEye"', '"bell"');
+  const world = reopen(before, undefined, old);
+  assert.deepEqual([...world.props.values()].filter(({ kind }) => kind === 'bell' || kind === 'glassEye').map(({ kind }) => kind), ['glassEye']);
+  assert.equal(world.props.size, before.props.size);
 });
 
 function settled() {

@@ -17,7 +17,7 @@ const WORLD_FACTS = Object.freeze([
   'time', 'night', 'skyLeft', 'untilOuting', 'nextId', 'nextPropId', 'nextSentryId', 'front', 'grudge', 'sold', 'quests', 'tide', 'tideOwed', 'raids', 'untilRaid', 'isBeaconLost', 'campFound', 'flight', 'places', 'drops', 'shots',
 ]);
 // What a player learned goes with the profile and not with the world, so it is no part of a saved one.
-const PLAYER_FACTS = Object.freeze(['slot', 'profileId', 'sneaking', 'heroDown', 'sinceDefeat', 'bellAskedAt', 'bag', 'quick']);
+const PLAYER_FACTS = Object.freeze(['slot', 'profileId', 'sneaking', 'heroDown', 'sinceDefeat', 'eyeAskedAt', 'bag', 'quick']);
 const BODY_FACTS = Object.freeze(['id', 'kind', 'x', 'y', 'vx', 'vy', 'aim', 'health', 'cooldown', 'swing', 'hurt']);
 const MEMBER_FACTS = Object.freeze([...BODY_FACTS, 'weapon', 'keptBare', 'gear', 'sinceHurt', 'wounds', 'revival', 'unseen', 'look']);
 const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'slam', 'dazed', 'steadied', 'courageAge', 'brave', 'awake', 'notice', 'provoked', 'patience', 'post', 'raids', 'storms', 'flees', 'cried', 'gear', 'armour', 'damage', 'told']);
@@ -40,7 +40,7 @@ export function writeSave(world) {
 
 // Nobody is in the world that it gives: every player has yet to come in to the slot kept for them.
 export function readSave(text, map = createMap()) {
-  const saved = JSON.parse(text);
+  const saved = withEye(JSON.parse(text));
   if (saved.version !== VERSION) throw new Error(`Unknown save version: ${saved.version}`);
   const world = createWorld({ ...map, isErased: false, props: [], places: [] });
   world.map = map;
@@ -65,6 +65,14 @@ export function readSave(text, map = createMap()) {
   world.tide = saved.tide;
   if (map.isErased) openTide(world);
   return world;
+}
+
+// A bell stood where the Eye stands now.
+function withEye({ props, places, ...saved }) {
+  return {
+    ...saved, places: places?.map((name) => (name === 'bell' ? 'glassEye' : name)),
+    props: props?.map((prop) => (prop.kind === 'bell' ? { ...prop, kind: 'glassEye' } : prop)),
+  };
 }
 
 function writePlayer(world, player) {

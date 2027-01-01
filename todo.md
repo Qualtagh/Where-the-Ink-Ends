@@ -30,7 +30,7 @@ Everything the player can see should be usable or destructible in a way that fit
 | Candle | light, put out; some open a secret door | sets fire to what it falls on |
 | Pot in the camp, cook | gives everyone a free bowl of stew, one at a time | |
 | Campfire | keeps blighted creatures away; cook | warm and dry the party, once there is cold and wet; light arrows and torches; feed with wood |
-| Bell in the north | calls the king's people and begins the flight; asks once first | |
+| Stone with the Eye, in the north | looks at whoever touches it; a second touch blinds it and begins the flight | |
 | Old trees | close a land in; nothing fells or burns them | |
 | Empty field | | sow, water, harvest |
 | Beacon | made, built, mended; holds back the blank; raiders attack it by night | news from travellers; land lost for a time looks changed |

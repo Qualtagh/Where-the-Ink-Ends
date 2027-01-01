@@ -2,7 +2,7 @@ import { EVENT } from './commands.js';
 import { collect, scatter } from './drops.js';
 import { openOffers } from './exchange.js';
 import { cryOf } from './evacuation.js';
-import { isReadyToLeave, ringBell } from './flight.js';
+import { isReadyToLeave, touchEye } from './flight.js';
 import { isFleeing, isSettled } from './gate.js';
 import { makeAmends } from './goodwill.js';
 import { SKY } from './night.js';
@@ -82,7 +82,7 @@ const useProp = {
     if (prop.teaches) openBranch(player, prop.teaches);
   },
   [USE.SLEEP]: sleep,
-  [USE.RING]: ringBell,
+  [USE.TOUCH]: touchEye,
   [USE.EAT](world, player) {
     feed(world, player, world.folk.find(({ kind }) => kind === 'cook'));
   },
@@ -125,7 +125,7 @@ export function greet(world) {
     if (person.told === 0) talk(world, visitor, person);
     else if (!person.urged && isReadyToLeave(world)) {
       person.urged = true;
-      say(world, person, TEXT.elder.bell);
+      say(world, person, TEXT.elder.eye);
     }
   }
 }

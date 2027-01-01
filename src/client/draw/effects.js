@@ -88,8 +88,9 @@ export function createEffects(stage) {
     stage.effects.addChild(sprite);
     return keep(sprite, seconds, animate);
   };
+  const hush = (source) => speech.get(source)?.end();
   const hangBubble = (source, bubble) => {
-    speech.get(source)?.end();
+    hush(source);
     const follow = () => bubble.position.set(source.x, source.y - BUBBLE_LIFT);
     follow();
     const item = add(bubble, SPEECH_SECONDS, (share) => {
@@ -205,6 +206,7 @@ export function createEffects(stage) {
         sprite.alpha = Math.min(1, share * 4);
       });
     },
+    hush,
     speak(source, line) {
       hangBubble(source, buildLineBubble(line, stage.unit));
     },

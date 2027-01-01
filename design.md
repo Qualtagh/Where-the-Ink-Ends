@@ -6,7 +6,7 @@ The decisions the game is built on. Unsorted inspiration lives in [mechanic-idea
 
 An open-world 2D game in real time, drawn with characters and emoji. What a glyph looks like is what it does: fire burns, water douses, a key opens a lock.
 
-It offers several ways to play, and the player picks one by going somewhere or starting something. The game never forces a switch to intense action: even the flight begins only when the player rings for it.
+It offers several ways to play, and the player picks one by going somewhere or starting something. The game never forces a switch to intense action: even the flight begins only when the player sets it off.
 
 - **Tactics and stealth**, like Commandos: place party members, sneak, strike together.
 - **Horde battles**, like Alien Shooter.
@@ -25,7 +25,11 @@ The world is a written manuscript, so things are what they are written as. A bli
 - The village is closed in, and it is plain to see why: trees too old for any axe or fire stand on three sides, and the blight has taken the only road and the land in the east. Inside, everything is open and can be done in any order.
 - The house at the camp belongs to the old woman's son. She speaks first when someone comes and lets them live there. Her farm and the cow are behind it.
 - The edge of the blank is never still: it seeps in and out, and letters come loose from the ground.
-- The flight is the one scripted event. It begins at a bell that stands alone in a clearing in the north, which the blank doesn't reach before the flight. The first touch only warns, without saying what will happen, and hints at a companion who has not been found yet; nothing forces the player to touch it again, and the old woman speaks of it once nobody is left to find. What stands there, and why, is to be decided with the lore.
+- What is watched from close by, by someone awake, can't be erased. That is why the blank stops a few steps from anyone.
+- The flight is the one scripted event. It begins at the Eye: a black stone with a great eye of glass, alone in a clearing in the north. It was set there long ago, when people still knew how, and it watches over the whole village, so the blank can't have it. Nobody alive can make another.
+- At the first touch the Eye turns from the village and looks at the hero, then turns back. The hero's words hint at a companion who has not been found yet, and never say what will happen. Nothing forces the player to touch it again, and the old woman speaks of it once nobody is left to find.
+- At the second touch the Eye can't look away. It goes white and cracks, and nobody watches the village any more, so the blank rushes in. Why this happens to the hero, and where the hero came from, is to be decided.
+- The Eye held everything in its place and let nothing through, the king's people included. Their gate can open only once it is blind, which is why help comes no sooner.
 - After the second touch the campfire dies, the blank rushes to the stream and hordes come out of it without end. Nobody knows of any help yet: the old woman goes for her cow, the trader can't decide what to take, the sister looks towards the ruin, and the guards bar the road to the village for a last stand.
 - Then a gate opens in the west, which the king's mages hold for a little over a minute, and everyone runs to it. The old woman leads her cow, the guards leave last, and the king's soldiers come out of the light to fight whatever threatens those on their way. What they fell teaches the party nothing. Loose letters drift towards it from around the hero. Foes keep out of its light.
 - Whoever walks through the gate brings everyone along. Companions who fell or stayed behind are carried out alive but wounded. If the whole party falls, or the gate closes without it, the king's people fetch it, so the flight always ends in the calm land. No villager dies.
