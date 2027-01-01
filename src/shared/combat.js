@@ -6,7 +6,7 @@ import { ATTACK, ITEMS, WEAPONS } from './items.js';
 import { FOES } from './kinds.js';
 import { HARM } from './materials.js';
 import { batter, blast, canHarm, girthOf, harmOf, harmProp, igniteAround, materialOf, PROP_KINDS, propNear } from './props.js';
-import { knows } from './skills.js';
+import { anyoneKnows, knows } from './skills.js';
 import { lure } from './watch.js';
 import { wound } from './wounds.js';
 
@@ -63,8 +63,9 @@ export function sees(world, from, target) {
 }
 
 // A finger has no second action, so there the skills that improve it work on plain blows.
-function usesByFinger(world, actor, skill) {
-  return actor === world.hero && !world.steering.aiming && knows(world, skill);
+function usesByFinger(actor, skill) {
+  const { player } = actor;
+  return player?.hero === actor && !player.steering.aiming && knows(player, skill);
 }
 
 export function attack(world, actor, goal, target = null, force = 1) {
@@ -80,11 +81,11 @@ export function attack(world, actor, goal, target = null, force = 1) {
     return;
   }
   if (weapon.attack === ATTACK.FIREBALL) {
-    const shot = lob(world, actor, goal, { attack: ATTACK.FIREBALL, reach: actor.reach + 1, speed: FIREBALL_SPEED, damage: powerOf(actor) * force, spread: FIREBALL_RADIUS * (force > 1 ? HEAVY.spread : 1) * (knows(world, 'wildfire') ? WILDFIRE : 1) });
+    const shot = lob(world, actor, goal, { attack: ATTACK.FIREBALL, reach: actor.reach + 1, speed: FIREBALL_SPEED, damage: powerOf(actor) * force, spread: FIREBALL_RADIUS * (force > 1 ? HEAVY.spread : 1) * (knows(actor.player, 'wildfire') ? WILDFIRE : 1) });
     world.events.push({ type: EVENT.FIREBALL, shot });
     return;
   }
-  const whirls = (force > 1 && knows(world, 'whirl')) || usesByFinger(world, actor, 'whirl');
+  const whirls = (force > 1 && knows(actor.player, 'whirl')) || usesByFinger(actor, 'whirl');
   const arc = whirls ? ALL_AROUND : weapon.arc ?? BITE_ARC;
   const reach = actor.reach + (force > 1 ? HEAVY.reach : 0);
   world.events.push({ type: EVENT.SWING, attack: weapon.attack, x: actor.x, y: actor.y, angle, reach });
@@ -130,11 +131,11 @@ export function daze(world, target, seconds) {
 function meetGuard(world, target, source) {
   if (!source || turnBetween(target.aim, target, source) > GUARD.halfAngle) return 1;
   if (!target.guarding) {
-    if (usesByFinger(world, target, 'parry') && hasShield(target)) daze(world, source, GUARD.lightDaze);
+    if (usesByFinger(target, 'parry') && hasShield(target)) daze(world, source, GUARD.lightDaze);
     return 1;
   }
   world.events.push({ type: EVENT.BLOCKED, target });
-  if (target.guardedFor < GUARD.parrySeconds * (knows(world, 'parry') ? 2 : 1)) daze(world, source, GUARD.daze);
+  if (target.guardedFor < GUARD.parrySeconds * (knows(target.player, 'parry') ? 2 : 1)) daze(world, source, GUARD.daze);
   return GUARD.lets;
 }
 
@@ -145,7 +146,7 @@ export function hurt(world, target, blow, harm, source = null) {
   const offGuard = isOffGuard(target);
   const isPartysDoing = source === null;
   const surprised = isPartysDoing && offGuard && !FOES[target.kind].gentle && target.notice < WARY_NOTICE;
-  const factor = (target.takes?.[harm] ?? 1) * (surprised ? SURPRISE_FACTOR * (knows(world, 'ambush') ? 2 : 1) : 1) * (harm === HARM.FIRE ? heatOf(world, target) : 1);
+  const factor = (target.takes?.[harm] ?? 1) * (surprised ? SURPRISE_FACTOR * (anyoneKnows(world, 'ambush') ? 2 : 1) : 1) * (harm === HARM.FIRE ? heatOf(world, target) : 1);
   // Whoever is in the flight holds out against the horde until the gate.
   const mostHarm = target.flees && !isPartysDoing ? target.health - LEAST_HEALTH : target.health;
   const harmDone = Math.min(mostHarm, damage * factor * (1 - (target.dazed > 0 ? 0 : target.armour ?? 0)));
@@ -161,19 +162,26 @@ export function hurt(world, target, blow, harm, source = null) {
 }
 
 function heatOf(world, target) {
-  if (FOES[target.kind]) return knows(world, 'scorching') ? 1.5 : 1;
-  return target.training && knows(world, 'fireproof') ? 0.5 : 1;
+  if (FOES[target.kind]) return anyoneKnows(world, 'scorching') ? 1.5 : 1;
+  return target.player && knows(target.player, 'fireproof') ? 0.5 : 1;
 }
 
 export function advanceShots(world, dt) {
   world.shots = world.shots.filter((shot) => {
-    shot.left -= dt;
-    if (shot.attack === ATTACK.ARROW) return !flyArrow(world, shot, dt);
-    glide(shot, dt);
+    fly(shot, dt);
+    if (shot.attack === ATTACK.ARROW) return !meetsEnd(world, shot);
     if (shot.left > 0) return true;
     land[shot.attack](world, shot);
     return false;
   });
+}
+
+export function fly(shot, dt) {
+  shot.left -= dt;
+  if (shot.attack === ATTACK.ARROW) {
+    shot.x += Math.cos(shot.angle) * ARROW_SPEED * dt;
+    shot.y += Math.sin(shot.angle) * ARROW_SPEED * dt;
+  } else glide(shot, dt);
 }
 
 export function foeNear(world, x, y, reach, accept) {
@@ -209,9 +217,7 @@ function strike(world, actor, target, harm) {
   else if (sees(world, actor, target)) hurt(world, target, powerOf(actor), harm);
 }
 
-function flyArrow(world, shot, dt) {
-  shot.x += Math.cos(shot.angle) * ARROW_SPEED * dt;
-  shot.y += Math.sin(shot.angle) * ARROW_SPEED * dt;
+function meetsEnd(world, shot) {
   if (shot.left <= 0) return true;
   const blocked = isSolid(world.map.grid, shot.x, shot.y);
   const prop = propNear(world, shot.x, shot.y, SOLID_THING_REACH, (thing) => (
@@ -264,7 +270,7 @@ const land = {
     world.events.push({ type: EVENT.BURST, x, y, size: spread / FIREBALL_RADIUS });
   },
   [ATTACK.BOMB](world, { goalX: x, goalY: y }) {
-    blast(world, { x, y }, (...harmed) => scald(world, world.foeCrowd, ...harmed), knows(world, 'wildfire') ? WILDFIRE : 1);
+    blast(world, { x, y }, (...harmed) => scald(world, world.foeCrowd, ...harmed), anyoneKnows(world, 'wildfire') ? WILDFIRE : 1);
   },
   [ATTACK.VASE](world, { goalX: x, goalY: y }) {
     lure(world, x, y, CRASH_LOUDNESS);
@@ -308,14 +314,14 @@ function isSpared(world, { owned }) {
 function hew(world, actor, angle, arc = BITE_ARC, target = null, force = 1) {
   const reach = actor.reach + ELBOW_ROOM;
   const prop = isProp(target) ? target : propNear(world, actor.x, actor.y, reach + 0.6, (thing) => (
-    canHarm(world, actor, thing) && !isSpared(world, thing) && Math.hypot(thing.x - actor.x, thing.y - actor.y) < reach + girthOf(thing) - 0.3 && turnBetween(angle, actor, thing) < arc && sees(world, actor, thing)
+    canHarm(actor, thing) && !isSpared(world, thing) && Math.hypot(thing.x - actor.x, thing.y - actor.y) < reach + girthOf(thing) - 0.3 && turnBetween(angle, actor, thing) < arc && sees(world, actor, thing)
   ));
   if (prop && isStanding(prop)) pound(world, actor, prop, powerOf(actor) * force);
 }
 
 function pound(world, actor, prop, damage) {
   const before = prop.health;
-  const harm = harmOf(world, actor);
+  const harm = harmOf(actor);
   harmProp(world, prop, harm, damage);
   if (harm === HARM.PUNCH || harm === HARM.SMASH) splinter(world, actor, prop, before - Math.max(0, prop.health));
 }

@@ -33,18 +33,19 @@ export function passNight(world, dt) {
   world.untilOuting -= dt;
   if (world.untilOuting > 0) return;
   world.untilOuting = OUTING.pause;
-  if (!isStanding(world.hero) || isHaven(world, world.hero) || world.foes.some(isRoamer)) return;
-  sendOut(world);
+  if (world.foes.some(isRoamer)) return;
+  const wanderers = world.players.filter(({ hero }) => isStanding(hero) && !isHaven(world, hero));
+  if (wanderers.length > 0) sendOut(world, wanderers[world.nextId % wanderers.length]);
 }
 
 // Bats come to a light that moves about, and panthers to those who walk without one.
-function sendOut(world) {
-  const people = world.party.filter(isStanding);
+function sendOut(world, player) {
+  const people = player.party.filter(isStanding);
   const isLightCarried = people.some((member) => carriedLight(member) > 0);
   const kind = isLightCarried ? 'bat' : 'panther';
-  if (kind === 'panther' && knows(world, 'nightKin')) return;
+  if (kind === 'panther' && knows(player, 'nightKin')) return;
   const count = isLightCarried ? 2 + people.length : Math.ceil(people.length / 2);
-  const spot = edgeOfSight(world);
+  const spot = edgeOfSight(world, player);
   if (!spot) return;
   for (let i = 0; i < count; i += 1) {
     world.foes.push({
@@ -55,14 +56,14 @@ function sendOut(world) {
   }
 }
 
-function edgeOfSight(world) {
+function edgeOfSight(world, { hero, heroFlow }) {
   const { grid, width, height } = world.map;
   const start = hash(world.nextId, 31) * Math.PI * 2;
   for (let i = 0; i < OUTING.tries; i += 1) {
     const angle = start + (i / OUTING.tries) * Math.PI * 2;
-    const spot = { x: world.hero.x + Math.cos(angle) * OUTING.from, y: world.hero.y + Math.sin(angle) * OUTING.from };
+    const spot = { x: hero.x + Math.cos(angle) * OUTING.from, y: hero.y + Math.sin(angle) * OUTING.from };
     if (spot.x < 1 || spot.y < 1 || spot.x > width - 2 || spot.y > height - 2 || isHaven(world, spot)) continue;
-    if (world.heroFlow.costs[cellAt(grid, spot.x, spot.y)] !== UNREACHED) return spot;
+    if (heroFlow.costs[cellAt(grid, spot.x, spot.y)] !== UNREACHED) return spot;
   }
   return null;
 }

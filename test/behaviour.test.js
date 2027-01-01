@@ -86,7 +86,7 @@ test('a foe that loses the party searches for a while and then goes home', () =>
   const foe = addFoe(world, 'spider', 24, 20, { nest: { x: 50, y: 20, left: 0 }, damage: 0 });
   run(world, 0.5);
   Object.assign(hero, { x: 2, y: 38 });
-  world.sneaking = true;
+  world.host.sneaking = true;
   run(world, 3.5);
   assert.ok(foe.x < 24 && foe.interest > 0);
   run(world, 10);
@@ -119,7 +119,7 @@ test('foes that search do not turn back and forth', () => {
     const foe = addFoe(world, kind, 24, 20, { nest: { x: 50, y: 20, left: 0 }, damage: 0, patience: 25 });
     run(world, 0.5);
     Object.assign(hero, { x: 2, y: 38 });
-    world.sneaking = true;
+    world.host.sneaking = true;
     assert.ok(countTurnsBack(world, foe, 15) < 5);
   }
 });
@@ -197,7 +197,7 @@ test('a waiting companion joins the hero who passes by', () => {
 
 test('a companion waiting beside the hero stays while he stands there', () => {
   const world = createWorld(openMap());
-  const guard = postedGuard(world, world.hero.x + 1.5);
+  const guard = postedGuard(world, world.host.hero.x + 1.5);
   run(world, 2);
   assert.equal(guard.order.type, ORDER.STAY);
 });
@@ -206,7 +206,7 @@ test('a waiting companion keeps waiting however far the hero goes', () => {
   const world = createWorld(openMap({ width: 90 }));
   const guard = postedGuard(world, 1);
   run(world, 6, [steer({ moveX: 1 })]);
-  assert.ok(distance(world.hero, guard) > 25);
+  assert.ok(distance(world.host.hero, guard) > 25);
   assert.equal(guard.order.type, ORDER.STAY);
 });
 
@@ -214,7 +214,7 @@ test('the former hero follows the member the player switches to', () => {
   const world = createWorld(openMap({ width: 80 }));
   const [hero, guard] = aloneWith(world, 'hero', 'guard');
   run(world, 5, [{ type: COMMAND.PLAY, slot: 1 }, steer({ moveX: 1 })]);
-  assert.equal(world.hero, guard);
+  assert.equal(world.host.hero, guard);
   assert.ok(guard.x > 20);
   assert.ok(distance(hero, guard) < 8);
 });
@@ -224,7 +224,7 @@ test('control passes to a standing member when the hero falls', () => {
   const [hero, guard] = aloneWith(world, 'hero', 'guard');
   hero.health = 0;
   run(world, 1.5);
-  assert.equal(world.hero, guard);
+  assert.equal(world.host.hero, guard);
 });
 
 test('a nest shot from afar wakes and sends its brood', () => {
@@ -297,10 +297,10 @@ test('a foe does not bite through a wall', () => {
 
 function lossOfFoeBehindWall(kind, ...commands) {
   const world = createWorld(openMap({ walls: [[10, 0, 10.5, 20]] }));
-  [world.hero] = aloneWith(world, kind);
-  Object.assign(world.hero, { x: 9.75, y: 10 });
+  [world.host.hero] = aloneWith(world, kind);
+  Object.assign(world.host.hero, { x: 9.75, y: 10 });
   const foe = addFoe(world, 'rhino', 10.75, 10, { speed: 0, charges: false });
-  world.bag.sword = 1;
+  world.host.bag.sword = 1;
   run(world, 2, [...commands, steer({ attack: true, aimX: 12 })]);
   return foe.maxHealth - foe.health;
 }

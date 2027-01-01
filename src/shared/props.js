@@ -5,7 +5,7 @@ import { TOUGHEST } from './flow.js';
 import { CELL, cellCentre, cellsWithin, fillCircle } from './grid.js';
 import { WEAPONS } from './items.js';
 import { HARM, MATERIAL, wear } from './materials.js';
-import { knows } from './skills.js';
+import { anyoneKnows, knows } from './skills.js';
 import { hash } from './noise.js';
 
 export const USE = Object.freeze({
@@ -133,13 +133,13 @@ export function materialOf(prop) {
 }
 
 // Trained hands also break sturdy boards.
-export function harmOf(world, { weapon }) {
+export function harmOf({ weapon, player }) {
   const { harm } = WEAPONS[weapon];
-  return harm === HARM.PUNCH && knows(world, 'might') ? HARM.SMASH : harm;
+  return harm === HARM.PUNCH && knows(player, 'might') ? HARM.SMASH : harm;
 }
 
-export function canHarm(world, actor, target) {
-  return !PROP_KINDS[target.kind] || wear(materialOf(target), harmOf(world, actor)) > 0;
+export function canHarm(actor, target) {
+  return !PROP_KINDS[target.kind] || wear(materialOf(target), harmOf(actor)) > 0;
 }
 
 export function heightOf(prop) {
@@ -292,7 +292,7 @@ function breakProp(world, prop, harm) {
   const { yields, remains } = PROP_KINDS[prop.kind];
   removeProp(world, prop, harm);
   if (harm !== HARM.FIRE) {
-    scatter(world, prop.x, prop.y, { ...(knows(world, 'gathering') ? plenty(yields) : yields), ...(prop.opened ? {} : prop.holds) });
+    scatter(world, prop.x, prop.y, { ...(anyoneKnows(world, 'gathering') ? plenty(yields) : yields), ...(prop.opened ? {} : prop.holds) });
   } else if (prop.holds && !prop.opened) scatter(world, prop.x, prop.y, prop.holds);
   if (remains) addProp(world, { kind: remains, x: prop.x, y: prop.y });
 }

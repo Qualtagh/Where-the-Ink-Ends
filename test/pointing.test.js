@@ -23,7 +23,7 @@ function clickOn(kind, { weapon = 'sword', foeAt = null } = {}) {
   const [hero] = aloneWith(world, 'hero');
   Object.assign(hero, { x: 6, y: 10, weapon });
   if (foeAt) addFoe(world, 'rat', foeAt, 10);
-  return clickAt(world, { x: 8, y: 9.7 });
+  return clickAt(world, world.host, { x: 8, y: 9.7 });
 }
 
 test('a click on what the weapon cannot harm starts no blow', () => {
@@ -51,5 +51,5 @@ test('an opened chest is no longer usable', () => {
   assert.equal(usableAt(world, 6, 9.7)?.kind, 'chest');
   [...world.props.values()][0].opened = true;
   assert.equal(usableAt(world, 6, 9.7), null);
-  assert.equal(usableNearHero(world), null);
+  assert.equal(usableNearHero(world, world.host.hero), null);
 });

@@ -13,6 +13,7 @@ import { openSpotNear } from './map.js';
 import { face, faceAhead, stand, travel, walk, walkAroundCorners, walkToward } from './motion.js';
 import { hash } from './noise.js';
 import { pushTideBack } from './tide.js';
+import { nearestHero } from './players.js';
 import { batter, solidPropAt } from './props.js';
 import { gainInsight, INSIGHT } from './skills.js';
 import { isGiftWanted } from './strangers.js';
@@ -99,7 +100,7 @@ export function commandFoe(world, foe, dt) {
     charge(world, foe, dt);
     return;
   }
-  if (foe.provoked || foe.storms) pickUpTrail(world);
+  if (foe.provoked || foe.storms) pickUpTrail(world, nearestHero(world, foe));
   const finds = findsParty(world, foe);
   const lost = isLost(world);
   const prey = lost ? null : nearestPrey(world, foe);
@@ -398,7 +399,7 @@ export function dropLoot(world, foe) {
 }
 
 function hatch(world, nest) {
-  pickUpTrail(world);
+  pickUpTrail(world, nearestHero(world, nest));
   const isBrute = nest.brutes > 0 && nest.left % Math.ceil(nest.brood / nest.brutes) === 0;
   const usual = FOE_ORDER[world.nextId % FOE_ORDER.length];
   const kind = isBrute ? 'bull' : (world.night && AFTER_DARK[usual]) || usual;

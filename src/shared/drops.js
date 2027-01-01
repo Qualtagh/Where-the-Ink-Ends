@@ -17,18 +17,18 @@ export function scatter(world, x, y, items = {}) {
   });
 }
 
-export function collect(world, item, count, x, y) {
-  put(world.bag, item, count);
-  offerQuickSlot(world, item);
-  if (isGear(item)) wearFound(world, item);
+export function collect(world, player, item, count, x, y) {
+  put(player.bag, item, count);
+  offerQuickSlot(player, item);
+  if (isGear(item)) wearFound(player, item);
   world.events.push({ type: EVENT.PICKED, item, x, y });
 }
 
-function offerQuickSlot(world, item) {
-  if (!isConsumable(item) || world.offered.has(item)) return;
-  world.offered.add(item);
-  const free = world.quick.indexOf(null);
-  if (free !== -1 && !world.quick.includes(item)) world.quick[free] = item;
+function offerQuickSlot({ quick, offered }, item) {
+  if (!isConsumable(item) || offered.has(item)) return;
+  offered.add(item);
+  const free = quick.indexOf(null);
+  if (free !== -1 && !quick.includes(item)) quick[free] = item;
 }
 
 export function gatherDrops(world, standing, dt) {
@@ -38,10 +38,10 @@ export function gatherDrops(world, standing, dt) {
     for (const member of standing) {
       const distance = Math.hypot(member.x - drop.x, member.y - drop.y);
       if (distance < PICK_REACH) {
-        collect(world, drop.item, drop.count, drop.x, drop.y);
+        collect(world, member.player, drop.item, drop.count, drop.x, drop.y);
         return false;
       }
-      if (member !== world.hero || distance > PULL_REACH) continue;
+      if (member !== member.player.hero || distance > PULL_REACH) continue;
       drop.x += ((member.x - drop.x) / distance) * PULL_SPEED * dt;
       drop.y += ((member.y - drop.y) / distance) * PULL_SPEED * dt;
     }

@@ -4,11 +4,10 @@ import { blankBehind, FRONT } from '../src/shared/erasure.js';
 import { cellCentre, isBlank, isSolid } from '../src/shared/grid.js';
 import { createMap } from '../src/shared/map.js';
 import { addProp, removeProp } from '../src/shared/props.js';
-import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { BEACON_CLEARS, edgeAt, loseLand, TIDE } from '../src/shared/tide.js';
 import { SHORE } from '../src/shared/road.js';
-import { run } from './field.js';
+import { reopen, run } from './field.js';
 
 function frontier({ tide = 100, x = 30, y = 33, nests } = {}) {
   const map = createMap();
@@ -102,7 +101,7 @@ test('road erased under the blank in the east stays erased when that gives way, 
   const world = frontier();
   loseLand(world);
   eraseRoad(world);
-  const reopened = readSave(writeSave(world));
+  const reopened = reopen(world);
   const erased = drawBack(plain);
   for (const each of [world, reopened]) assert.ok(drawBack(each).every((layers, cell) => layers === erased[cell]));
 });
@@ -122,7 +121,7 @@ test('by night raiders come out of the blank to put out a beacon', () => {
 
 test('the frontier is where it was after reopening', () => {
   const world = frontier({ tide: 88 });
-  const reopened = readSave(writeSave(world));
+  const reopened = reopen(world);
   assert.equal(reopened.tide, world.tide);
   assert.deepEqual([...reopened.map.grid.blank], [...world.map.grid.blank]);
 });

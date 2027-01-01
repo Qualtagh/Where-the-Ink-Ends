@@ -27,7 +27,7 @@ export const OFFERS = Object.freeze({
   ],
 });
 
-export function openOffers(world, source) {
+export function openOffers(world, player, source) {
   if (source.kind === 'trader' && world.grudge) {
     say(world, source, TEXT.trader.grudge);
     return;
@@ -36,7 +36,7 @@ export function openOffers(world, source) {
     say(world, source, isSettled(world) ? TEXT.trader.settled : TEXT.trader.soldOut);
     return;
   }
-  world.events.push({ type: EVENT.OFFERS_OPENED, source });
+  world.events.push({ type: EVENT.OFFERS_OPENED, source, slot: player.slot });
 }
 
 function hasOffers(world, { kind }) {
@@ -50,26 +50,26 @@ export function isOffered(world, offer) {
   return !offer.rare || !world.sold.includes(offer.item);
 }
 
-export function canExchange(world, offer) {
-  return isOffered(world, offer) && canPay(world, offer.asks);
+export function canExchange(world, player, offer) {
+  return isOffered(world, offer) && canPay(player, offer.asks);
 }
 
-export function isWithinExchange(world, source) {
+export function isWithinExchange(world, { hero }, source) {
   if (source.kind === 'trader' && world.grudge) return false;
   if (source.health <= 0 || source.burning || !hasOffers(world, source)) return false;
-  return Math.hypot(world.hero.x - source.x, world.hero.y - source.y) < EXCHANGE_REACH;
+  return Math.hypot(hero.x - source.x, hero.y - source.y) < EXCHANGE_REACH;
 }
 
-export function exchange(world, source, index) {
+export function exchange(world, player, source, index) {
   const offer = OFFERS[source?.kind]?.[index];
-  if (!offer || !isWithinExchange(world, source) || !canExchange(world, offer)) return;
-  pay(world, offer.asks);
+  if (!offer || !isWithinExchange(world, player, source) || !canExchange(world, player, offer)) return;
+  pay(player, offer.asks);
   if (offer.stored) {
     const store = storeOf(world, offer);
     const { [offer.item]: given, ...left } = store.holds;
     store.holds = left;
   } else if (offer.rare) world.sold.push(offer.item);
-  collect(world, offer.item, offer.count, source.x, source.y);
+  collect(world, player, offer.item, offer.count, source.x, source.y);
 }
 
 function storeOf(world, { item }) {

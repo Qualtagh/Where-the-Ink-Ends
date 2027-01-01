@@ -65,7 +65,7 @@ test('a panther keeps out of the light but bites in the dark', () => {
     world.night = true;
     addFoe(world, 'panther', 48, 30, { nest: undefined });
     run(world, 8, [steer({ aimX: 0 })]);
-    return { lost: world.hero.maxHealth - world.hero.health, gap: distance(world.foes[0], world.hero) };
+    return { lost: world.host.hero.maxHealth - world.host.hero.health, gap: distance(world.foes[0], world.host.hero) };
   };
   assert.ok(lossWith({}).lost > 0);
   const { lost, gap } = lossWith(LANTERN);
@@ -84,6 +84,6 @@ test('a lantern can be taken up', () => {
   const world = alone({}, { props: [{ kind: 'lantern', x: 9, y: 10 }] });
   const [{ id }] = world.props.values();
   run(world, 1, [{ type: COMMAND.USE, targetId: id }]);
-  assert.equal(world.hero.gear.offhand, 'lantern');
+  assert.equal(world.host.hero.gear.offhand, 'lantern');
   assert.equal(world.props.size, 0);
 });

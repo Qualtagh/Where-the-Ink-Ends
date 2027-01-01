@@ -2,20 +2,22 @@ import { ORDER } from './commands.js';
 import { restoreChambers } from './chambers.js';
 import { blankBehind, FRONT } from './erasure.js';
 import { pitchCamp } from './flight.js';
-import { arm } from './gear.js';
+import { arm, wearGear } from './gear.js';
 import { FOES, PARTY } from './kinds.js';
 import { createMap } from './map.js';
 import { settleLater } from './places.js';
+import { createPlayer, own } from './players.js';
 import { restoreProps } from './props.js';
-import { train } from './skills.js';
 import { openTide } from './tide.js';
 import { createWorld, thingById } from './simulation.js';
 
-const VERSION = 1;
+export const VERSION = 2;
 
 const WORLD_FACTS = Object.freeze([
-  'time', 'night', 'skyLeft', 'untilOuting', 'sinceDefeat', 'heroDown', 'nextId', 'nextPropId', 'nextSentryId', 'sneaking', 'front', 'grudge', 'sold', 'quests', 'insight', 'learned', 'opened', 'tide', 'tideOwed', 'raids', 'untilRaid', 'isBeaconLost', 'campFound', 'flight', 'places', 'bag', 'quick', 'drops', 'shots',
+  'time', 'night', 'skyLeft', 'untilOuting', 'nextId', 'nextPropId', 'nextSentryId', 'front', 'grudge', 'sold', 'quests', 'tide', 'tideOwed', 'raids', 'untilRaid', 'isBeaconLost', 'campFound', 'flight', 'places', 'drops', 'shots',
 ]);
+// What a player learned goes with the profile and not with the world, so it is no part of a saved one.
+const PLAYER_FACTS = Object.freeze(['slot', 'profileId', 'sneaking', 'heroDown', 'sinceDefeat', 'bellAskedAt', 'bag', 'quick']);
 const BODY_FACTS = Object.freeze(['id', 'kind', 'x', 'y', 'vx', 'vy', 'aim', 'health', 'cooldown', 'swing', 'hurt']);
 const MEMBER_FACTS = Object.freeze([...BODY_FACTS, 'weapon', 'keptBare', 'gear', 'sinceHurt', 'wounds', 'revival', 'unseen', 'look']);
 const FOE_FACTS = Object.freeze([...BODY_FACTS, 'interest', 'charge', 'slam', 'dazed', 'steadied', 'courageAge', 'brave', 'awake', 'notice', 'provoked', 'patience', 'post', 'raids', 'storms', 'flees', 'cried', 'gear', 'armour', 'damage', 'told']);
@@ -26,24 +28,23 @@ export function writeSave(world) {
   return JSON.stringify({
     version: VERSION,
     ...pick(world, WORLD_FACTS),
-    offered: [...world.offered],
-    props: [...world.props.values()].map(({ maxHealth, ...prop }) => prop),
-    party: world.party.map(writeMember),
+    slots: world.slots.map((player) => writePlayer(world, player)),
+    props: [...world.props.values()].map(writeProp),
     strangers: world.strangers.map(writeMember),
-    heroId: world.hero.id,
-    foes: world.foes.map((foe) => ({ ...pick(foe, FOE_FACTS), nestId: foe.nest?.id })),
+    foes: world.foes.map(writeFoe),
     foundChambers: world.chambers.filter(({ found }) => found).map(({ name }) => name),
     nests: world.nests.map((nest) => pick(nest, NEST_FACTS)),
     folk: world.folk.map((person) => pick(person, FOLK_FACTS)),
   });
 }
 
+// Nobody is in the world that it gives: every player has yet to come in to the slot kept for them.
 export function readSave(text, map = createMap()) {
   const saved = JSON.parse(text);
   if (saved.version !== VERSION) throw new Error(`Unknown save version: ${saved.version}`);
   const world = createWorld({ ...map, isErased: false, props: [], places: [] });
   world.map = map;
-  Object.assign(world, pick(saved, WORLD_FACTS), { offered: new Set(saved.offered) });
+  Object.assign(world, pick(saved, WORLD_FACTS), { slots: [], players: [], party: [], host: null });
   // Worlds from before the road was written begin with it already erased.
   world.campFound = saved.campFound ?? true;
   world.front = saved.front ?? FRONT.end;
@@ -53,12 +54,9 @@ export function readSave(text, map = createMap()) {
   restoreById(world.folk, saved.folk);
   // Turrets could not be broken before they could be built, and were saved with next to no health.
   if (saved.turrets) for (const turret of world.turrets) turret.health = turret.maxHealth;
-  world.foes = saved.foes.map(({ nestId, ...foe }) => ({
-    ...FOES[foe.kind], ...foe, maxHealth: FOES[foe.kind].health, nest: world.nests.find(({ id }) => id === nestId),
-  }));
+  world.foes = saved.foes.map((foe) => readFoe(world, foe));
   world.strangers = (saved.strangers ?? []).map((member) => readMember(world, member));
-  world.party = saved.party.map((member) => readMember(world, member));
-  world.hero = world.party.find(({ id }) => id === saved.heroId);
+  world.slots = saved.slots.map((player) => readPlayer(world, player));
   for (const place of map.places) {
     if (world.places.includes(place.name)) restoreChambers(world, place, saved.foundChambers);
     else settleLater(world, place);
@@ -69,23 +67,50 @@ export function readSave(text, map = createMap()) {
   return world;
 }
 
-function writeMember(member) {
+function writePlayer(world, player) {
+  const { party, hero, offered, leftAt } = player;
+  return {
+    ...pick(player, PLAYER_FACTS), offered: [...offered], party: party.map(writeMember), heroId: hero.id,
+    // Whoever is here now is taken to leave with the save, and so goes on from the same place.
+    leftAt: leftAt ?? world.time,
+  };
+}
+
+function readPlayer(world, { party, heroId, offered, leftAt, ...facts }) {
+  const player = Object.assign(createPlayer(world, facts), facts, { offered: new Set(offered), leftAt });
+  for (const member of party) own(player, readMember(world, member));
+  player.hero = player.party.find(({ id }) => id === heroId);
+  return player;
+}
+
+export function writeProp({ maxHealth, ...prop }) {
+  return prop;
+}
+
+export function writeFoe(foe) {
+  return { ...pick(foe, FOE_FACTS), nestId: foe.nest?.id };
+}
+
+export function readFoe(world, { nestId, ...foe }) {
+  return { ...FOES[foe.kind], ...foe, maxHealth: FOES[foe.kind].health, nest: world.nests.find(({ id }) => id === nestId) };
+}
+
+export function writeMember(member) {
   // Only a hero whose look was chosen has a name of its own; the others are named by their kind.
   return { ...pick(member, member.look ? [...MEMBER_FACTS, 'name'] : MEMBER_FACTS), order: writeOrder(member.order) };
 }
 
-function readMember(world, { order, ...facts }) {
+export function readMember(world, { order, ...facts }) {
   const kind = PARTY.find((entry) => entry.kind === facts.kind);
   const member = {
-    ...kind, ...facts, maxHealth: kind.health,
+    ...kind, ...facts, maxHealth: facts.maxHealth ?? kind.health, training: {},
     // JSON has no Infinity, which is how long ago a member never hurt was hurt.
     sinceHurt: facts.sinceHurt ?? Infinity,
     wounds: facts.wounds ?? 0,
     order: readOrder(world, order),
   };
   arm(member, facts.weapon);
-  train(world, member);
-  member.health = facts.health;
+  wearGear(member, facts.gear);
   return member;
 }
 

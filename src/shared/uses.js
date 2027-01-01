@@ -1,4 +1,3 @@
-import { isStanding } from './combat.js';
 import { EVENT } from './commands.js';
 import { collect, scatter } from './drops.js';
 import { openOffers } from './exchange.js';
@@ -7,6 +6,7 @@ import { isReadyToLeave, ringBell } from './flight.js';
 import { isFleeing, isSettled } from './gate.js';
 import { makeAmends } from './goodwill.js';
 import { SKY } from './night.js';
+import { playerWithin } from './players.js';
 import { PROP_KINDS, removeProp, setSolid, USE } from './props.js';
 import { openBranch } from './skills.js';
 import { talkToBrother, talkToSister } from './quests.js';
@@ -49,49 +49,49 @@ export function isUsable(thing) {
   return PROP_KINDS[thing.kind]?.use !== undefined && !thing.opened && !thing.burning && !thing.unseen && !thing.blanked;
 }
 
-export function useThing(world, thing) {
+export function useThing(world, player, thing) {
   if (isTaking(thing)) world.misdeeds.push({ spot: thing });
   if (FOLK[thing.kind] && isFleeing(world) && cryOf(world, thing)) say(world, thing, cryOf(world, thing));
-  else if (FOLK[thing.kind]) (meet[thing.kind] ?? talk)(world, thing);
+  else if (FOLK[thing.kind]) (meet[thing.kind] ?? talk)(world, player, thing);
   else if (STRANGERS[thing.kind]) {
-    if (world.strangers.includes(thing)) approach(world, thing);
-  } else useProp[PROP_KINDS[thing.kind].use](world, thing);
+    if (world.strangers.includes(thing)) approach(world, player, thing);
+  } else useProp[PROP_KINDS[thing.kind].use](world, player, thing);
 }
 
 const meet = { cow: milk, cook: feed, trader: openOffers, campfire: openOffers, sister: talkToSister, brother: talkToBrother, elder: consult };
 
 const useProp = {
-  [USE.TAKE](world, prop) {
+  [USE.TAKE](world, player, prop) {
     removeProp(world, prop, null);
-    for (const [item, count] of Object.entries(PROP_KINDS[prop.kind].taken)) collect(world, item, count, prop.x, prop.y);
+    for (const [item, count] of Object.entries(PROP_KINDS[prop.kind].taken)) collect(world, player, item, count, prop.x, prop.y);
   },
-  [USE.OFFERS](world, prop) {
-    openOffers(world, prop);
+  [USE.OFFERS](world, player, prop) {
+    openOffers(world, player, prop);
   },
-  [USE.GATHER](world, prop) {
+  [USE.GATHER](world, player, prop) {
     removeProp(world, prop, null);
-    for (const [item, count] of Object.entries(PROP_KINDS[prop.kind].yields)) collect(world, item, count, prop.x, prop.y);
+    for (const [item, count] of Object.entries(PROP_KINDS[prop.kind].yields)) collect(world, player, item, count, prop.x, prop.y);
   },
-  [USE.OPEN](world, prop) {
+  [USE.OPEN](world, player, prop) {
     prop.opened = true;
     scatter(world, prop.x, prop.y + 0.5, prop.holds);
     world.events.push({ type: EVENT.PROP_CHANGED, prop });
   },
-  [USE.READ](world, prop) {
+  [USE.READ](world, player, prop) {
     showPictures(world, prop, prop.words);
-    if (prop.teaches) openBranch(world, prop.teaches);
+    if (prop.teaches) openBranch(player, prop.teaches);
   },
   [USE.SLEEP]: sleep,
   [USE.RING]: ringBell,
-  [USE.EAT](world) {
-    feed(world, world.folk.find(({ kind }) => kind === 'cook'));
+  [USE.EAT](world, player) {
+    feed(world, player, world.folk.find(({ kind }) => kind === 'cook'));
   },
-  [USE.LIGHT](world, prop) {
+  [USE.LIGHT](world, player, prop) {
     prop.lit = !prop.lit;
     world.events.push({ type: EVENT.PROP_CHANGED, prop });
     if (prop.lock) tryLock(world, prop.lock);
   },
-  [USE.DOOR](world, prop) {
+  [USE.DOOR](world, player, prop) {
     const bodies = [...world.party, ...world.foes];
     if (!prop.solid && bodies.some((body) => Math.hypot(body.x - prop.x, body.y - prop.y) < DOOR_KEEPS_CLEAR)) return;
     setSolid(world, prop, !prop.solid);
@@ -119,9 +119,10 @@ function showPictures(world, source, words) {
 // The first word is hers, so that nobody has to wonder whose house it is.
 export function greet(world) {
   for (const person of world.folk) {
-    if (!person.greets || person.away || !isStanding(world.hero) || isFleeing(world)) continue;
-    if (Math.hypot(world.hero.x - person.x, world.hero.y - person.y) >= person.greets) continue;
-    if (person.told === 0) talk(world, person);
+    if (!person.greets || person.away || isFleeing(world)) continue;
+    const visitor = playerWithin(world, person, person.greets);
+    if (!visitor) continue;
+    if (person.told === 0) talk(world, visitor, person);
     else if (!person.urged && isReadyToLeave(world)) {
       person.urged = true;
       say(world, person, TEXT.elder.bell);
@@ -129,12 +130,12 @@ export function greet(world) {
   }
 }
 
-function consult(world, elder) {
+function consult(world, player, elder) {
   if (world.isBeaconLost && !isSettled(world)) {
     world.isBeaconLost = false;
     say(world, elder, TEXT.elder.beaconLost);
-  } else if (world.grudge) say(world, elder, makeAmends(world));
-  else talk(world, elder);
+  } else if (world.grudge) say(world, elder, makeAmends(world, player));
+  else talk(world, player, elder);
 }
 
 function linesOf(world, { kind }) {
@@ -142,7 +143,7 @@ function linesOf(world, { kind }) {
   return settled && isSettled(world) ? settled : lines;
 }
 
-function talk(world, person) {
+function talk(world, player, person) {
   const { gift } = FOLK[person.kind];
   const lines = linesOf(world, person);
   say(world, person, lines[(person.told ?? 0) % lines.length]);
@@ -151,21 +152,21 @@ function talk(world, person) {
 }
 
 // Anyone may have another bowl once the last one is eaten, so that nobody goes hungry and nobody carries off the pot.
-function feed(world, cook) {
+function feed(world, player, cook) {
   const { gives } = FOLK.cook;
-  if (world.bag[gives]) {
-    talk(world, cook);
+  if (player.bag[gives]) {
+    talk(world, player, cook);
     return;
   }
   say(world, cook, TEXT.cook.serves);
-  collect(world, gives, 1, cook.x, cook.y);
+  collect(world, player, gives, 1, cook.x, cook.y);
 }
 
-function milk(world, cow) {
+function milk(world, player, cow) {
   if (world.time < cow.fullAt) {
     showPictures(world, cow, ['moon', 'to', 'milk']);
     return;
   }
   cow.fullAt = world.time + FULL_UDDER_SECONDS;
-  collect(world, FOLK.cow.gives, 1, cow.x, cow.y);
+  collect(world, player, FOLK.cow.gives, 1, cow.x, cow.y);
 }

@@ -12,12 +12,12 @@ const EARSHOT = 9;
 const MUTTER_PAUSE = 8;
 const CRY_PAUSE = 3;
 
-export function talkToSister(world, sister) {
+export function talkToSister(world, player, sister) {
   const { quests } = world;
   const lines = TEXT.sister;
   if (world.grudge) return say(world, sister, lines.grudge);
   if (quests.brother === QUEST.FAILED) return tellInTurn(world, sister, lines.mourning, 'mourned');
-  if (quests.brother !== QUEST.DONE && take(world.bag, 'portrait')) return giveScarf(world, sister);
+  if (quests.brother !== QUEST.DONE && take(player.bag, 'portrait')) return giveScarf(world, player, sister);
   if (sister.told > 0 && quests.brotherHeard && !quests.sisterToldOfHim) {
     quests.sisterToldOfHim = true;
     return say(world, sister, lines.saysMyName);
@@ -29,10 +29,10 @@ export function talkToSister(world, sister) {
   sister.told += 1;
 }
 
-export function talkToBrother(world, brother) {
+export function talkToBrother(world, player, brother) {
   world.quests.brotherHeard = true;
   brother.quietUntil = world.time + MUTTER_PAUSE;
-  if (world.bag.portrait) return say(world, brother, TEXT.brother.seesPicture);
+  if (player.bag.portrait) return say(world, brother, TEXT.brother.seesPicture);
   tellInTurn(world, brother, TEXT.brother.answers, 'brotherAnswered');
 }
 
@@ -63,10 +63,10 @@ function tellInTurn(world, person, lines, counter) {
   say(world, person, lines[told % lines.length]);
 }
 
-function giveScarf(world, sister) {
+function giveScarf(world, player, sister) {
   world.quests.brother = QUEST.DONE;
   gainInsight(world, INSIGHT.quest);
-  collect(world, 'scarf', 1, sister.x, sister.y);
+  collect(world, player, 'scarf', 1, sister.x, sister.y);
   say(world, sister, TEXT.sister.scarf);
   sister.told += 1;
 }

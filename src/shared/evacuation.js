@@ -77,7 +77,7 @@ function wardensOf({ foes }) {
 // the soldiers once they are there. One guard speaks for all the guards.
 function cry(world, person) {
   const line = cryOf(world, person);
-  if (!line || person.cried || isGateOpen(world) !== Boolean(ROYALS[person.kind]) || distanceBetween(world.hero, person) > HEARD_WITHIN) return;
+  if (!line || person.cried || isGateOpen(world) !== Boolean(ROYALS[person.kind]) || world.players.every(({ hero }) => distanceBetween(hero, person) > HEARD_WITHIN)) return;
   for (const other of person.post ? wardensOf(world) : [person]) other.cried = true;
   say(world, person, line);
 }

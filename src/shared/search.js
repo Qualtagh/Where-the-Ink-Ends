@@ -26,7 +26,7 @@ export function isSearching(world, foe) {
   return foe.awake === true && isLost(world);
 }
 
-export function pickUpTrail(world, spot = world.hero) {
+export function pickUpTrail(world, spot) {
   if (isLost(world)) world.flowAge = Infinity;
   Object.assign(world.trail, { isSeen: true, unseenFor: 0, spot: { x: spot.x, y: spot.y }, places: null });
 }
@@ -51,7 +51,7 @@ export function keepTrail(world, isHunted, dt) {
 }
 
 function loseTrail(world) {
-  const { trail, hero } = world;
+  const { trail, players: [{ hero }] } = world;
   trail.spot ??= { x: hero.x, y: hero.y };
   trail.places = choosePlaces(world, trail);
   world.flowAge = Infinity;

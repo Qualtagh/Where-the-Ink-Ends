@@ -1,6 +1,8 @@
 import { COMMAND } from '../src/shared/commands.js';
 import { createGrid, fillCells } from '../src/shared/grid.js';
 import { FOES, PARTY } from '../src/shared/kinds.js';
+import { enter, gatherParty, heroOf, profileFacts } from '../src/shared/players.js';
+import { readSave, writeSave } from '../src/shared/save.js';
 import { step } from '../src/shared/simulation.js';
 
 export const FRAME = 1 / 60;
@@ -41,10 +43,40 @@ export function steer(changes) {
 }
 
 export function aloneWith(world, ...kinds) {
-  world.party = world.party.filter(({ kind }) => kinds.includes(kind));
+  const { host } = world;
+  host.party = host.party.filter(({ kind }) => kinds.includes(kind));
+  if (!host.party.includes(host.hero)) [host.hero] = host.party;
+  gatherParty(world);
   return world.party;
+}
+
+// Saves the world and opens it again with everyone who was in it.
+export function reopen(world, map, text = writeSave(world)) {
+  const reopened = readSave(text, map);
+  for (const player of [world.host, ...world.players.filter((other) => other !== world.host)]) enter(reopened, profileOf(player));
+  return reopened;
+}
+
+export function profileOf(player) {
+  const { name, look } = heroOf(player);
+  return { ...profileFacts(player), name, look };
 }
 
 export function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+// Stands in for the storage of a browser.
+export function storageOf(room = Infinity) {
+  const stored = new Map();
+  return {
+    getItem: (key) => stored.get(key) ?? null,
+    keys: () => [...stored.keys()],
+    removeItem: (key) => stored.delete(key),
+    setItem(key, text) {
+      const others = [...stored].reduce((sum, [name, value]) => sum + (name === key ? 0 : value.length), 0);
+      if (others + text.length > room) throw new Error('No room');
+      stored.set(key, text);
+    },
+  };
 }

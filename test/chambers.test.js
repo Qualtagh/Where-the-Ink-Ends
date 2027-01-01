@@ -12,7 +12,7 @@ const ROOM = [9, 10].flatMap((row) => [12, 13, 14, 15].map((column) => ({ column
 function worldWithRoom({ dwellers = [], props = [] } = {}) {
   const world = createWorld(openMap({ props, chambers: [{ cells: ROOM, dwellers }] }));
   aloneWith(world, 'hero');
-  Object.assign(world.hero, { x: 8, y: 10 });
+  Object.assign(world.host.hero, { x: 8, y: 10 });
   return world;
 }
 
@@ -32,7 +32,7 @@ test('the dwellers of a chamber appear when it is found', () => {
   run(world, 0.1);
   assert.equal(world.foes.length, 0);
   run(world, 1, [{ type: COMMAND.TOGGLE_SNEAK }]);
-  Object.assign(world.hero, { x: 12.5, y: 10 });
+  Object.assign(world.host.hero, { x: 12.5, y: 10 });
   run(world, 0.1);
   assert.deepEqual(world.foes.map(({ kind }) => kind), ['spider']);
 });
@@ -86,7 +86,7 @@ test('someone shut in calls through the wall when steps come near, and then only
   const heard = (events, wanted) => events.filter(({ type }) => type === wanted).length;
   const afar = run(world, 1);
   assert.equal(heard(afar, EVENT.KNOCKED), 0);
-  Object.assign(world.hero, { x: 17, y: 10 });
+  Object.assign(world.host.hero, { x: 17, y: 10 });
   const near = run(world, 10);
   assert.equal(heard(near, EVENT.SPOKE), 1);
   assert.equal(heard(near, EVENT.KNOCKED), 2);
@@ -104,7 +104,7 @@ test('a rhino breaks a brick wall to reach the party but not a cliff', () => {
     const props = Array.from({ length: 20 }, (_, row) => ({ kind, x: 12.5, y: row + 0.5, column: 12, row }));
     const world = createWorld(openMap({ props }));
     aloneWith(world, 'hero');
-    Object.assign(world.hero, { x: 9, health: 1e6, maxHealth: 1e6 });
+    Object.assign(world.host.hero, { x: 9, health: 1e6, maxHealth: 1e6 });
     addFoe(world, 'rhino', 14.5, 10);
     run(world, 12);
     return world.props.size;
