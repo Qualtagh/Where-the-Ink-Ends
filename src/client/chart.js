@@ -53,7 +53,7 @@ export function createChart(world) {
     });
     for (const { kind, x, y } of landmarks.sort((a, b) => a.y - b.y)) put(imageOf(kind), x, y, LANDMARKS[kind]);
     for (const { x, y } of firesOf(world)) put(imageOf('fire'), x, y, HEAD);
-    for (const person of world.folk) if (!person.away && !person.blanked) put(imageOf(portraitOf(person.kind)), person.x, person.y, HEAD);
+    for (const person of world.folk) if (!person.away && !person.blanked) put(imageOf(portraitOf(person)), person.x, person.y, HEAD);
     for (const member of world.party) if (member !== hero) put(mark('●', FRIEND), member.x, member.y, 1.4);
     put(mark('✦', HERO), hero.x, hero.y, 3);
   };

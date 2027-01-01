@@ -56,7 +56,7 @@ export function createCompany(world, controls, tooltip) {
 
 function createCard(world, controls, tooltip, member, slot) {
   const face = iconButton(
-    'face', member.name, () => controls.send({ type: COMMAND.PLAY, slot }), picture(portraitOf(member.kind)),
+    'face', member.name, () => controls.send({ type: COMMAND.PLAY, slot }), picture(portraitOf(member)),
   );
   const wounds = element('div', 'wounds');
   const life = element('div', 'life', wounds);

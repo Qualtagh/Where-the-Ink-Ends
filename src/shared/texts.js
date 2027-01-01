@@ -6,6 +6,27 @@ export const TEXT = Object.freeze({
     menu: 'Menu', fullScreen: 'Full screen', day: 'Day', night: 'Night', moments: 'Earlier moments', anew: 'New world',
     question: 'Start over and lose this world?', yes: 'New world', no: 'Keep this world',
   },
+  creator: {
+    name: 'Name', random: 'Roll the dice', begin: 'Begin. This can\'t be changed later',
+    tabs: { face: 'Face', haircut: 'Hair', beard: 'Facial hair', eyes: 'Eyes', skin: 'Skin' },
+    genders: { woman: 'Woman', man: 'Man', neither: 'Neither' },
+    colour: (hex) => `Colour ${hex}`,
+    faces: {
+      calm: 'Calm', cheerful: 'Cheerful', serious: 'Serious', smirking: 'Smirking', doubting: 'Doubting', winking: 'Winking', bored: 'Bored',
+      angry: 'Angry', sad: 'Sad', worried: 'Worried', pleading: 'Pleading', surprised: 'Surprised', grimacing: 'Grimacing',
+    },
+    haircuts: {
+      bald: 'Bald', short: 'Short', fringe: 'Fringe', peak: 'Combed back', curls: 'Short curls', tousled: 'Tousled', wavy: 'Wavy',
+      sides: 'Bald on top', bun: 'Bun', tails: 'Two tails', bob: 'Shoulder-length', long: 'Long', flowing: 'Long, combed back', cloud: 'Big curls',
+    },
+    beards: { none: 'None', stubble: 'Stubble', moustache: 'Moustache', goatee: 'Goatee', full: 'Beard', pointed: 'Pointed beard', long: 'Long beard' },
+  },
+  // Offered to a new hero, who can be called anything.
+  heroNames: {
+    woman: ['Mara', 'Elsa', 'Nora', 'Ida', 'Tess'],
+    man: ['Tom', 'Hugo', 'Emil', 'Finn', 'Oskar'],
+    neither: ['Robin', 'Sasha', 'Wren', 'Ash', 'Quinn'],
+  },
   moments: {
     keep: 'Keep', return: 'Return here', returnTo: (age) => `Return to the moment ${age}`, forget: 'Forget', close: 'Go on playing', justNow: 'just now',
   },

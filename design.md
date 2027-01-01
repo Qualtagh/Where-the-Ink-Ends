@@ -48,6 +48,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 ## Playing
 
 - One lasting, saved world. No separate runs.
+- The player chooses the hero's name and look before the world begins, and never again. Skin, hair and eyes can have any colour, human or not. The look changes nothing in the rules.
 - Stepping away from a fight brings health back within seconds, but every blow leaves part of its harm as a wound, up to half of one's health. Only food, a healer's bag or sleep closes wounds, so an unprepared party can always go on, with less to spare.
 - A bed, or a tent out of doors, passes the time until dusk or dawn and closes every wound. The front moves on meanwhile, and nobody sleeps with foes near. A healer's bag does the same for wounds at once.
 - A fallen party member can be revived by another. When everyone falls, the party wakes at the camp, on the road if it has not found the camp yet, or at the hero's own house after the flight, keeps its belongings, and time has passed at the frontier.

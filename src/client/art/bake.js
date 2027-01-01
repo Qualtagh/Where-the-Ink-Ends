@@ -20,6 +20,20 @@ export function bakeColour(character, { grade = GRADE.MUTED, outline = 5, rim = 
   return withOutline(trim(canvas), outline, rim);
 }
 
+// Keeps the light and shade of a yellow emoji, but gives it another skin.
+export function bakeSkinned(character, skin, { grade, rim = INK }) {
+  const canvas = drawGlyph(character, FONT.EMOJI, '#000');
+  const target = hexToRgb(skin);
+  repaint(canvas, (data) => {
+    for (let i = 0; i < data.length; i += 4) {
+      const light = data[i] / 255;
+      target.forEach((value, channel) => { data[i + channel] = value * light; });
+    }
+    gradePixels(data, grade);
+  });
+  return withOutline(trim(canvas), 5, rim);
+}
+
 export function bakeFurred(character, { fur, hair, cover, turn, rim = INK }) {
   const hide = bakeColour(character, { outline: 0, turn });
   const ctx = context(hide);
@@ -177,14 +191,14 @@ function dropLoosePieces(data, width, height) {
   }
 }
 
-function repaint(canvas, change) {
+export function repaint(canvas, change) {
   const ctx = context(canvas);
   const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
   change(image.data, canvas.width, canvas.height);
   ctx.putImageData(image, 0, 0);
 }
 
-function trim(canvas) {
+export function trim(canvas) {
   const { data } = context(canvas).getImageData(0, 0, canvas.width, canvas.height);
   const bounds = inkBounds(alphaOf(data), canvas.width, canvas.height);
   if (!bounds) throw new Error('A glyph is missing from its font');
@@ -193,7 +207,7 @@ function trim(canvas) {
   return result;
 }
 
-function withOutline(canvas, radius, rim = INK) {
+export function withOutline(canvas, radius, rim = INK) {
   if (radius === 0) return canvas;
   const result = createCanvas(canvas.width + radius * 2, canvas.height + radius * 2);
   const stamp = createCanvas(canvas.width, canvas.height);
