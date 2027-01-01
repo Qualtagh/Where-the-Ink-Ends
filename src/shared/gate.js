@@ -1,4 +1,4 @@
-// The gate that the king's mages open during the flight, and what can be told from the time since the bell.
+// The gate that the king's mages open during the flight, and what can be told from the time since the Eye went blind.
 export const GATE = Object.freeze({ x: 14.5, y: 33, light: 4.6 });
 export const ARRIVAL = Object.freeze({ x: 57, y: 153.4 });
 export const FLIGHT = Object.freeze({ surge: 3, opens: 15, warns: 65, closes: 90, rescue: 150 });

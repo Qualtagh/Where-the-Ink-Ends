@@ -19,29 +19,38 @@ import { edgeAt, loseLand } from './tide.js';
 import { standDown } from './watch.js';
 
 const ASKING_SECONDS = 30;
-const SECOND_RING_AFTER = 0.6;
+// The words would hide the eye, so they wait until it has been seen to turn, and the next touch waits for them.
+const WORDS_AFTER = 1.4;
+const SECOND_TOUCH_AFTER = 1.8;
 const HORDE = Object.freeze({ first: 1.5, growth: 0.06, fastest: 6, most: 110, away: 26, spread: 18, bullEvery: 45, southEvery: 3, southY: 55 });
 const HURT_SHARE = 0.5;
 
 // One touch warns and the next one means it, because there is no way back.
-export function ringBell(world, player, bell) {
+export function touchEye(world, player, eye) {
   if (world.flight) return;
-  const since = world.time - (player.bellAskedAt ?? -Infinity);
-  if (since < SECOND_RING_AFTER) return;
+  const since = world.time - (player.eyeAskedAt ?? -Infinity);
+  if (since < SECOND_TOUCH_AFTER) return;
   const isAsking = since > ASKING_SECONDS;
-  world.events.push({ type: EVENT.BELL_RUNG, bell, isAsking });
+  world.events.push({ type: EVENT.EYE_TOUCHED, eye, by: player.hero, isAsking });
   if (isAsking) {
-    player.bellAskedAt = world.time;
-    say(world, speakerOf(player), world.strangers.length > 0 ? TEXT.flight.bellWithOthersLost : TEXT.flight.bell);
+    player.eyeAskedAt = world.time;
     return;
   }
   world.flight = { time: 0, due: 0, isOver: false };
   for (const foe of world.foes) if (FOES[foe.kind].people) standDown(foe);
   beginEvacuation(world);
-  say(world, speakerOf(player), TEXT.flight.rung);
+}
+
+function answerGaze(world, dt) {
+  for (const player of world.players) {
+    const since = world.time - (player.eyeAskedAt ?? -Infinity);
+    if (since < WORDS_AFTER || since - dt >= WORDS_AFTER) continue;
+    say(world, speakerOf(player), world.strangers.length > 0 ? TEXT.flight.seenWithOthersLost : TEXT.flight.seen);
+  }
 }
 
 export function advanceFlight(world, dt) {
+  if (!world.flight) answerGaze(world, dt);
   if (!isFleeing(world)) return;
   const { flight } = world;
   const before = flight.time;
@@ -154,7 +163,7 @@ function speakerOf({ hero, party }) {
 }
 
 export function isReadyToLeave(world) {
-  return !world.flight && world.strangers.length === 0 && [...world.props.values()].some(({ kind }) => kind === 'bell');
+  return !world.flight && world.strangers.length === 0 && [...world.props.values()].some(({ kind }) => kind === 'glassEye');
 }
 
 export function homeOf(world) {

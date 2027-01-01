@@ -84,6 +84,19 @@ export function bakeStack(base, top, overlap) {
   return result;
 }
 
+// A boulder set on end and darkened, so that it reads as a tall stone that someone put there.
+export function bakeStandingStone(boulder, colour) {
+  const { width, height } = boulder;
+  const result = createCanvas(width * 0.82, height * 1.75);
+  const ctx = context(result);
+  ctx.drawImage(boulder, 0, 0, result.width, result.height);
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = 0.62;
+  ctx.fillStyle = colour;
+  ctx.fillRect(0, 0, result.width, result.height);
+  return result;
+}
+
 export function bakeBadge(thing, badge, share) {
   const result = createCanvas(thing.width, thing.height);
   const ctx = context(result);

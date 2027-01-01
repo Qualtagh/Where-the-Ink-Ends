@@ -21,7 +21,7 @@ export const BORDER = Object.freeze({ left: 0, top: 0, right: FIELD.width, botto
 export const CAMPFIRE = Object.freeze({ x: 27.5, y: 31, light: 9 });
 
 // The blank never comes this far west before the flight.
-const BELL = Object.freeze({ x: 53, y: 12 });
+const EYE = Object.freeze({ x: 53, y: 12 });
 
 const BLIGHT_START = 84;
 const SOUTHERN_BLIGHT_START = 72;
@@ -51,7 +51,7 @@ const FURNITURE = Object.freeze([
 ]);
 const CLEARINGS = Object.freeze([
   { x: 18, y: 23, radius: 8.5 }, { x: 18, y: 14, radius: 7.5 }, { x: 27, y: 31, radius: 8.5 }, { x: 36, y: 30.5, radius: 7 }, { x: 60.5, y: 23, radius: 5 },
-  { x: 70.5, y: 44, radius: 14 }, { x: 21, y: 46, radius: 12 }, { x: WAKING.x, y: WAKING.y, radius: 4 }, { x: 51.4, y: 56.4, radius: 4.6 }, { x: 46, y: 44.6, radius: 3 }, { x: 69.5, y: 18, radius: 4 }, { ...BELL, radius: 4 }, { x: GATE.x, y: GATE.y, radius: 4.5 },
+  { x: 70.5, y: 44, radius: 14 }, { x: 21, y: 46, radius: 12 }, { x: WAKING.x, y: WAKING.y, radius: 4 }, { x: 51.4, y: 56.4, radius: 4.6 }, { x: 46, y: 44.6, radius: 3 }, { x: 69.5, y: 18, radius: 4 }, { ...EYE, radius: 4 }, { x: GATE.x, y: GATE.y, radius: 4.5 },
   ...NESTS.map(({ x, y }) => ({ x, y, radius: 5 })),
 ]);
 const TRAILS = Object.freeze([{ x: 66.5, from: 31, to: 38 }, { x: 69.5, from: 17, to: 30 }, { x: 25.5, from: 32, to: 40 }]);
@@ -69,8 +69,8 @@ const FIRE_BOOK_PLACE = Object.freeze({
   name: 'fireBook', plan: { left: 61, top: 22, rows: ['.'] }, room: 0, chambers: [], sentries: [],
   props: [{ kind: 'books', x: 61.9, y: 22.9, teaches: BRANCH.FIRE, words: ['fire', 'wand', 'bomb'] }],
 });
-const BELL_PLACE = Object.freeze({
-  name: 'bell', plan: { left: 52, top: 11, rows: ['...', '...'] }, room: 0, chambers: [], sentries: [], props: [{ kind: 'bell', ...BELL }],
+const EYE_PLACE = Object.freeze({
+  name: 'glassEye', plan: { left: 52, top: 11, rows: ['...', '...'] }, room: 0, chambers: [], sentries: [], props: [{ kind: 'glassEye', ...EYE }],
 });
 const GATE_PLACE = Object.freeze({
   name: 'gate', plan: { left: 11, top: 30, rows: Array.from({ length: 7 }, () => '.'.repeat(8)) }, room: 0, chambers: [], sentries: [], props: [],
@@ -91,7 +91,7 @@ export function createMap() {
   eraseUnwritten(grid);
   closeOff(grid);
   return {
-    ...FIELD, isErased: true, isWild: true, grid, party: [{ kind: 'hero', weapon: 'fists', ...WAKING }], strangers: STRANGERS, strays: STRAYS, props, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE, STOREHOUSE_PLACE, PASS_PLACE, FARM_PLACE, FIRE_BOOK_PLACE, BELL_PLACE, GATE_PLACE, WILDWOOD_PLACE], fires: [CAMPFIRE, CAMP_FIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 }, begins: WAKING,
+    ...FIELD, isErased: true, isWild: true, grid, party: [{ kind: 'hero', weapon: 'fists', ...WAKING }], strangers: STRANGERS, strays: STRAYS, props, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE, STOREHOUSE_PLACE, PASS_PLACE, FARM_PLACE, FIRE_BOOK_PLACE, EYE_PLACE, GATE_PLACE, WILDWOOD_PLACE], fires: [CAMPFIRE, CAMP_FIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 }, begins: WAKING,
   };
 }
 

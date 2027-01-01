@@ -6,6 +6,7 @@ import { createCovetedMark } from './coveted.js';
 import { createEffects } from './effects.js';
 import { centre, createBar, createFigure, heightOf } from './figures.js';
 import { createGate } from './gate.js';
+import { createGlassEye } from './glass-eye.js';
 import { createHighlights } from './highlights.js';
 import { buildScenery } from './scenery.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
@@ -31,6 +32,7 @@ export function createView(stage, world, player) {
   const names = createNames(stage, world, player);
   const folk = new Map();
   const gate = createGate(stage, world, player, effects);
+  const glassEye = createGlassEye(stage, world, effects);
   const foes = new Map();
   const watches = new Map();
   const drops = new Map();
@@ -72,10 +74,7 @@ export function createView(stage, world, player) {
       scenery.tremble(wall);
       effects.knock(wall.x, wall.y);
     },
-    [EVENT.BELL_RUNG]: ({ bell, isAsking }) => {
-      scenery.shake(bell);
-      if (!isAsking) effects.rise('alarm', bell.x, bell.y - 1.2);
-    },
+    [EVENT.EYE_TOUCHED]: ({ by }) => glassEye.lookAt(by),
     [EVENT.FLED]: () => stage.openEyes(),
     [EVENT.SPOKE]: ({ source, line }) => effects.speak(source, line),
     [EVENT.PICTURES_SHOWN]: ({ source, words }) => effects.showPictures(source, words),
@@ -99,6 +98,7 @@ export function createView(stage, world, player) {
       sync(folk, world.folk.filter((person) => !person.away && isShown(person)), (person) => createFigure(stage, person));
       for (const person of folk.values()) person.update(time);
       gate(time, dt);
+      glassEye.update(time, dt);
       highlight(dt, time, pointed, revealing);
       heroMark(player.hero);
       goalMark(player.hero, time);

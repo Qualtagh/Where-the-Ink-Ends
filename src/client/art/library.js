@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
 import { FONT } from './fonts.js';
-import { bakeBadge, bakeStack, bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeFurred, bakeGlow, bakeRim, bakeSkinned, bakeText, context, createCanvas } from './bake.js';
+import { bakeBadge, bakeStack, bakeStandingStone, bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeFurred, bakeGlow, bakeRim, bakeSkinned, bakeText, context, createCanvas } from './bake.js';
 import { GRADE, INK } from './colour.js';
 import { bakeHead } from './heads.js';
 
@@ -61,6 +61,7 @@ const CART = Object.freeze([
 ]);
 const bakeCart = (colours) => bakeOnWheels(bakeBlocks(CART, colours), bakeText('☸', { family: FONT.SYMBOLS, colour: colours.wheel, outline: 4 }), [0.16, 0.56]);
 
+const STANDING_STONE = Object.freeze({ night: '#1d1b22', day: '#3b3842' });
 const bakeTurret = (post, bow) => bakeStack(post, bow, 0.5);
 
 const bakeHealersBag = (options) => bakeBadge(bakeColour('👜', options), bakeColour('❤️', { grade: GRADE.VIVID, outline: 7 }), 0.45);
@@ -192,7 +193,9 @@ const RECIPES = Object.freeze({
   nest: engraved('🕳️', { line: BLIGHTED.fill, fill: BLIGHTED.line }),
   eye: vivid('👁️'),
   takingHand: vivid('🫳'),
-  bell: () => bakeStack(bakeColour('🪵'), bakeColour('🔔', { grade: GRADE.VIVID, outline: 3 }), 0.35),
+  glassEye: () => bakeStandingStone(bakeColour('🪨'), STANDING_STONE.night),
+  [dayName('glassEye')]: () => bakeStandingStone(bakeColour('🪨', PALE_LOOK), STANDING_STONE.day),
+  eyeGlass: vivid('🧿'),
   alarm: vivid('🔔'),
   gate: vivid('🌀'),
   gazeMark: () => bakeText('•'),

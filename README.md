@@ -4,7 +4,7 @@ An open-world 2D game in the browser, drawn entirely with emoji and characters. 
 
 The player leads a small party in real time and chooses how to play: sneak, fight hordes, explore caves, or settle down and build. The full direction is in [design.md](design.md), and loose ideas are in [mechanic-ideas.md](mechanic-ideas.md). What can be done with each thing, and what is still missing, is in [todo.md](todo.md).
 
-The code today is the new core: a road that is erased behind a hero who starts alone, four companions to find, a camp, things that can be used or destroyed, one shared bag, a storehouse whose people trade and can be robbed, a ruined fort whose sentries can be slipped past or felled one by one, a cave with a secret door, three nests in the blighted land to the east, each leaving a reward that helps against the next, and a bell that begins the flight from the village to a refugee camp in a calm land, with a house of one's own beside it. The milestones in the design list what comes next.
+The code today is the new core: a road that is erased behind a hero who starts alone, four companions to find, a camp, things that can be used or destroyed, one shared bag, a storehouse whose people trade and can be robbed, a ruined fort whose sentries can be slipped past or felled one by one, a cave with a secret door, three nests in the blighted land to the east, each leaving a reward that helps against the next, and a stone with a watching Eye, which begins the flight from the village to a refugee camp in a calm land, with a house of one's own beside it. The milestones in the design list what comes next.
 
 ## Platform
 
@@ -76,7 +76,7 @@ The world runs in the browser of the host and is saved only there. The browsers 
 
 A game is saved by itself in the browser's local storage, every ten seconds and whenever the page is hidden or closed. Earlier moments give way when the storage is full.
 
-The open book in the corner menu shows earlier moments to return to. Up to six are marked by themselves: every three minutes while all is calm, and just before the hero lays hands on what belongs to others, and when the bell in the north is first touched. The older they are, the further apart they lie. Up to five more are kept by hand with the bookmark. Returning marks the present as well, so it can be taken back. The world stands still while the book is open, unless others play along. Guests come along to an earlier moment or to a new world.
+The open book in the corner menu shows earlier moments to return to. Up to six are marked by themselves: every three minutes while all is calm, and just before the hero lays hands on what belongs to others, and when the Eye in the north first looks at a hero. The older they are, the further apart they lie. Up to five more are kept by hand with the bookmark. Returning marks the present as well, so it can be taken back. The world stands still while the book is open, unless others play along. Guests come along to an earlier moment or to a new world.
 
 `npm test` runs the tests.
 
