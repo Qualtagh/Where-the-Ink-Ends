@@ -6,7 +6,7 @@ import { element, iconButton, MARK, picture, setHidden, setShare } from './icons
 const SEATS = 5;
 
 // The portraits of the party on a fixed row of seats. When there are more of them than seats, they turn in a ring.
-export function createCompany(world, controls, tooltip) {
+export function createCompany(player, controls, tooltip) {
   const cards = [];
   const vacant = Array.from({ length: SEATS }, (_, seat) => {
     const view = element('div', 'card vacant', element('div', 'face'));
@@ -24,16 +24,16 @@ export function createCompany(world, controls, tooltip) {
   };
   const arrows = [arrow(MARK.BACK, TEXT.panel.previous, -1), arrow(MARK.ONWARD, TEXT.panel.next, 1)];
   const welcomeNewcomers = () => {
-    for (const [slot, member] of [...world.party.entries()].slice(cards.length)) {
-      const card = createCard(world, controls, tooltip, member, slot);
+    for (const [slot, member] of [...player.party.entries()].slice(cards.length)) {
+      const card = createCard(player, controls, tooltip, member, slot);
       cards.push(card);
       seats.append(card.view);
     }
   };
   const seatOf = (slot) => (slot - first + cards.length) % cards.length;
   const keepPlayedInSight = () => {
-    if (played === world.hero) return;
-    played = world.hero;
+    if (played === player.hero) return;
+    played = player.hero;
     const seat = seatOf(controls.heroSlot());
     if (seat >= SEATS) turn(seat - SEATS + 1);
   };
@@ -54,7 +54,7 @@ export function createCompany(world, controls, tooltip) {
   };
 }
 
-function createCard(world, controls, tooltip, member, slot) {
+function createCard(player, controls, tooltip, member, slot) {
   const face = iconButton(
     'face', member.name, () => controls.send({ type: COMMAND.PLAY, slot }), picture(portraitOf(member)),
   );
@@ -71,7 +71,7 @@ function createCard(world, controls, tooltip, member, slot) {
       setShare(life, fallen ? member.revival : member.health / member.maxHealth);
       setShare(wounds, fallen ? 0 : member.wounds / member.maxHealth);
       setHidden(order, member.order.type !== ORDER.STAY);
-      view.classList.toggle('playing', member === world.hero);
+      view.classList.toggle('playing', member === player.hero);
       view.classList.toggle('fallen', fallen);
     },
   };

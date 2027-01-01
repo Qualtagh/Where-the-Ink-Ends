@@ -34,8 +34,7 @@ export function createWatch(stage, foe) {
   stage.onDaylight(gaze, (daylight) => { calm = daylight > 0.5 ? CALM.day : CALM.night; });
 
   return {
-    update(world) {
-      const { hero } = world;
+    update(world, hero) {
       const searching = isSearching(world, foe);
       const shown = (searching || (isOffGuard(foe) && isWary(world, foe))) && Math.hypot(hero.x - foe.x, hero.y - foe.y) < SHOWN_WITHIN;
       gaze.renderable = shown;

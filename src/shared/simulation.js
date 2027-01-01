@@ -12,12 +12,13 @@ import { createFlow, spreadFlow } from './flow.js';
 import { equip, unequip } from './gear.js';
 import { pushOutOfSolids } from './grid.js';
 import { calmFoes, CHASE_REACH, commandFoe, createNests, dropLoot, stirNest, trackParty } from './horde.js';
-import { QUICK_SLOTS } from './items.js';
 import { BODY_RADIUS, FOES } from './kinds.js';
 import { passNight, SKY, turnSky } from './night.js';
 import { createMap, openSpotNear } from './map.js';
 import { commandCompanion, commandHero, findCamp, postAt, rest, tendFallen } from './party.js';
-import { learn, learnFromFall } from './skills.js';
+import { createPlayer, own, present } from './players.js';
+import { createProfile } from './profile.js';
+import { learn, learnFromFall, train } from './skills.js';
 import { settle } from './places.js';
 import { listenToBrother } from './quests.js';
 import { burn, setUpProps } from './props.js';
@@ -38,30 +39,40 @@ const FOE_ROOM = 1.25;
 const PASS_ON_SECONDS = 1.2;
 const BREACHES = Object.freeze([...new Set(Object.values(FOES).flatMap(({ breaches }) => breaches ?? []))]);
 
-export function createWorld(map = createMap()) {
+export function createWorld(map = createMap(), profile = createProfile()) {
   const world = {
-    map, foes: [], shots: [], events: [], nests: createNests(map),
-    chaseFlow: createFlow(map.grid), breachFlows: Object.fromEntries(BREACHES.map((breaches) => [breaches, createFlow(map.grid, { breaches })])), heroFlow: createFlow(map.grid, { wary: true }), flowAge: Infinity, trail: createTrail(), breachFlowsDue: [],
+    map, foes: [], shots: [], events: [], nests: createNests(map), slots: [], players: [], party: [], strangers: [], host: null,
+    chaseFlow: createFlow(map.grid), breachFlows: Object.fromEntries(BREACHES.map((breaches) => [breaches, createFlow(map.grid, { breaches })])), flowAge: Infinity, trail: createTrail(), flowsDue: [],
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
-    steering: { moveX: 0, moveY: 0, aimX: map.width, aimY: map.camp.y, aiming: false, attack: false, second: false, autoAttack: false, running: false },
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
     hearths: map.fires.map(({ x, y }, i) => ({ kind: 'campfire', x, y, id: FIRST_HEARTH_ID + i, health: 1 })),
-    places: [], chambers: [], bag: {}, quick: Array(QUICK_SLOTS).fill(null), offered: new Set(), drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, sinceDefeat: 0, heroDown: 0, sneaking: false, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], coveted: null, sold: [], quests: {}, tideOwed: 0, raids: 0, untilRaid: 0, isBeaconLost: false, campFound: false, flight: null, insight: 0, learned: [], opened: [],
+    places: [], chambers: [], drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], sold: [], quests: {}, tideOwed: 0, raids: 0, untilRaid: 0, isBeaconLost: false, campFound: false, flight: null,
   };
   setUpProps(world, map.props);
-  world.party = map.party.map(createMember);
-  world.strangers = [];
+  begin(world, profile);
   for (const stranger of map.strangers) leaveStranger(world, stranger);
   for (const stray of map.strays) postSentry(world, stray);
   for (const place of map.places) settle(world, place);
-  [world.hero] = world.party;
   if (map.isErased) openTide(world);
   return world;
 }
 
-export function step(world, seconds, commands = []) {
+// The first player begins with the party and at the place that the map gives.
+function begin(world, { id, name, look, insight, learned, opened }) {
+  const player = createPlayer(world, { slot: 0, profileId: id });
+  Object.assign(player, { insight, learned: [...learned], opened: [...opened] });
+  for (const placed of world.map.party) own(player, createMember(placed));
+  Object.assign(player.hero, { ...(name ? { name } : {}), ...(look ? { look } : {}) });
+  for (const member of player.party) train(player, member);
+  world.slots.push(player);
+  present(world, player);
+}
+
+// The commands are those of the host. Each one from a guest comes with the player who gave it.
+export function step(world, seconds, commands = [], fromGuests = []) {
   world.events = [];
-  for (const command of commands) obey(world, command);
+  for (const command of commands) obey(world, world.host, command);
+  for (const { player, command } of fromGuests) obey(world, player, command);
   let left = seconds;
   while (left > 0) {
     const dt = Math.min(LONGEST_STEP, left);
@@ -70,59 +81,60 @@ export function step(world, seconds, commands = []) {
   }
 }
 
-function obey(world, command) {
-  const ordered = (command.slots ?? []).map((slot) => world.party[slot]).filter((member) => member !== world.hero && isStanding(member));
+function obey(world, player, command) {
+  const { party, hero } = player;
+  const ordered = (command.slots ?? []).map((slot) => party[slot]).filter((member) => member !== hero && isStanding(member));
   const target = command.targetId === undefined ? null : thingById(world, command.targetId);
   switch (command.type) {
     case COMMAND.STEER:
-      Object.assign(world.steering, command.steering);
+      Object.assign(player.steering, command.steering);
       break;
     case COMMAND.USE:
       if (!target || !isUsable(target)) break;
-      if (isMeant(world, target, COMMAND.USE)) world.hero.order = { type: ORDER.FETCH, target };
-      else stepTo(world, target);
+      if (isMeant(world, player, target, COMMAND.USE)) hero.order = { type: ORDER.FETCH, target };
+      else stepTo(world, hero, target);
       break;
     case COMMAND.WALK:
-      world.coveted = null;
-      world.hero.order = journey(world, world.hero, command);
+      player.coveted = null;
+      hero.order = journey(world, hero, command);
       break;
     case COMMAND.FIGHT:
       if (!target) break;
-      if (isMeant(world, target, COMMAND.FIGHT)) world.hero.order = { type: ORDER.STRIKE, target };
-      else stepTo(world, target);
+      if (isMeant(world, player, target, COMMAND.FIGHT)) hero.order = { type: ORDER.STRIKE, target };
+      else stepTo(world, hero, target);
       break;
     case COMMAND.PLAY:
-      play(world, world.party[command.slot]);
+      play(world, player, party[command.slot]);
       break;
     case COMMAND.WAIT:
       for (const member of ordered) member.order = postAt(member);
       break;
     case COMMAND.FOLLOW:
-      for (const slot of command.slots) world.party[slot].order = { type: ORDER.FOLLOW };
+      for (const slot of command.slots) party[slot].order = { type: ORDER.FOLLOW };
       break;
     case COMMAND.EQUIP:
-      equip(world, world.party[command.slot], command.item);
+      equip(player, party[command.slot], command.item);
       break;
     case COMMAND.UNEQUIP:
-      unequip(world, world.party[command.slot], command.place);
+      unequip(player, party[command.slot], command.place);
       break;
     case COMMAND.APPLY:
-      apply(world, command);
+      apply(world, player, command);
       break;
     case COMMAND.ASSIGN:
-      assign(world, command.index, command.item);
+      assign(player, command.index, command.item);
       break;
     case COMMAND.EXCHANGE:
-      exchange(world, thingById(world, command.sourceId), command.index);
+      exchange(world, player, thingById(world, command.sourceId), command.index);
       break;
     case COMMAND.BUILD:
-      build(world, command.item, command);
+      build(world, player, command.item, command);
       break;
     case COMMAND.LEARN:
-      learn(world, command.skill);
+      learn(world, player, command.skill);
       break;
     case COMMAND.TOGGLE_SNEAK:
-      world.sneaking = !world.sneaking;
+      player.sneaking = !player.sneaking;
       break;
     case COMMAND.TOGGLE_NIGHT:
       turnSky(world);
@@ -136,23 +148,26 @@ export function thingById(world, id) {
   return world.props.get(id) ?? [...world.foes, ...world.nests, ...world.folk, ...world.hearths, ...world.strangers].find((thing) => thing.id === id) ?? null;
 }
 
-function play(world, member) {
-  if (!isStanding(member) || member === world.hero) return;
-  world.hero.order = member.order.type === ORDER.STAY ? postAt(world.hero) : { type: ORDER.FOLLOW };
-  endSecondAction(world, world.hero, null);
-  world.hero = member;
-  world.coveted = null;
+function play(world, player, member) {
+  const { hero, party } = player;
+  if (!isStanding(member) || member === hero) return;
+  hero.order = member.order.type === ORDER.STAY ? postAt(hero) : { type: ORDER.FOLLOW };
+  endSecondAction(world, hero, null);
+  player.hero = member;
+  player.coveted = null;
   member.order = { type: ORDER.FOLLOW };
   // Whoever waits near the new hero goes on waiting, as nobody has come to fetch them.
-  for (const { order } of world.party) if (order.type === ORDER.STAY) order.heroWasAway = false;
-  world.heroDown = 0;
+  for (const { order } of party) if (order.type === ORDER.STAY) order.heroWasAway = false;
+  player.heroDown = 0;
   world.flowAge = Infinity;
 }
 
-function passOnControl(world, standing, dt) {
-  world.heroDown = isStanding(world.hero) ? 0 : world.heroDown + dt;
-  if (world.heroDown < PASS_ON_SECONDS || standing.length === 0) return;
-  play(world, standing.reduce((best, member) => (gap(member, world.hero) < gap(best, world.hero) ? member : best)));
+function passOnControl(world, player, dt) {
+  const { hero, party } = player;
+  const standing = party.filter(isStanding);
+  player.heroDown = isStanding(hero) ? 0 : player.heroDown + dt;
+  if (player.heroDown < PASS_ON_SECONDS || standing.length === 0) return;
+  play(world, player, standing.reduce((best, member) => (gap(member, hero) < gap(best, hero) ? member : best)));
 }
 
 function gap(a, b) {
@@ -163,8 +178,8 @@ function journey(world, member, { x, y }) {
   return { type: ORDER.GO, ...openSpotNear(world.map.grid, x, y), stalled: 0, fromX: member.x, fromY: member.y };
 }
 
-function stepTo(world, thing) {
-  world.hero.order = isBeside(world.hero, thing) ? { type: ORDER.FOLLOW } : journey(world, world.hero, thing);
+function stepTo(world, hero, thing) {
+  hero.order = isBeside(hero, thing) ? { type: ORDER.FOLLOW } : journey(world, hero, thing);
 }
 
 function advance(world, dt) {
@@ -177,15 +192,17 @@ function advance(world, dt) {
   fillCrowd(world.foeCrowd, [...foes, ...world.nests.filter((nest) => !nest.closed && !nest.blanked)]);
 
   for (const actor of [...party, ...world.foes, ...world.folk]) cool(actor, dt);
-  passOnControl(world, standing, dt);
+  for (const player of world.players) passOnControl(world, player, dt);
   explore(world);
   hide(world);
-  commandHero(world, world.steering, dt);
-  party.forEach((ally, slot) => {
-    if (ally !== world.hero && isStanding(ally)) commandCompanion(world, ally, slot, dt);
-  });
+  for (const player of world.players) {
+    commandHero(world, player, dt);
+    player.party.forEach((ally, slot) => {
+      if (ally !== player.hero && isStanding(ally)) commandCompanion(world, ally, slot, dt);
+    });
+  }
   judge(world);
-  thinkBetter(world);
+  for (const player of world.players) thinkBetter(world, player);
   passNight(world, dt);
   advanceFlight(world, dt);
   for (const nest of world.nests) stirNest(world, nest, dt);
@@ -216,11 +233,9 @@ function advance(world, dt) {
   }
   world.foes = world.foes.filter((foe) => isStanding(foe) && !foe.gone);
 
-  const wereBeaten = world.sinceDefeat > 0;
+  const wereAllBeaten = !party.some(isStanding);
   tendFallen(world, dt);
-  if (wereBeaten && world.sinceDefeat === 0) {
-    calmFoes(world);
-  }
+  if (wereAllBeaten && party.some(isStanding)) calmFoes(world);
 }
 
 function refreshFlows(world, standing, dt) {
@@ -230,13 +245,16 @@ function refreshFlows(world, standing, dt) {
   world.flowAge += dt;
   if (world.flowAge >= FLOW_SECONDS) {
     world.flowAge = 0;
-    spreadFlow(grid, world.heroFlow, [world.hero]);
+    const [first, ...others] = world.players;
+    const spreadAround = ({ hero, heroFlow }) => spreadFlow(grid, heroFlow, [hero]);
+    spreadAround(first);
     if (hunted) spreadFlow(grid, world.chaseFlow, goals, CHASE_REACH);
     // Left to the next steps, so that no single frame pays for all the flows.
-    world.breachFlowsDue = BREACHES.filter((breaches) => world.foes.some((foe) => foe.breaches === breaches && isHostile(foe)));
-  } else if (world.breachFlowsDue.length > 0) {
-    spreadFlow(grid, world.breachFlows[world.breachFlowsDue.shift()], goals, CHASE_REACH);
-  }
+    world.flowsDue = [
+      ...BREACHES.filter((breaches) => world.foes.some((foe) => foe.breaches === breaches && isHostile(foe))).map((breaches) => () => spreadFlow(grid, world.breachFlows[breaches], goals, CHASE_REACH)),
+      ...others.map((player) => () => spreadAround(player)),
+    ];
+  } else if (world.flowsDue.length > 0) world.flowsDue.shift()();
 }
 
 function cool(actor, dt) {

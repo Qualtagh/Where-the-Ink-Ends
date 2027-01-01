@@ -13,12 +13,12 @@ const EMPTY_MARK = Object.freeze({
   [PLACE.HEAD]: '🪖', [PLACE.BODY]: '👕', [PLACE.HAND]: '🗡', [PLACE.CHARM]: '📿', [PLACE.OFFHAND]: '🛡', [PLACE.FEET]: '👢',
 });
 
-export function createInventory(world, controls, hotbar, drag, tooltip) {
+export function createInventory(player, controls, hotbar, drag, tooltip) {
   let hoveredCell = null;
   let items = [];
 
   const wear = (item) => {
-    if (isWearable(world.hero, item)) controls.send({ type: COMMAND.EQUIP, slot: controls.heroSlot(), item });
+    if (isWearable(player.hero, item)) controls.send({ type: COMMAND.EQUIP, slot: controls.heroSlot(), item });
   };
   const useItem = (item) => {
     if (isGear(item)) wear(item);
@@ -31,8 +31,8 @@ export function createInventory(world, controls, hotbar, drag, tooltip) {
     else if (isGear(item) && target?.closest('.doll')) wear(item);
   };
 
-  const doll = createDoll(world, tooltip, (place) => {
-    if (itemAt(world.hero, place)) controls.send({ type: COMMAND.UNEQUIP, slot: controls.heroSlot(), place });
+  const doll = createDoll(player, tooltip, (place) => {
+    if (itemAt(player.hero, place)) controls.send({ type: COMMAND.UNEQUIP, slot: controls.heroSlot(), place });
   });
   const stats = createStats(tooltip);
   const rows = Math.max(FEWEST_ROWS, Math.ceil(Object.keys(ITEMS).length / COLUMNS));
@@ -43,7 +43,7 @@ export function createInventory(world, controls, hotbar, drag, tooltip) {
     });
     cell.view.addEventListener('pointerenter', () => { hoveredCell = index; });
     cell.view.addEventListener('pointerleave', () => { hoveredCell = null; });
-    tooltip.explain(cell.view, () => (items[index] ? noteOn(world.hero, items[index]) : null));
+    tooltip.explain(cell.view, () => (items[index] ? noteOn(player.hero, items[index]) : null));
     return cell;
   });
   const storedItemUnderPointer = () => (view.hidden || hoveredCell === null ? null : items[hoveredCell] ?? null);
@@ -60,11 +60,11 @@ export function createInventory(world, controls, hotbar, drag, tooltip) {
     storedItemUnderPointer,
     update() {
       if (view.hidden) return;
-      const { hero } = world;
-      items = Object.keys(ITEMS).filter((item) => world.bag[item] > 0);
+      const { hero } = player;
+      items = Object.keys(ITEMS).filter((item) => player.bag[item] > 0);
       cells.forEach((cell, index) => {
         const item = items[index] ?? null;
-        cell.show(item, { amount: world.bag[item], dim: item !== null && isGear(item) && !isWearable(hero, item) });
+        cell.show(item, { amount: player.bag[item], dim: item !== null && isGear(item) && !isWearable(hero, item) });
       });
       doll.show(hero);
       stats.show(hero, drag.isDragging() ? null : storedItemUnderPointer() ?? hotbar.hoveredItem());
@@ -72,15 +72,15 @@ export function createInventory(world, controls, hotbar, drag, tooltip) {
   };
 }
 
-function createDoll(world, tooltip, takeOff) {
+function createDoll(player, tooltip, takeOff) {
   const canvas = createCanvas(FIGURE.width, FIGURE.height);
   canvas.className = 'figure';
   const places = Object.entries(EMPTY_MARK).map(([place, mark]) => {
     const cell = createCell(`place ${place}`, mark);
     cell.view.addEventListener('click', () => takeOff(place));
     tooltip.explain(cell.view, () => {
-      const item = itemAt(world.hero, place);
-      return item ? noteOn(world.hero, item) : null;
+      const item = itemAt(player.hero, place);
+      return item ? noteOn(player.hero, item) : null;
     });
     return { place, cell };
   });

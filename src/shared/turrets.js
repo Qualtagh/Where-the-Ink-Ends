@@ -1,5 +1,5 @@
 import { foeNear, isHostile, loose, sees } from './combat.js';
-import { knows } from './skills.js';
+import { anyoneKnows } from './skills.js';
 
 const TURRET = Object.freeze({ reach: 13, pause: 0.7, damage: 2 });
 const CLOCKWORK = 0.6;
@@ -11,7 +11,7 @@ export function commandTurret(world, turret, dt) {
   if (!target) return;
   turret.aim = Math.atan2(target.y - turret.y, target.x - turret.x);
   if (turret.cooldown > 0) return;
-  turret.cooldown = TURRET.pause * (knows(world, 'clockwork') ? CLOCKWORK : 1);
+  turret.cooldown = TURRET.pause * (anyoneKnows(world, 'clockwork') ? CLOCKWORK : 1);
   const { kind, x, y } = turret;
   loose(world, muzzle(turret, turret.aim), turret.aim, TURRET.damage, 0, { kind, x, y });
 }

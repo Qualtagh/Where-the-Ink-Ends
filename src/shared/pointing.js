@@ -43,8 +43,7 @@ export function usablesNear(world, x, y, reach) {
   return found;
 }
 
-export function usableNearHero(world) {
-  const { x, y } = world.hero;
+export function usableNearHero(world, { x, y }) {
   const prop = nearestOf(world.propCrowd, x, y, NEAR_HERO, (thing) => isUsable(thing) && !isCover(thing));
   const person = closest(peopleOf(world), x, y, () => NEAR_HERO);
   if (!prop || !person) return prop ?? person;
@@ -56,8 +55,8 @@ export function obstacleAt(world, x, y) {
 }
 
 // What the weapon in hand cannot harm is not worth a swing, unless something breakable stands in the same spot.
-export function isBeyondHarm(world, x, y) {
-  if (propNear(world, x, y + BODY_LIFT, FOOT_REACH, (prop) => !prop.unseen && canHarm(world, world.hero, prop))) return false;
+export function isBeyondHarm(world, hero, x, y) {
+  if (propNear(world, x, y + BODY_LIFT, FOOT_REACH, (prop) => !prop.unseen && canHarm(hero, prop))) return false;
   if (obstacleAt(world, x, y)) return true;
   let isOnObstacle = false;
   forEachNear(world.propCrowd, x, y, TALLEST, (prop) => { isOnObstacle ||= prop.solid && !prop.unseen && isOver(prop, heightOf(prop), x, y); });
@@ -73,8 +72,7 @@ export function isLeftForPeace(thing) {
   return OFFERS[thing.kind] !== undefined || PROP_KINDS[thing.kind]?.use === USE.SLEEP || isCover(thing);
 }
 
-export function inDanger(world) {
-  const { hero } = world;
+export function inDanger(world, hero) {
   return [...world.foes, ...world.nests].some((foe) => (
     isStanding(foe) && foe.awake !== false && Math.hypot(foe.x - hero.x, foe.y - hero.y) < DANGER_REACH
   ));

@@ -21,8 +21,8 @@ const TABS = Object.freeze([
   { name: 'skin', mark: MARK.SKIN, colour: 'skin' },
 ]);
 
-// Shows the choice of a name and a look, and gives both once the player begins.
-export function createCreator(tooltip) {
+// Shows the choice of a name and a look, and gives both once the player begins, or null when they go back.
+export function createCreator(tooltip, { canGoBack }) {
   return new Promise((resolve) => {
     let look = randomLook();
     let isNameTyped = false;
@@ -48,6 +48,12 @@ export function createCreator(tooltip) {
       view.remove();
       resolve({ name: properName(name.value), look });
     };
+    const goBack = () => {
+      view.remove();
+      resolve(null);
+    };
+    const back = explained(iconButton('glyph dice', TEXT.title.back, goBack, MARK.BACK), TEXT.title.back);
+    setHidden(back, !canGoBack);
     const begin = explained(iconButton('glyph begin', TEXT.creator.begin, finish, MARK.YES), TEXT.creator.begin);
     name.addEventListener('input', () => {
       isNameTyped = properName(name.value) !== '';
@@ -88,13 +94,12 @@ export function createCreator(tooltip) {
       element(
         'div', 'folio',
         element('div', 'sitter', figure, element('div', 'genders', ...genders.map(({ button }) => button))),
-        element('div', 'choosing', element('div', 'naming', name, dice, begin), element('div', 'tabs', ...tabs), ...pages.map((page) => page.view)),
+        element('div', 'choosing', element('div', 'naming', back, name, dice, begin), element('div', 'tabs', ...tabs), ...pages.map((page) => page.view)),
       ),
     );
     suggestName();
     show(true);
-    // Before the corner menu, which stays within reach.
-    document.body.prepend(view);
+    document.body.append(view);
   });
 }
 

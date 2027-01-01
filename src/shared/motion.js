@@ -75,7 +75,7 @@ export function fleeHeat(world, actor, dt) {
 export function travel(world, actor, goal, dt) {
   actor.route ??= { flow: createFlow(world.map.grid), x: Infinity, y: Infinity, age: 0 };
   const { route } = actor;
-  route.flow.wary = actor !== world.hero;
+  route.flow.wary = actor.player?.hero !== actor;
   route.age += dt;
   const drift = Math.max(ROUTE_DRIFT, Math.hypot(goal.x - actor.x, goal.y - actor.y) * ROUTE_DRIFT_SHARE);
   if (route.age > ROUTE_SECONDS || Math.hypot(route.x - goal.x, route.y - goal.y) > drift) {

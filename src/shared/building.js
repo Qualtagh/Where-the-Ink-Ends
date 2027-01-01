@@ -14,25 +14,25 @@ export function tileUnder({ x, y }) {
   return { column: Math.floor(x), row: Math.floor(y) };
 }
 
-export function canBuild(world, item, spot) {
+export function canBuild(world, player, item, spot) {
   const place = tileAt(item, tileUnder(spot));
-  const { hero } = world;
-  if (!world.bag[item] || !isStanding(hero) || Math.hypot(place.x - hero.x, place.y - hero.y) > BUILD_REACH) return false;
+  const { hero, bag } = player;
+  if (!bag[item] || !isStanding(hero) || Math.hypot(place.x - hero.x, place.y - hero.y) > BUILD_REACH) return false;
   return damagedAt(world, place) !== undefined || isFree(world, place);
 }
 
-export function build(world, item, spot) {
-  if (!ITEMS[item].built || !canBuild(world, item, spot)) return;
+export function build(world, player, item, spot) {
+  if (!ITEMS[item].built || !canBuild(world, player, item, spot)) return;
   const place = tileAt(item, tileUnder(spot));
-  take(world.bag, item);
-  openBranch(world, BRANCH.HANDS);
+  take(player.bag, item);
+  openBranch(player, BRANCH.HANDS);
   const damaged = damagedAt(world, place);
   if (damaged) {
     mendProp(world, damaged);
     return;
   }
   for (const prop of undergrowthOn(world, place)) removeProp(world, prop, null);
-  addProp(world, { ...place, sturdy: knows(world, 'sturdiness') });
+  addProp(world, { ...place, sturdy: knows(player, 'sturdiness') });
 }
 
 function undergrowthOn(world, place) {

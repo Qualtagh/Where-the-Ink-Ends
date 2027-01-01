@@ -3,8 +3,20 @@ export const LANGUAGE = 'en';
 
 export const TEXT = Object.freeze({
   menu: {
-    menu: 'Menu', fullScreen: 'Full screen', day: 'Day', night: 'Night', moments: 'Earlier moments', anew: 'New world',
-    question: 'Start over and lose this world?', yes: 'New world', no: 'Keep this world',
+    menu: 'Menu', fullScreen: 'Full screen', day: 'Day', night: 'Night', moments: 'Earlier moments', anew: 'New world', leave: 'Leave the game', invite: 'Invite',
+    anewQuestion: { question: 'Start over and lose this world?', yes: 'New world', no: 'Keep this world' },
+  },
+  title: {
+    back: 'Back', newCharacter: 'New character', single: 'Single player', host: 'Host co-op', join: 'Join co-op', newGame: 'New game', play: (name) => `Play as ${name}`, continue: (age) => `Continue the game played ${age}`, noSlot: 'Every place in this game is taken',
+    removeCharacter: 'Remove this character', removeGame: 'Remove this game', yes: 'Remove for good', no: 'Keep',
+    code: 'Game code', connect: 'Join', connecting: 'Connecting…', unreadable: 'This game can\'t be opened',
+  },
+  company: {
+    code: 'Game code', copy: 'Copy the link', copied: 'Copied', opening: 'Connecting…', waiting: 'Connection lost. Trying again…',
+  },
+  // Why a guest is not in the game.
+  failures: {
+    noBroker: 'No connection to the internet or to the meeting server', noGame: 'No open game with this code', noRoute: 'The two networks can\'t reach each other', full: 'Every place in this game is taken', sameProfile: 'The host plays this character. Choose another one', otherVersion: 'The versions of the game differ. Both of you reload the page', badProfile: 'The host can\'t read this character', replaced: 'This character joined from elsewhere', closed: 'The host closed the game',
   },
   creator: {
     name: 'Name', random: 'Roll the dice', begin: 'Begin. This can\'t be changed later',

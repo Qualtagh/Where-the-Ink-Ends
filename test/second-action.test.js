@@ -15,7 +15,7 @@ test('a raised shield stops blows from the front but not from behind', () => {
   const lossFrom = (x, held) => {
     const { world } = duel('hollow', x, { gear: { offhand: 'shield' }, speed: 0 });
     run(world, 3, [held ? second() : steer({})]);
-    return world.hero.maxHealth - world.hero.health;
+    return world.host.hero.maxHealth - world.host.hero.health;
   };
   assert.ok(lossFrom(9, true) < lossFrom(9, false) * 0.3);
   assert.ok(lossFrom(7, true) > lossFrom(7, false) * 0.8);
@@ -51,7 +51,7 @@ test('a bull warns before it slams, and one who steps away is not hurt', () => {
   const lossWhen = (moveX) => {
     const { world } = duel('bull', 10);
     run(world, 1.3, [steer({ moveX })]);
-    return world.hero.maxHealth - world.hero.health;
+    return world.host.hero.maxHealth - world.host.hero.health;
   };
   assert.ok(lossWhen(0) > 10);
   assert.equal(lossWhen(-1), 0);
@@ -65,7 +65,7 @@ test('a heavy blow breaks off a slam and gets through the hide of a bull', () =>
   assert.equal(foe.slam, 0);
   assert.ok(foe.maxHealth - foe.health > 12);
   run(world, 0.6);
-  assert.equal(world.hero.health, world.hero.maxHealth);
+  assert.equal(world.host.hero.health, world.host.hero.maxHealth);
 });
 
 test('blow after heavy blow does not keep a foe dazed', () => {

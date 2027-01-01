@@ -49,9 +49,11 @@ The world is a written manuscript, so things are what they are written as. A bli
 
 ## Playing
 
-- One lasting, saved world. No separate runs.
-- The player chooses the hero's name and look before the world begins, and never again. Skin, hair and eyes can have any colour, human or not. The look changes nothing in the rules.
+- Each game is one lasting, saved world. No separate runs.
+- The player chooses a character's name and look when making it, and never again. The character takes its experience and skills from world to world, but no items or companions, so that nothing can be had twice. Skin, hair and eyes can have any colour, human or not. The look changes nothing in the rules.
 - Stepping away from a fight brings health back within seconds, but every blow leaves part of its harm as a wound, up to half of one's health. Only food, a healer's bag or sleep closes wounds, so an unprepared party can always go on, with less to spare.
+- Up to 8 players share a world. Each has a bag, companions and orders of their own. Experience from a fallen foe goes to everyone who is there, and a skill that changes the world rather than a person works once anyone has it. Whoever leaves takes their companions along.
+- A player whose whole party falls is helped up by the others if they are near, and otherwise wakes at the camp while the rest play on.
 - A bed, or a tent out of doors, passes the time until dusk or dawn and closes every wound. The front moves on meanwhile, and nobody sleeps with foes near. A healer's bag does the same for wounds at once.
 - A fallen party member can be revived by another. When everyone falls, the party wakes at the camp, on the road if it has not found the camp yet, or at the hero's own house by the refugee camp after the flight, keeps its belongings, and time has passed at the frontier.
 - The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. Each is won in its own way: the dog by a bone from a fallen foe, the cat by milk, the prisoner of the outpost by opening the door, the scribe by opening the secret door. None is needed to go on, and they can be found in any order. People use weapons. Animals fight as animals do: they bite and scratch.
@@ -147,13 +149,13 @@ Simple and light, never silly. Individual jokes are welcome; the overall look is
 
 - Chrome and Firefox, on Windows and Android. A phone may be held either way up.
 - 60 frames per second with 500 active enemies.
-- The simulation is separate from drawing and changes only through commands. This keeps co-op for a small party over WebRTC possible: one player's machine runs the world and the others send commands.
-- The game is a static site and needs no game server, so it can be published on GitHub Pages from this repository.
+- The simulation is separate from drawing and changes only through commands. In co-op the host's machine runs the world, the others send commands over WebRTC and show what the host tells them, and only their own hero's steps are foreseen.
+- The game is a static site and needs no game server beyond a public broker through which co-op players find each other, so it can be published on GitHub Pages from this repository.
 
 ## Milestones
 
 1. Done: a look prototype, one scene to judge the style.
 2. Done: the new core with the horde target above, and a static build.
 3. Done: a small playable region: a camp, a stealth outpost, a cave with a secret door, and a blighted place that brings a horde when the player enters it.
-4. Done: skills, crafting, turrets, a first quest, saves.
+4. Done: skills, crafting, turrets, a first quest, saves, co-op.
 5. The wider world: news, story and more regions. Done early: a first moving frontier, and the flight to a calm land.

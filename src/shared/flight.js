@@ -9,6 +9,7 @@ import { openSpotNear } from './map.js';
 import { turnSky } from './night.js';
 import { hash } from './noise.js';
 import { settle, settleLater } from './places.js';
+import { LONG_AGO, standBeside } from './players.js';
 import { createRefugePlace, HOME } from './refuge.js';
 import { CAMP_PLACE, CAMP_SPOTS } from './refugee-camp.js';
 import { say } from './speech.js';
@@ -23,21 +24,21 @@ const HORDE = Object.freeze({ first: 1.5, growth: 0.06, fastest: 6, most: 110, a
 const HURT_SHARE = 0.5;
 
 // One touch warns and the next one means it, because there is no way back.
-export function ringBell(world, bell) {
+export function ringBell(world, player, bell) {
   if (world.flight) return;
-  const since = world.time - (bell.askedAt ?? -Infinity);
+  const since = world.time - (player.bellAskedAt ?? -Infinity);
   if (since < SECOND_RING_AFTER) return;
   const isAsking = since > ASKING_SECONDS;
   world.events.push({ type: EVENT.BELL_RUNG, bell, isAsking });
   if (isAsking) {
-    bell.askedAt = world.time;
-    say(world, speakerOf(world), world.strangers.length > 0 ? TEXT.flight.bellWithOthersLost : TEXT.flight.bell);
+    player.bellAskedAt = world.time;
+    say(world, speakerOf(player), world.strangers.length > 0 ? TEXT.flight.bellWithOthersLost : TEXT.flight.bell);
     return;
   }
   world.flight = { time: 0, due: 0, isOver: false };
   for (const foe of world.foes) if (FOES[foe.kind].people) standDown(foe);
   beginEvacuation(world);
-  say(world, speakerOf(world), TEXT.flight.rung);
+  say(world, speakerOf(player), TEXT.flight.rung);
 }
 
 export function advanceFlight(world, dt) {
@@ -46,7 +47,7 @@ export function advanceFlight(world, dt) {
   const before = flight.time;
   flight.time += dt;
   const comes = (moment) => before < moment && flight.time >= moment;
-  if (comes(FLIGHT.surge)) say(world, speakerOf(world), TEXT.flight.surge);
+  if (comes(FLIGHT.surge)) for (const player of world.players) say(world, speakerOf(player), TEXT.flight.surge);
   if (comes(FLIGHT.opens)) {
     bringRoyals(world);
     say(world, neighbour(world, 'mage'), TEXT.flight.open);
@@ -55,7 +56,7 @@ export function advanceFlight(world, dt) {
   if (comes(FLIGHT.closes)) for (const person of world.folk) person.away = true;
   if (flight.time >= FLIGHT.surge) sendHorde(world, dt);
   evacuate(world, dt);
-  const isThrough = isGateOpen(world) && isStanding(world.hero) && isInGate(world.hero);
+  const isThrough = isGateOpen(world) && world.players.some(({ hero }) => isStanding(hero) && isInGate(hero));
   if (isThrough || flight.time >= FLIGHT.rescue) arrive(world, !isThrough);
 }
 
@@ -65,13 +66,15 @@ export function arrive(world, isRescued) {
   const place = isRescued ? CAMP_SPOTS.infirmary : ARRIVAL;
   Object.assign(world.flight, { isOver: true, arrivedAt: world.time });
   world.party.forEach((member) => { if (isRescued || !isStanding(member)) carryOut(member); });
-  Object.assign(world, { shots: [], coveted: null, sinceDefeat: 0, heroDown: 0, sneaking: false, flowAge: Infinity, campFound: true });
+  Object.assign(world, { shots: [], flowAge: Infinity, campFound: true });
+  for (const player of world.players) Object.assign(player, { coveted: null, sinceDefeat: 0, heroDown: 0, sneaking: false });
+  // Nobody comes back to the place they left in the village.
+  for (const player of world.slots) if (player.leftAt !== null) player.leftAt = LONG_AGO;
   loseLand(world);
   calmFoes(world);
   moveIn(world);
-  world.party.forEach((member, slot) => {
-    const spot = openSpotNear(world.map.grid, place.x + (slot - 2) * 1.1, place.y + 1.2 + (slot % 2) * 0.9);
-    Object.assign(member, spot, { vx: 0, vy: 0, order: { type: ORDER.FOLLOW } });
+  world.party.forEach((member) => {
+    Object.assign(member, standBeside(world, member, { x: place.x, y: place.y + 1.2 }, 1.1), { vx: 0, vy: 0, order: { type: ORDER.FOLLOW } });
   });
   if (world.night) turnSky(world);
   world.events.push({ type: EVENT.FLED });

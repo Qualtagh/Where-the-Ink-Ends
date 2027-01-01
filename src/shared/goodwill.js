@@ -31,10 +31,10 @@ function cryOver(victim, isDamage) {
   return isDamage ? TEXT.warden.damaged : TEXT.warden.robbed;
 }
 
-export function makeAmends(world) {
+export function makeAmends(world, player) {
   if (world.grudge === GRUDGE.DEATH) return TEXT.elder.amends.impossible;
-  if (!canPay(world, AMENDS)) return TEXT.elder.amends.price;
-  pay(world, AMENDS);
+  if (!canPay(player, AMENDS)) return TEXT.elder.amends.price;
+  pay(player, AMENDS);
   world.grudge = null;
   for (const foe of world.foes) if (FOES[foe.kind].people) foe.interest = 0;
   return TEXT.elder.amends.paid;

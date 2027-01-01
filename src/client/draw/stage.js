@@ -67,8 +67,18 @@ export function createStage(app) {
         }
       }
     },
+    remove() {
+      ground.clear();
+      for (const layer of [world, lightOverlay, effects, lights]) layer.destroy({ children: true });
+      lightMap.destroy(true);
+      document.body.classList.remove('night');
+    },
     openEyes() {
       app.canvas.animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }], WAKING_MS);
+    },
+    shows({ x, y }, margin) {
+      const { width, height } = app.screen;
+      return Math.abs(x - this.x) < width / this.unit / 2 - margin && Math.abs(y - this.y) < height / this.unit / 2 - margin;
     },
     toWorld(point) {
       return {

@@ -1,6 +1,7 @@
 import { addChambers } from './chambers.js';
 import { ORDER } from './commands.js';
 import { hasTileWithin, isInside } from './plan.js';
+import { everyMember } from './players.js';
 import { addProps, clearProps } from './props.js';
 import { leaveStranger } from './strangers.js';
 import { postSentry } from './watch.js';
@@ -20,8 +21,8 @@ export function settleLater(world, place, clearOf = world.map.camp) {
   const { plan, room = ROOM_AROUND } = place;
   clearProps(world, (prop) => hasTileWithin(plan, prop, room));
   const inTheWay = ({ x, y }) => isInside(plan, x, y);
-  for (const body of [...world.party, ...world.drops]) if (inTheWay(body)) Object.assign(body, { x: clearOf.x, y: clearOf.y });
-  for (const member of world.party) if (member.order.x !== undefined && inTheWay(member.order)) member.order = { type: ORDER.FOLLOW };
+  for (const body of [...everyMember(world), ...world.drops]) if (inTheWay(body)) Object.assign(body, { x: clearOf.x, y: clearOf.y });
+  for (const member of everyMember(world)) if (member.order.x !== undefined && inTheWay(member.order)) member.order = { type: ORDER.FOLLOW };
   for (const foe of world.foes) if (inTheWay(foe) && foe.nest) Object.assign(foe, { x: foe.nest.x, y: foe.nest.y });
   settle(world, place);
 }

@@ -8,23 +8,23 @@ export function itemsFor(asked) {
   return GOODS[asked] ?? [asked];
 }
 
-export function countOwned(world, asked) {
-  return itemsFor(asked).reduce((sum, item) => sum + (world.bag[item] ?? 0) + wearersOf(world, item).length, 0);
+export function countOwned(player, asked) {
+  return itemsFor(asked).reduce((sum, item) => sum + (player.bag[item] ?? 0) + wearersOf(player, item).length, 0);
 }
 
-export function canPay(world, price) {
-  return Object.entries(price).every(([asked, count]) => countOwned(world, asked) >= count);
+export function canPay(player, price) {
+  return Object.entries(price).every(([asked, count]) => countOwned(player, asked) >= count);
 }
 
-export function pay(world, price) {
-  for (const [asked, count] of Object.entries(price)) for (let i = 0; i < count; i += 1) giveUp(world, asked);
+export function pay(player, price) {
+  for (const [asked, count] of Object.entries(price)) for (let i = 0; i < count; i += 1) giveUp(player, asked);
 }
 
-function giveUp(world, asked) {
+function giveUp(player, asked) {
   const items = itemsFor(asked);
-  if (items.some((item) => take(world.bag, item))) return;
-  const worn = items.find((item) => wearersOf(world, item).length > 0);
-  undress(world, wearersOf(world, worn)[0], worn);
+  if (items.some((item) => take(player.bag, item))) return;
+  const worn = items.find((item) => wearersOf(player, item).length > 0);
+  undress(player, wearersOf(player, worn)[0], worn);
 }
 
 function wearersOf({ party }, item) {

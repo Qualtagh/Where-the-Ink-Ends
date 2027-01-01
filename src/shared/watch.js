@@ -20,6 +20,8 @@ const NOTICE_SECONDS = Object.freeze({ near: 0.3, far: 1.5, heard: 0.6 });
 const FORGET_SECONDS = 3;
 const SUSPICIOUS = 0.2;
 const SHOUT_REACH = 14;
+// Whoever plays far away from an alarm goes on sneaking.
+const ALARM_REACH = 30;
 const ALERT_SECONDS = 14;
 const PATROL_PACE = 0.55;
 const LOOK_SECONDS = 2.4;
@@ -40,13 +42,13 @@ export function postSentry(world, { kind, route, facing = 0, watch = WATCH.reach
   world.nextSentryId += 1;
 }
 
-export function sneakPace(world) {
-  return knows(world, 'softStep') ? SNEAK_PACE.soft : SNEAK_PACE.usual;
+export function sneakPace(player) {
+  return knows(player, 'softStep') ? SNEAK_PACE.soft : SNEAK_PACE.usual;
 }
 
 export function hide(world) {
   for (const member of world.party) {
-    member.hidden = world.sneaking && isStanding(member)
+    member.hidden = member.player.sneaking && isStanding(member)
       && propNear(world, member.x, member.y, COVER_REACH, ({ kind }) => PROP_KINDS[kind].hides === true) !== null;
   }
 }
@@ -107,7 +109,7 @@ export function returnToPost(foe) {
 export function raiseAlarm(world, foe) {
   forEachNear(world.foeCrowd, foe.x, foe.y, foe.post.shout ?? SHOUT_REACH, (other) => { if (isOffGuard(other) && !isPeaceful(world, other)) alert(other); });
   alert(foe);
-  world.sneaking = false;
+  for (const player of world.players) if (Math.hypot(player.hero.x - foe.x, player.hero.y - foe.y) < ALARM_REACH) player.sneaking = false;
   world.events.push({ type: EVENT.ALARM, foe });
 }
 
@@ -138,17 +140,17 @@ function secondsToNotice(world, foe, member) {
   const distance = Math.hypot(member.x - foe.x, member.y - foe.y);
   const { near, far, heard } = NOTICE_SECONDS;
   if (isInView(world, foe, member, distance)) return (near + (far - near) * (distance / foe.post.watch)) * (1 + (member.hush ?? 0));
-  return isHeard(world, member, distance) ? heard * (1 + (member.hush ?? 0)) : Infinity;
+  return isHeard(member, distance) ? heard * (1 + (member.hush ?? 0)) : Infinity;
 }
 
-function isHeard(world, member, distance) {
-  return distance < HEARING && !world.sneaking && Math.hypot(member.vx, member.vy) > AUDIBLE_SPEED;
+function isHeard(member, distance) {
+  return distance < HEARING && !member.player.sneaking && Math.hypot(member.vx, member.vy) > AUDIBLE_SPEED;
 }
 
 // A chase needs no turning about, but a sentry that searches is back to looking ahead of it.
 export function senses(world, foe, member) {
   const distance = Math.hypot(member.x - foe.x, member.y - foe.y);
-  if (isHeard(world, member, distance)) return true;
+  if (isHeard(member, distance)) return true;
   if (foe.post && isSearching(world, foe)) return isInView(world, foe, member, distance);
   return distance < (isCovered(world, member) ? HIDDEN_REACH : foe.sight) && sees(world, foe, member);
 }

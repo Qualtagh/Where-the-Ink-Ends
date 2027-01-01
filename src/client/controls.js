@@ -17,9 +17,9 @@ const AUTO_ATTACK_KEY = 'where-the-ink-ends.auto-attack';
 const WEAPON_CYCLE_MS = 90;
 const VAIN_OPACITY = 0.35;
 
-export function createControls(canvas, stage, world, storage) {
+export function createControls({ canvas, scene: { root, signal }, stage, world, player, storage }) {
   const cursor = element('div', 'cursor');
-  document.body.append(cursor);
+  root.append(cursor);
 
   const held = new Set();
   const pointer = { x: canvas.clientWidth * 0.75, y: canvas.clientHeight * 0.5, overField: false };
@@ -35,9 +35,9 @@ export function createControls(canvas, stage, world, storage) {
   let pending = [];
 
   const send = (command) => pending.push(command);
-  const heroSlot = () => world.party.indexOf(world.hero);
-  const companions = () => world.party.map((_, slot) => slot).filter((slot) => slot !== heroSlot());
-  const isAnyoneWaiting = () => world.party.some(({ order }) => order.type === ORDER.STAY);
+  const heroSlot = () => player.party.indexOf(player.hero);
+  const companions = () => player.party.map((_, slot) => slot).filter((slot) => slot !== heroSlot());
+  const isAnyoneWaiting = () => player.party.some(({ order }) => order.type === ORDER.STAY);
   const toggleWaiting = () => send({ type: isAnyoneWaiting() ? COMMAND.FOLLOW : COMMAND.WAIT, slots: companions() });
   const toggleAutoAttack = () => {
     autoAttack = !autoAttack;
@@ -48,11 +48,11 @@ export function createControls(canvas, stage, world, storage) {
     KeyF: toggleWaiting,
     KeyR: toggleAutoAttack,
     Tab({ shiftKey }) {
-      const slot = nextStanding(world, heroSlot(), shiftKey ? -1 : 1);
+      const slot = nextStanding(player, heroSlot(), shiftKey ? -1 : 1);
       if (slot !== null) send({ type: COMMAND.PLAY, slot });
     },
     KeyE() {
-      const thing = usableNearHero(world);
+      const thing = usableNearHero(world, player.hero);
       if (thing) send({ type: COMMAND.USE, targetId: thing.id });
     },
   };
@@ -81,12 +81,12 @@ export function createControls(canvas, stage, world, storage) {
     pointer.overField = target === canvas;
     drawCursor();
   };
-  const touches = followTouches(canvas, {
+  const touches = followTouches(canvas, signal, {
     touch(event) {
       aiming = false;
       movePointer(event);
       if (applyItemInHand()) return null;
-      return startDeed(world, () => stage.toWorld(pointer), send);
+      return startDeed(world, player, () => stage.toWorld(pointer), send);
     },
     move: movePointer,
     lift: () => { pointer.overField = false; },
@@ -102,24 +102,24 @@ export function createControls(canvas, stage, world, storage) {
       if (!event.repeat) press[event.code](event);
     } else return;
     event.preventDefault();
-  });
+  }, { signal });
   window.addEventListener('keyup', (event) => {
     readModifiers(event);
     if (event.key === 'Alt') event.preventDefault();
     held.delete(event.code);
-  });
+  }, { signal });
   window.addEventListener('blur', () => {
     held.clear();
     attack = false;
     second = false;
     shiftHeld = false;
     revealing = false;
-  });
-  window.addEventListener('contextmenu', (event) => event.preventDefault());
+  }, { signal });
+  window.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
   window.addEventListener('mousemove', (event) => {
     readModifiers(event);
     movePointer(event);
-  });
+  }, { signal });
   canvas.addEventListener('mousedown', (event) => {
     aiming = true;
     readModifiers(event);
@@ -129,22 +129,22 @@ export function createControls(canvas, stage, world, storage) {
       itemInHand = null;
     }
     if (event.button !== LEFT || applyItemInHand()) return;
-    const { isAttack, command } = alwaysAttacks() ? { isAttack: true } : clickAt(world, stage.toWorld(pointer));
+    const { isAttack, command } = alwaysAttacks() ? { isAttack: true } : clickAt(world, player, stage.toWorld(pointer));
     if (command) send(command);
     attack = isAttack;
-  });
+  }, { signal });
   window.addEventListener('mouseup', (event) => {
     if (event.button === LEFT) attack = false;
     if (event.button === RIGHT) second = false;
-  });
+  }, { signal });
   canvas.addEventListener('wheel', (event) => {
     event.preventDefault();
-    if (!world.hero.places.includes(PLACE.HAND)) return;
+    if (!player.hero.places.includes(PLACE.HAND)) return;
     if (event.deltaY === 0 || event.timeStamp - lastCycle < WEAPON_CYCLE_MS) return;
     lastCycle = event.timeStamp;
-    const item = neighbourWeapon(world, Math.sign(event.deltaY));
-    if (item !== world.hero.weapon) send({ type: COMMAND.EQUIP, slot: heroSlot(), item });
-  }, { passive: false });
+    const item = neighbourWeapon(player, Math.sign(event.deltaY));
+    if (item !== player.hero.weapon) send({ type: COMMAND.EQUIP, slot: heroSlot(), item });
+  }, { passive: false, signal });
 
   return {
     send,
@@ -160,7 +160,7 @@ export function createControls(canvas, stage, world, storage) {
     planned() {
       if (!itemInHand || !ITEMS[itemInHand].built || !pointer.overField) return null;
       const spot = stage.toWorld(pointer);
-      return { item: itemInHand, ...tileUnder(spot), allowed: canBuild(world, itemInHand, spot) };
+      return { item: itemInHand, ...tileUnder(spot), allowed: canBuild(world, player, itemInHand, spot) };
     },
     bind(code, action) {
       press[code] = action;
@@ -176,8 +176,8 @@ export function createControls(canvas, stage, world, storage) {
       }
       const aim = stage.toWorld(pointer);
       pointed = pointer.overField ? usableAt(world, aim.x, aim.y) : null;
-      if (itemInHand && !world.bag[itemInHand]) itemInHand = null;
-      const click = pointer.overField && !itemInHand && !alwaysAttacks() ? clickAt(world, aim) : null;
+      if (itemInHand && !player.bag[itemInHand]) itemInHand = null;
+      const click = pointer.overField && !itemInHand && !alwaysAttacks() ? clickAt(world, player, aim) : null;
       const pressing = !pointer.overField || itemInHand !== null || (click !== null && click.command !== null);
       write(cursor, pressing ? MARK.USE : MARK.ATTACK);
       cursor.classList.toggle('pressing', pressing);
@@ -195,8 +195,7 @@ export function isTouchFirst() {
   return matchMedia('(pointer: coarse)').matches;
 }
 
-function nextStanding(world, current, direction) {
-  const { party } = world;
+function nextStanding({ party }, current, direction) {
   for (let away = 1; away < party.length; away += 1) {
     const slot = (current + away * direction + party.length) % party.length;
     if (party[slot].health > 0) return slot;
@@ -204,8 +203,7 @@ function nextStanding(world, current, direction) {
   return null;
 }
 
-function neighbourWeapon(world, direction) {
-  const { hero, bag } = world;
+function neighbourWeapon({ hero, bag }, direction) {
   const owned = Object.keys(ITEMS).filter((item) => isWeapon(item) && (item === hero.weapon || bag[item] > 0));
   if (owned.length === 0) return hero.weapon;
   if (!owned.includes(hero.weapon)) return owned.at(direction > 0 ? 0 : -1);

@@ -19,7 +19,7 @@ export function createMomentKeeper(world, moments, takePicture) {
     record,
     update(seconds) {
       sinceLast += seconds;
-      const isCoveting = world.coveted !== null;
+      const isCoveting = world.players.some(({ coveted }) => coveted !== null);
       const isTempted = isCoveting && !wasCoveting && sinceLast >= CLOSEST_SECONDS;
       wasCoveting = isCoveting;
       const isLeaving = world.events.some(({ type, isAsking }) => type === EVENT.BELL_RUNG && isAsking);
@@ -29,5 +29,5 @@ export function createMomentKeeper(world, moments, takePicture) {
 }
 
 function isCalm(world) {
-  return isStanding(world.hero) && world.party.every(({ sinceHurt }) => sinceHurt > CALM_SECONDS) && !inDanger(world);
+  return world.players.every(({ hero }) => isStanding(hero) && !inDanger(world, hero)) && world.party.every(({ sinceHurt }) => sinceHurt > CALM_SECONDS);
 }

@@ -13,7 +13,7 @@ const WEST = Math.PI;
 function watched({ at = [14, 10], facing = WEST, hero = [8, 10], party = ['hero'], ...map } = {}) {
   const world = createWorld(openMap({ sentries: [{ kind: 'hollow', route: [at], facing }], ...map }));
   aloneWith(world, ...party);
-  Object.assign(world.hero, { x: hero[0], y: hero[1] });
+  Object.assign(world.host.hero, { x: hero[0], y: hero[1] });
   return { world, sentry: world.foes[0] };
 }
 
@@ -46,7 +46,7 @@ test('a glimpse makes a sentry suspicious and is then forgotten', () => {
   const { world, sentry } = watched();
   run(world, 0.5);
   assert.ok(sentry.notice > 0);
-  world.hero.y = 1;
+  world.host.hero.y = 1;
   run(world, 5);
   assert.equal(sentry.notice, 0);
   assert.equal(sentry.awake, false);
@@ -75,9 +75,9 @@ test('a fern hides only one who sneaks', () => {
 test('a sneaking party moves slower and sneaks until told otherwise', () => {
   const walked = (...commands) => {
     const world = createWorld(openMap());
-    const start = world.hero.x;
+    const start = world.host.hero.x;
     run(world, 2, [...commands, steer({ moveX: 1 })]);
-    return world.hero.x - start;
+    return world.host.hero.x - start;
   };
   assert.ok(walked(SNEAK) < walked() * 0.6);
   assert.ok(walked(SNEAK, SNEAK) > walked(SNEAK) * 1.5);
@@ -87,7 +87,7 @@ test('a sword fells an unsuspecting sentry in one blow but not an alarmed one', 
   const strikeOnce = (changes) => {
     const { world, sentry } = watched({ at: [9.2, 10], facing: EAST });
     Object.assign(sentry, { speed: 0, damage: 0, ...changes });
-    world.bag.sword = 1;
+    world.host.bag.sword = 1;
     run(world, 0.2, [{ type: COMMAND.EQUIP, slot: 0, item: 'sword' }, steer({ attack: true })]);
     return sentry.health;
   };
@@ -148,7 +148,7 @@ test('a sentry that sees another fall raises the alarm and one looking away does
 
 test('an explosion alarms sentries out of its reach', () => {
   const { world, sentry } = watched({ at: [20, 10], facing: EAST });
-  world.bag.bomb = 1;
+  world.host.bag.bomb = 1;
   run(world, 1.5, [steer({ aimX: 13, aimY: 10 }), { type: COMMAND.APPLY, item: 'bomb' }]);
   assert.equal(sentry.awake, true);
   assert.equal(sentry.health, sentry.maxHealth);
@@ -173,7 +173,7 @@ test('a sentry that loses the party goes back to its post', () => {
   const { world, sentry } = watched({ width: 80 });
   run(world, 3);
   assert.equal(sentry.awake, true);
-  Object.assign(world.hero, { x: 75, y: 10 });
+  Object.assign(world.host.hero, { x: 75, y: 10 });
   run(world, 20);
   assert.equal(sentry.awake, false);
   assert.ok(distance(sentry, { x: 14, y: 10 }) < 1);
@@ -186,8 +186,8 @@ function chasing({ party = ['hero'], ...map } = {}) {
 }
 
 function slipAway(world, x, y) {
-  Object.assign(world.hero, { x, y });
-  world.sneaking = true;
+  Object.assign(world.host.hero, { x, y });
+  world.host.sneaking = true;
 }
 
 test('a sentry that loses sight of one who sneaks away goes where it saw them last, though they are elsewhere', () => {
@@ -211,11 +211,11 @@ test('a sentry that searches takes up the chase when it sees the party again', (
   slipAway(world, 2, 38);
   run(world, 4);
   const { interest } = sentry;
-  Object.assign(world.hero, { x: sentry.x + Math.cos(sentry.aim) * 4, y: sentry.y + Math.sin(sentry.aim) * 4 });
+  Object.assign(world.host.hero, { x: sentry.x + Math.cos(sentry.aim) * 4, y: sentry.y + Math.sin(sentry.aim) * 4 });
   run(world, 0.1);
   assert.ok(interest < sentry.patience);
   assert.ok(sentry.interest > interest);
-  assert.ok(distance(sentry, world.hero) < 5);
+  assert.ok(distance(sentry, world.host.hero) < 5);
 });
 
 test('running steps behind a wall keep a chase going', () => {
@@ -223,7 +223,7 @@ test('running steps behind a wall keep a chase going', () => {
     const { world, sentry } = chasing({ walls: [[14, 0, 15, 40]] });
     Object.assign(sentry, { x: 16, y: 20, speed: 0, damage: 0 });
     slipAway(world, 13, 16);
-    world.sneaking = sneaking;
+    world.host.sneaking = sneaking;
     run(world, 1.3, [steer({ moveY: 1 })]);
     return isLost(world);
   };
@@ -234,7 +234,7 @@ test('running steps behind a wall keep a chase going', () => {
 test('sentries return to their posts when the whole party is beaten', () => {
   const { world, sentry } = watched();
   Object.assign(sentry, { awake: true, interest: 60, x: 9, health: 3 });
-  world.hero.health = 0;
+  world.host.hero.health = 0;
   run(world, 3.5);
   assert.equal(sentry.awake, false);
   assert.equal(sentry.health, sentry.maxHealth);

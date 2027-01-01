@@ -10,18 +10,18 @@ import { createInventory } from './inventory.js';
 import { createSkills } from './skill-tree.js';
 import { pointsLeft } from '../shared/skills.js';
 
-export function createPanel(world, controls, tooltip, menu) {
-  const drag = createDrag();
-  const hotbar = createHotbar(world, controls, tooltip);
+export function createPanel({ scene, world, player, controls, tooltip, menu, canTurnSky }) {
+  const drag = createDrag(scene);
+  const hotbar = createHotbar(player, controls, tooltip);
   const turnTo = (page) => {
     const isShown = !page.view.hidden;
     for (const each of [inventory, skills]) each.view.hidden = true;
     page.view.hidden = isShown;
   };
-  const inventory = createInventory(world, controls, hotbar, drag, tooltip);
-  const skills = createSkills(world, controls, tooltip);
-  const exchange = createExchange(world, controls, tooltip);
-  const company = createCompany(world, controls, tooltip);
+  const inventory = createInventory(player, controls, hotbar, drag, tooltip);
+  const skills = createSkills(world, player, controls, tooltip);
+  const exchange = createExchange(world, player, controls, tooltip);
+  const company = createCompany(player, controls, tooltip);
   const action = (text, key, press, mark) => {
     const button = iconButton('action glyph', text, press, mark);
     tooltip.explain(button, () => ({ text, key }));
@@ -38,13 +38,13 @@ export function createPanel(world, controls, tooltip, menu) {
     element('div', 'slope'), waiting, sneak, autoAttack, bag, tree, element('div', 'slope'),
   );
   const board = element('div', 'board', hotbar.view, company.view);
-  const chart = createChart(world);
+  const chart = createChart(world, player);
   const panel = element('div', 'panel', chart.view, element('div', 'book', crest, board));
   const sky = iconButton('glyph', TEXT.menu.night, () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
   tooltip.explain(sky, () => ({ text: world.night ? TEXT.menu.day : TEXT.menu.night }));
-  menu.add(sky);
+  if (canTurnSky) menu.add(sky);
   const hud = element('div', 'hud', exchange.view, inventory.view, skills.view, panel);
-  document.body.append(hud);
+  scene.root.append(hud);
   hud.addEventListener('mousedown', (event) => event.preventDefault());
 
   controls.bind('KeyI', () => turnTo(inventory));
@@ -55,7 +55,7 @@ export function createPanel(world, controls, tooltip, menu) {
     exchange.close();
     menu.close();
   });
-  world.quick.forEach((_, index) => controls.bind(hotbar.keyOf(index), () => {
+  player.quick.forEach((_, index) => controls.bind(hotbar.keyOf(index), () => {
     const item = inventory.storedItemUnderPointer();
     if (item) hotbar.assign(index, item);
     else hotbar.use(index);
@@ -65,13 +65,13 @@ export function createPanel(world, controls, tooltip, menu) {
     update(seconds) {
       chart.update(seconds);
       write(sky, world.night ? MARK.NIGHT : MARK.DAY);
-      setHidden(waiting, world.party.length === 1);
+      setHidden(waiting, player.party.length === 1);
       company.update();
       hotbar.update();
-      setShare(sneak, world.sneaking ? 1 : 0);
+      setShare(sneak, player.sneaking ? 1 : 0);
       setShare(waiting, controls.isAnyoneWaiting() ? 1 : 0);
       setShare(autoAttack, controls.attacksByItself() ? 1 : 0);
-      countPoints(tree, pointsLeft(world));
+      countPoints(tree, pointsLeft(player));
       inventory.update();
       skills.update();
       exchange.update();

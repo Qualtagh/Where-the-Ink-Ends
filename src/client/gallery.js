@@ -1,11 +1,9 @@
-import { LANGUAGE, TEXT } from '../shared/texts.js';
+import { TEXT } from '../shared/texts.js';
+import { ageOf } from './age.js';
 import { element, iconButton, MARK, setHidden } from './icons.js';
 
-const AGO = new Intl.RelativeTimeFormat(LANGUAGE, { numeric: 'auto', style: 'short' });
-const UNITS = Object.freeze([['day', 86_400], ['hour', 3600], ['minute', 60]]);
-
 // Usable without a world, so that a world that cannot be opened can be left for an earlier moment of it.
-export function createGallery(tooltip, moments, returnTo) {
+export function createGallery({ root, signal }, tooltip, moments, returnTo) {
   let keeper = null;
   const shelf = element('div', 'shelf');
   const close = () => setHidden(view, true);
@@ -50,13 +48,13 @@ export function createGallery(tooltip, moments, returnTo) {
   };
   const view = element('section', 'gallery', shelf, iconButton('glyph leave', TEXT.moments.close, close, MARK.NO));
   close();
-  document.body.append(view);
+  root.append(view);
   window.addEventListener('pointerdown', ({ target }) => {
     if (!view.contains(target)) close();
-  });
+  }, { signal });
   window.addEventListener('keydown', ({ code }) => {
     if (code === 'Escape') close();
-  });
+  }, { signal });
 
   return {
     isOpen: () => !view.hidden,
@@ -68,10 +66,4 @@ export function createGallery(tooltip, moments, returnTo) {
       keeper = createdKeeper;
     },
   };
-}
-
-function ageOf(at) {
-  const seconds = (Date.now() - at) / 1000;
-  const [unit, length] = UNITS.find(([, each]) => seconds >= each) ?? UNITS.at(-1);
-  return seconds < 60 ? TEXT.moments.justNow : AGO.format(-Math.floor(seconds / length), unit);
 }

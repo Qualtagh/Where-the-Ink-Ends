@@ -2,6 +2,7 @@ import { isStanding, sees } from './combat.js';
 import { EVENT, ORDER } from './commands.js';
 import { arm, wearGear } from './gear.js';
 import { take } from './items.js';
+import { everyMember, gatherParty, own } from './players.js';
 import { propNear } from './props.js';
 import { gainInsight, INSIGHT, train } from './skills.js';
 import { say } from './speech.js';
@@ -9,6 +10,7 @@ import { TEXT } from './texts.js';
 import { PARTY, WON_BY } from './kinds.js';
 
 const FIRST_ID = 1e6;
+const PARTY_ROOM = 100;
 const RESCUE_REACH = 3.2;
 const CALL_REACH = 6;
 const HEARS_VISITORS = 5;
@@ -21,11 +23,15 @@ export const STRANGERS = Object.freeze({
   scribe: { wonBy: WON_BY.RESCUE, line: TEXT.scribe.rescued, calls: TEXT.scribe.calls },
 });
 
-export function createMember(placed) {
+export function heroIdFor(slot) {
+  return FIRST_ID + slot * PARTY_ROOM;
+}
+
+export function createMember(placed, id = null) {
   const slot = PARTY.findIndex(({ kind }) => kind === placed.kind);
   const facts = PARTY[slot];
   const member = {
-    ...facts, ...placed, id: FIRST_ID + slot, maxHealth: facts.health, order: { type: ORDER.FOLLOW },
+    ...facts, ...placed, id: id ?? FIRST_ID + slot, maxHealth: facts.health, order: { type: ORDER.FOLLOW },
     vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, sinceHurt: Infinity, wounds: 0, revival: 0, training: {},
   };
   arm(member, member.weapon);
@@ -34,14 +40,14 @@ export function createMember(placed) {
 }
 
 export function leaveStranger(world, placed) {
-  if ([...world.party, ...world.strangers].some(({ kind }) => kind === placed.kind)) return;
+  if ([...everyMember(world), ...world.strangers].some(({ kind }) => kind === placed.kind)) return;
   world.strangers.push(createMember(placed));
 }
 
 export function meetStrangers(world) {
   for (const stranger of [...world.strangers]) {
-    const isRescued = STRANGERS[stranger.kind].wonBy === WON_BY.RESCUE && !stranger.unseen && !stranger.blanked && hasVisitor(world, stranger);
-    if (isRescued) join(world, stranger);
+    const visitor = STRANGERS[stranger.kind].wonBy === WON_BY.RESCUE && !stranger.unseen && !stranger.blanked ? visitorOf(world, stranger) : null;
+    if (visitor) join(world, visitor.player, stranger);
   }
 }
 
@@ -81,28 +87,29 @@ function captiveBehind(world, wall) {
   ));
 }
 
-export function approach(world, stranger) {
+export function approach(world, player, stranger) {
   const { wonBy } = STRANGERS[stranger.kind];
-  if (wonBy !== WON_BY.RESCUE && take(world.bag, wonBy)) join(world, stranger);
+  if (wonBy !== WON_BY.RESCUE && take(player.bag, wonBy)) join(world, player, stranger);
   else world.events.push({ type: EVENT.PICTURES_SHOWN, source: stranger, words: wonBy === WON_BY.RESCUE ? ['door'] : [wonBy, 'to', 'heart'] });
 }
 
 // A gift has no other use, so there is never more of it than one stranger needs.
 export function isGiftWanted(world, item) {
   return world.strangers.some(({ kind }) => STRANGERS[kind].wonBy === item)
-    && !world.bag[item] && !world.drops.some((drop) => drop.item === item && !drop.blanked);
+    && !world.players.some(({ bag }) => bag[item]) && !world.drops.some((drop) => drop.item === item && !drop.blanked);
 }
 
-function hasVisitor(world, stranger) {
-  return world.party.some((member) => (
+function visitorOf(world, stranger) {
+  return world.party.find((member) => (
     isStanding(member) && Math.hypot(member.x - stranger.x, member.y - stranger.y) < RESCUE_REACH && sees(world, member, stranger)
   ));
 }
 
-function join(world, stranger) {
+function join(world, player, stranger) {
   world.strangers = world.strangers.filter((other) => other !== stranger);
-  world.party.push(stranger);
-  train(world, stranger);
+  own(player, stranger);
+  gatherParty(world);
+  train(player, stranger);
   gainInsight(world, INSIGHT.friend);
   world.events.push({ type: EVENT.JOINED, member: stranger });
   const { line } = STRANGERS[stranger.kind];

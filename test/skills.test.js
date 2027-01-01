@@ -3,10 +3,9 @@ import test from 'node:test';
 import { hurt } from '../src/shared/combat.js';
 import { COMMAND } from '../src/shared/commands.js';
 import { statsOf } from '../src/shared/gear.js';
-import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { BRANCHES, gainInsight, isBranchShown, isOpen, isWithinGrasp, pointsLeft, SKILLS } from '../src/shared/skills.js';
-import { addFoe, openMap, run, steer } from './field.js';
+import { addFoe, openMap, reopen, run, steer } from './field.js';
 
 const HERO = { kind: 'hero', x: 8, y: 10, weapon: 'sword' };
 const PLENTY = 5000;
@@ -25,7 +24,7 @@ function taught(...skills) {
   const world = settled();
   gainInsight(world, PLENTY);
   run(world, 0.02, skills.map(learn));
-  assert.deepEqual(world.learned, skills);
+  assert.deepEqual(world.host.learned, skills);
   return world;
 }
 
@@ -34,7 +33,7 @@ test('a fallen foe brings the party closer to a point, and a fallen person does 
     const world = alone();
     addFoe(world, kind, 9, 10, { health: 0 });
     run(world, 0.1);
-    return world.insight;
+    return world.host.insight;
   };
   assert.ok(insightFrom('hollow') > 0);
   assert.equal(insightFrom('warden'), 0);
@@ -43,21 +42,21 @@ test('a fallen foe brings the party closer to a point, and a fallen person does 
 test('a skill costs a point and asks for the one before it', () => {
   const world = alone();
   run(world, 0.02, [learn('might')]);
-  assert.deepEqual(world.learned, []);
+  assert.deepEqual(world.host.learned, []);
   gainInsight(world, 20);
-  assert.equal(pointsLeft(world), 1);
+  assert.equal(pointsLeft(world.host), 1);
   run(world, 0.02, [learn('quickness')]);
-  assert.deepEqual(world.learned, []);
+  assert.deepEqual(world.host.learned, []);
   run(world, 0.02, [learn('might')]);
-  assert.deepEqual(world.learned, ['might']);
-  assert.equal(pointsLeft(world), 0);
+  assert.deepEqual(world.host.learned, ['might']);
+  assert.equal(pointsLeft(world.host), 0);
 });
 
 test('before the calm land only the first skill of a branch can be learned', () => {
   const rush = (world) => {
     gainInsight(world, PLENTY);
     run(world, 0.02, [learn('might'), learn('quickness')]);
-    return world.learned;
+    return world.host.learned;
   };
   assert.deepEqual(rush(alone()), ['might']);
   assert.deepEqual(rush(settled()), ['might', 'quickness']);
@@ -65,41 +64,41 @@ test('before the calm land only the first skill of a branch can be learned', () 
 
 test('the branch of fire stays hidden until it is found', () => {
   const world = alone();
-  assert.equal(isBranchShown(world, branch('fire')), false);
-  world.opened.push('fire');
-  assert.equal(isBranchShown(world, branch('fire')), true);
+  assert.equal(isBranchShown(world.host, branch('fire')), false);
+  world.host.opened.push('fire');
+  assert.equal(isBranchShown(world.host, branch('fire')), true);
 });
 
 test('there is a point for every skill and none beyond', () => {
   const world = alone();
   gainInsight(world, PLENTY);
-  assert.equal(pointsLeft(world), Object.keys(SKILLS).length);
+  assert.equal(pointsLeft(world.host), Object.keys(SKILLS).length);
 });
 
 test('a book opens the branch of fire', () => {
   const world = alone({ props: [{ kind: 'books', x: 9, y: 10, teaches: 'fire', words: ['fire'] }] });
-  assert.equal(isWithinGrasp(world, 'fireproof'), false);
+  assert.equal(isWithinGrasp(world, world.host, 'fireproof'), false);
   const [{ id }] = world.props.values();
   run(world, 1, [{ type: COMMAND.USE, targetId: id }]);
-  assert.equal(isWithinGrasp(world, 'fireproof'), true);
+  assert.equal(isWithinGrasp(world, world.host, 'fireproof'), true);
 });
 
 test('building something opens the branch of hands, and an animal friend that of beasts', () => {
   const world = alone();
-  assert.equal(isOpen(world, branch('hands')), false);
-  world.bag.wall = 1;
+  assert.equal(isOpen(world.host, branch('hands')), false);
+  world.host.bag.wall = 1;
   run(world, 0.02, [{ type: COMMAND.BUILD, item: 'wall', x: 10, y: 10 }]);
-  assert.equal(isOpen(world, branch('hands')), true);
-  assert.equal(isOpen(world, branch('beasts')), false);
-  assert.equal(isOpen(createWorld(openMap()), branch('beasts')), true);
+  assert.equal(isOpen(world.host, branch('hands')), true);
+  assert.equal(isOpen(world.host, branch('beasts')), false);
+  assert.equal(isOpen(createWorld(openMap()).host, branch('beasts')), true);
 });
 
 test('skills change what the party can do', () => {
-  assert.ok(statsOf(taught('might').hero).attack.total > statsOf(alone().hero).attack.total * 1.1);
-  assert.ok(taught('hardiness').hero.maxHealth > alone().hero.maxHealth);
+  assert.ok(statsOf(taught('might').host.hero).attack.total > statsOf(alone().host.hero).attack.total * 1.1);
+  assert.ok(taught('hardiness').host.hero.maxHealth > alone().host.hero.maxHealth);
   const walked = (world) => {
     run(world, 2, [{ type: COMMAND.TOGGLE_SNEAK }, steer({ moveX: 1 })]);
-    return world.hero.x;
+    return world.host.hero.x;
   };
   assert.ok(walked(taught('softStep')) > walked(alone()) + 1);
 });
@@ -131,7 +130,7 @@ test('a finger gets the whirl with plain blows, and a mouse does not', () => {
 test('a finger gets the daze from a carried shield that is not raised, and a mouse does not', () => {
   const dazes = (aiming, gear = { offhand: 'shield' }, x = 9) => {
     const world = taught('hardiness', 'mending', 'parry');
-    world.hero.gear = gear;
+    world.host.hero.gear = gear;
     const foe = addFoe(world, 'hollow', x, 10, { speed: 0 });
     run(world, 0.1, [steer({ aiming, aimX: 12 })]);
     return foe.dazed > 0;
@@ -144,21 +143,21 @@ test('a finger gets the daze from a carried shield that is not raised, and a mou
 
 test('fire hurts less those who learned to bear it', () => {
   const burnt = (world) => {
-    hurt(world, world.hero, 10, 'fire');
-    return world.hero.maxHealth - world.hero.health;
+    hurt(world, world.host.hero, 10, 'fire');
+    return world.host.hero.maxHealth - world.host.hero.health;
   };
   const ready = alone();
   gainInsight(ready, PLENTY);
-  ready.opened.push('fire');
+  ready.host.opened.push('fire');
   run(ready, 0.02, [learn('fireproof')]);
   assert.ok(burnt(ready) < burnt(alone()) * 0.6);
 });
 
 test('skills last over a saved game', () => {
   const world = taught('hardiness');
-  world.hero.health = 12;
-  const reopened = readSave(writeSave(world), openMap({ party: [HERO] }));
-  assert.deepEqual(reopened.learned, ['hardiness']);
-  assert.equal(reopened.hero.maxHealth, world.hero.maxHealth);
-  assert.equal(reopened.hero.health, 12);
+  world.host.hero.health = 12;
+  const reopened = reopen(world, openMap({ party: [HERO] }));
+  assert.deepEqual(reopened.host.learned, ['hardiness']);
+  assert.equal(reopened.host.hero.maxHealth, world.host.hero.maxHealth);
+  assert.equal(reopened.host.hero.health, 12);
 });

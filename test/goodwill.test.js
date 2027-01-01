@@ -4,13 +4,12 @@ import { hurt } from '../src/shared/combat.js';
 import { COMMAND, EVENT } from '../src/shared/commands.js';
 import { AMENDS, GRUDGE } from '../src/shared/goodwill.js';
 import { foeAt, usableAt } from '../src/shared/pointing.js';
-import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { OFFERS } from '../src/shared/exchange.js';
 import { TEXT } from '../src/shared/texts.js';
 import { itemsFor } from '../src/shared/payment.js';
 import { covetedAt, markSpot } from '../src/shared/theft.js';
-import { distance, openMap, run, steer } from './field.js';
+import { distance, openMap, reopen, run, steer } from './field.js';
 
 const WEST = Math.PI;
 const EAST = 0;
@@ -21,7 +20,7 @@ function village({ facing = WEST, at = [14, 10], hero = [8, 10], folk = [], prop
 }
 
 // What is found may be put on at once.
-const countOf = ({ bag, party }, item) => (bag[item] ?? 0) + party.filter(({ gear }) => Object.values(gear).includes(item)).length;
+const countOf = ({ host: { bag, party } }, item) => (bag[item] ?? 0) + party.filter(({ gear }) => Object.values(gear).includes(item)).length;
 const touchGoods = (world, seconds, type = COMMAND.USE) => run(world, seconds, [{ type, targetId: [...world.props.keys()][0] }]);
 const openChest = (world, seconds = 0.5) => {
   touchGoods(world, 0.5);
@@ -59,7 +58,7 @@ test('only a theft makes the guards shout about a thief', () => {
 test('a single touch on what belongs to others takes nothing', () => {
   const { world } = village();
   touchGoods(world, 3);
-  assert.equal(world.coveted.thing.kind, 'chest');
+  assert.equal(world.host.coveted.thing.kind, 'chest');
   assert.equal(countOf(world, 'ring'), 0);
   assert.equal(world.grudge, null);
 });
@@ -87,7 +86,7 @@ test('what belongs to nobody is taken at once', () => {
 
 test('others\' crate is broken only at the second command', () => {
   const { world } = village({ facing: EAST, props: [{ kind: 'crate', x: 9, y: 10, owned: true }] });
-  world.bag.axe = 1;
+  world.host.bag.axe = 1;
   run(world, 0.1, [{ type: COMMAND.EQUIP, slot: 0, item: 'axe' }]);
   touchGoods(world, 2, COMMAND.FIGHT);
   const [crate] = world.props.values();
@@ -98,17 +97,17 @@ test('others\' crate is broken only at the second command', () => {
 
 test('a careless swing spares what belongs to others', () => {
   const { world } = village({ props: [{ kind: 'crate', x: 9, y: 10, owned: true }] });
-  world.bag.axe = 1;
+  world.host.bag.axe = 1;
   run(world, 1.5, [{ type: COMMAND.EQUIP, slot: 0, item: 'axe' }, steer({ attack: true, aimX: 9 })]);
   assert.equal(world.grudge, null);
 });
 
 test('a touch on the mark above the goods means the goods', () => {
   const { world } = village();
-  assert.equal(covetedAt(world, 9, 8.3), null);
+  assert.equal(covetedAt(world.host, 9, 8.3), null);
   touchGoods(world, 1);
-  const { x, y } = markSpot(world.coveted.thing);
-  assert.deepEqual(covetedAt(world, x, y - 0.5), { type: COMMAND.USE, targetId: world.coveted.thing.id });
+  const { x, y } = markSpot(world.host.coveted.thing);
+  assert.deepEqual(covetedAt(world.host, x, y - 0.5), { type: COMMAND.USE, targetId: world.host.coveted.thing.id });
 });
 
 test('theft behind a warden\'s back goes unnoticed', () => {
@@ -121,7 +120,7 @@ test('theft behind a warden\'s back goes unnoticed', () => {
 
 test('the noise of a vase draws a warden away and it comes back', () => {
   const { world, warden } = village();
-  world.bag.vase = 1;
+  world.host.bag.vase = 1;
   run(world, 5, [steer({ aimX: 13, aimY: 16 }), { type: COMMAND.APPLY, item: 'vase' }]);
   assert.ok(distance(warden, { x: 13, y: 16 }) < 2);
   run(world, 10);
@@ -131,7 +130,7 @@ test('the noise of a vase draws a warden away and it comes back', () => {
 
 test('a vase draws a blighted sentry too', () => {
   const { world, warden: sentry } = village({ hero: [5, 18], sentries: [{ kind: 'hollow', route: [[14, 10]], facing: EAST }] });
-  world.bag.vase = 1;
+  world.host.bag.vase = 1;
   run(world, 4, [{ type: COMMAND.TOGGLE_SNEAK }, steer({ aimX: 12, aimY: 14 }), { type: COMMAND.APPLY, item: 'vase' }]);
   assert.ok(distance(sentry, { x: 14, y: 10 }) > 1);
 });
@@ -140,7 +139,8 @@ test('a wrong can be paid for, a death cannot', () => {
   const elder = { kind: 'elder', x: 7, y: 10 };
   const payFor = (grudge) => {
     const { world } = village({ folk: [elder], at: [38, 3], facing: EAST });
-    Object.assign(world, { grudge, bag: { ...AMENDS } });
+    world.grudge = grudge;
+    world.host.bag = { ...AMENDS };
     run(world, 1.5, [{ type: COMMAND.USE, targetId: world.folk[0].id }]);
     return world.grudge;
   };
@@ -153,12 +153,13 @@ test('killing a warden is remembered as a death', () => {
   hurt(world, warden, 1000);
   run(world, 0.1);
   assert.equal(world.grudge, GRUDGE.DEATH);
-  assert.equal(readSave(writeSave(world), openMap()).grudge, GRUDGE.DEATH);
+  assert.equal(reopen(world, openMap()).grudge, GRUDGE.DEATH);
 });
 
 function market(bag, changes = {}) {
   const { world } = village({ folk: [{ kind: 'trader', x: 9, y: 10 }], props: [{ kind: 'chest', x: 30, y: 10, owned: true, holds: { shield: 1, potion: 1 } }] });
-  Object.assign(world, { bag: { ...bag }, ...changes });
+  Object.assign(world, changes);
+  world.host.bag = { ...bag };
   const buy = (item) => run(world, 0.05, [{ type: COMMAND.EXCHANGE, sourceId: world.folk[0].id, index: OFFERS.trader.findIndex((offer) => offer.item === item) }]);
   return { world, buy };
 }
@@ -170,7 +171,7 @@ test('trade takes the price and hands over the goods from the chest, while they 
   buy('shield');
   buy('shield');
   assert.equal(countOf(world, 'shield'), 1);
-  assert.deepEqual(world.bag, priceOf('shield'));
+  assert.deepEqual(world.host.bag, priceOf('shield'));
   assert.deepEqual([...world.props.values()][0].holds, { potion: 1 });
 });
 
@@ -178,17 +179,17 @@ test('different meals add up to one price', () => {
   const { world, buy } = market({ stew: 1, bread: 1 });
   buy('shield');
   assert.equal(countOf(world, 'shield'), 1);
-  assert.deepEqual(world.bag, {});
+  assert.deepEqual(world.host.bag, {});
 });
 
 test('worn clothes can be given in a trade, and spare ones take their place', () => {
   const { world, buy } = market({ coat: 1 });
-  world.hero.gear = { body: 'warmCoat' };
+  world.host.hero.gear = { body: 'warmCoat' };
   Object.assign([...world.props.values()][0].holds, { sword: 1 });
   buy('sword');
   assert.equal(countOf(world, 'warmCoat'), 0);
-  assert.equal(world.hero.gear.body, 'coat');
-  assert.equal(world.bag.sword, 1);
+  assert.equal(world.host.hero.gear.body, 'coat');
+  assert.equal(world.host.bag.sword, 1);
 });
 
 test('a map is sold only after the flight', () => {

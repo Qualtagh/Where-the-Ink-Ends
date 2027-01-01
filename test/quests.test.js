@@ -13,7 +13,7 @@ const spokenBy = (events, person) => events.filter(({ type, source }) => type ==
 function sisterOnRealMap() {
   const world = createWorld(createMap());
   const sister = world.folk.find(({ kind }) => kind === 'sister');
-  Object.assign(world.hero, { x: sister.x - 1, y: sister.y + 0.5 });
+  Object.assign(world.host.hero, { x: sister.x - 1, y: sister.y + 0.5 });
   const talk = () => run(world, 0.6, [{ type: COMMAND.USE, targetId: sister.id }]).filter(({ type }) => type === EVENT.SPOKE).map(({ line }) => line);
   return { world, talk };
 }
@@ -25,10 +25,10 @@ function brotherNearby({ hero = { x: 5, y: 10 }, others = [] } = {}) {
 
 test('the picture is thanked for at the first meeting too', () => {
   const { world, talk } = sisterOnRealMap();
-  world.bag.portrait = 1;
+  world.host.bag.portrait = 1;
   talk();
-  assert.ok([world.bag.scarf, ...world.party.map(({ gear }) => gear.charm)].some((worn) => worn === 1 || worn === 'scarf'));
-  assert.equal(world.bag.portrait, undefined);
+  assert.ok([world.host.bag.scarf, ...world.party.map(({ gear }) => gear.charm)].some((worn) => worn === 1 || worn === 'scarf'));
+  assert.equal(world.host.bag.portrait, undefined);
 });
 
 test('the death of another soldier of the ruin changes nothing for the sister', () => {
@@ -42,10 +42,10 @@ test('the death of the brother ends the quest and leaves the picture to the part
   const { world, talk } = sisterOnRealMap();
   world.foes.find(({ kind }) => kind === 'brother').health = 0;
   run(world, 0.1);
-  world.bag.portrait = 1;
+  world.host.bag.portrait = 1;
   talk();
   assert.equal(world.quests.brother, QUEST.FAILED);
-  assert.equal(world.bag.portrait, 1);
+  assert.equal(world.host.bag.portrait, 1);
 });
 
 test('the sister hears of her brother from one who has heard him, once', () => {
@@ -70,7 +70,7 @@ test('the brother is silent when nobody is near to hear', () => {
 
 test('the brother stays calm when another sentry raises the alarm', () => {
   const { world, brother } = brotherNearby({ others: [{ kind: 'hollow', route: [[11, 10]], facing: Math.PI }] });
-  world.hero.health = world.hero.maxHealth = 1e6;
+  world.host.hero.health = world.host.hero.maxHealth = 1e6;
   run(world, 4);
   assert.equal(world.foes[1].awake, true);
   assert.equal(brother.awake, false);
@@ -96,7 +96,7 @@ test('companions leave the brother alone', () => {
 });
 
 const swing = (world) => {
-  Object.assign(world.hero, { weapon: 'sword', reach: 1.8, damage: 5, health: 1e6, maxHealth: 1e6 });
+  Object.assign(world.host.hero, { weapon: 'sword', reach: 1.8, damage: 5, health: 1e6, maxHealth: 1e6 });
   run(world, 0.1, [steer({ aimX: 12, aimY: 10, aiming: true, attack: true })]);
 };
 

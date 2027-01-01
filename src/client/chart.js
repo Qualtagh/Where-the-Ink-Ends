@@ -19,7 +19,7 @@ const HERO = '#a8322a';
 const FRIEND = '#5a3a28';
 
 // The land around the hero, on a map that has to be found or bought first.
-export function createChart(world) {
+export function createChart(world, player) {
   const canvas = createCanvas(SIZE, SIZE);
   const ctx = context(canvas);
   const view = element('div', 'chart', canvas);
@@ -36,7 +36,7 @@ export function createChart(world) {
     return lands.get(land);
   };
   const draw = () => {
-    const { hero } = world;
+    const { hero } = player;
     const land = landAt(hero.y);
     const put = (image, x, y, height) => {
       const tall = height * UNIT;
@@ -54,13 +54,13 @@ export function createChart(world) {
     for (const { kind, x, y } of landmarks.sort((a, b) => a.y - b.y)) put(imageOf(kind), x, y, LANDMARKS[kind]);
     for (const { x, y } of firesOf(world)) put(imageOf('fire'), x, y, HEAD);
     for (const person of world.folk) if (!person.away && !person.blanked) put(imageOf(portraitOf(person)), person.x, person.y, HEAD);
-    for (const member of world.party) if (member !== hero) put(mark('●', FRIEND), member.x, member.y, 1.4);
+    for (const member of world.party) if (member !== hero) put(mark(member.player.hero === member ? '✦' : '●', FRIEND), member.x, member.y, member.player.hero === member ? 2.4 : 1.4);
     put(mark('✦', HERO), hero.x, hero.y, 3);
   };
   return {
     view,
     update(seconds) {
-      setHidden(view, !world.bag.map);
+      setHidden(view, !player.bag.map);
       age += seconds;
       if (view.hidden || age < REDRAWN_EVERY) return;
       age = 0;

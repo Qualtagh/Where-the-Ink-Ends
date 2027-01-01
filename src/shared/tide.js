@@ -67,6 +67,12 @@ export function advanceTide(world, dt) {
   raid(world, dt);
 }
 
+// Moves the edge to where the host of a shared world says it is.
+export function moveTide(world, tide) {
+  world.tide = tide;
+  coverLand(world);
+}
+
 export function pushTideBack(world) {
   world.tideOwed += NEST_CLEARS;
 }

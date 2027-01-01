@@ -34,11 +34,11 @@ export function statsOf(member, { weapon, gear } = member) {
   };
 }
 
-export function equip(world, member, item) {
-  if (!isGear(item) || !canWear(member, item) || !take(world.bag, item)) return;
+export function equip({ bag }, member, item) {
+  if (!isGear(item) || !canWear(member, item) || !take(bag, item)) return;
   const { place } = ITEMS[item];
   const replaced = place === PLACE.HAND ? member.weapon : member.gear[place];
-  if (ITEMS[replaced]) put(world.bag, replaced);
+  if (ITEMS[replaced]) put(bag, replaced);
   const { weapon, gear } = outfitWith(member, item);
   arm(member, weapon);
   member.keptBare = placesKeptBare(member).filter((bare) => bare !== place);
@@ -52,30 +52,30 @@ export function outfitWithout({ weapon, gear }, item) {
   };
 }
 
-export function unequip(world, member, place) {
+export function unequip({ bag }, member, place) {
   if (place === PLACE.HAND) {
-    putWeaponAway(world, member);
+    putWeaponAway(bag, member);
     return;
   }
   const { [place]: removed, ...rest } = member.gear;
   if (!removed) return;
-  put(world.bag, removed);
+  put(bag, removed);
   wearGear(member, rest);
   keepBare(member, place);
 }
 
 // What was worn is given away, and something from the bag takes its place.
-export function undress(world, member, item) {
+export function undress(player, member, item) {
   const { weapon, gear } = outfitWithout(member, item);
   arm(member, weapon);
   wearGear(member, gear);
-  const spare = Object.keys(world.bag).find((other) => ITEMS[other].place === ITEMS[item].place && canWear(member, other) && hasUseFor(member, other));
-  if (spare) equip(world, member, spare);
+  const spare = Object.keys(player.bag).find((other) => ITEMS[other].place === ITEMS[item].place && canWear(member, other) && hasUseFor(member, other));
+  if (spare) equip(player, member, spare);
 }
 
-function putWeaponAway(world, member) {
+function putWeaponAway(bag, member) {
   if (!ITEMS[member.weapon]) return;
-  put(world.bag, member.weapon);
+  put(bag, member.weapon);
   arm(member, BARE_HANDS);
   keepBare(member, PLACE.HAND);
 }
@@ -93,10 +93,10 @@ function qualitiesOf({ training = {} }, gear) {
   return { armour: total('armour'), might: total('might'), haste: total('haste'), mends: total('mends'), hush: total('hush'), quick: total('quick') };
 }
 
-export function wearFound(world, item) {
-  const { hero, party } = world;
+export function wearFound(player, item) {
+  const { hero, party } = player;
   const wearer = [hero, ...party.filter((member) => member !== hero)].find((member) => canWear(member, item) && hasUseFor(member, item));
-  if (wearer) equip(world, wearer, item);
+  if (wearer) equip(player, wearer, item);
 }
 
 function hasUseFor(member, item) {

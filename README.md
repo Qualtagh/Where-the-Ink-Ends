@@ -63,11 +63,20 @@ Auto-attack starts on with a touch screen and off with a mouse, and the browser 
 
 The server listens on port 4173. Set `PORT` or pass `--port` to use another port.
 
-A new world begins with the hero's name and look: gender, face, haircut, facial hair, and the colours of skin, hair and eyes, ready or freely mixed. They hold for the whole world.
+## Characters, games and co-op
 
-The world is saved by itself in the browser's local storage, every ten seconds and whenever the page is hidden or closed, and the game opens where it was left.
+The game opens with the choice of a character, or with the making of one if there are none: gender, face, haircut, facial hair, and the colours of skin, hair and eyes, ready or freely mixed. A character keeps its name, look, experience and skills, and takes them to every game, alone or with others. Items and companions stay in the game where they were found.
 
-The open book in the corner menu shows earlier moments to return to. Up to six are marked by themselves: every three minutes while all is calm, and just before the hero lays hands on what belongs to others, and when the bell in the north is first touched. The older they are, the further apart they lie. Up to five more are kept by hand with the bookmark. Returning marks the present as well, so it can be taken back. The world stands still while the book is open.
+Then the player plays alone, hosts a game, or joins one. Playing alone and hosting share the same saved games, so any game can be opened either way.
+
+- **Hosting:** the letter in the corner menu shows a six-character code and copies a link. Up to 8 characters have a place in one game, and a place is kept for good. Whoever leaves takes their companions along, and finds them and their items again on coming back.
+- **Joining:** open the link or type the code. A newcomer starts where the host would wake after a defeat. After a lost connection the game joins again by itself.
+
+The world runs in the browser of the host and is saved only there. The browsers talk to each other directly over WebRTC. To find each other they use the free public broker of [PeerJS](https://peerjs.com/) (`src/client/net/broker.js`) and the STUN servers of Google and Cloudflare (`src/client/net/link.js`). There is no relay, so two strict networks, such as some mobile ones, may fail to connect.
+
+A game is saved by itself in the browser's local storage, every ten seconds and whenever the page is hidden or closed. Earlier moments give way when the storage is full.
+
+The open book in the corner menu shows earlier moments to return to. Up to six are marked by themselves: every three minutes while all is calm, and just before the hero lays hands on what belongs to others, and when the bell in the north is first touched. The older they are, the further apart they lie. Up to five more are kept by hand with the bookmark. Returning marks the present as well, so it can be taken back. The world stands still while the book is open, unless others play along. Guests come along to an earlier moment or to a new world.
 
 `npm test` runs the tests.
 

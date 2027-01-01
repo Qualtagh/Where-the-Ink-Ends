@@ -13,23 +13,23 @@ import { addFoe, aloneWith, distance, FRAME, openMap, run, steer, wholeParty } f
 test('the hero does not walk through a wall', () => {
   const world = createWorld(openMap({ walls: [[8, 0, 9, 20]] }));
   run(world, 4, [steer({ moveX: 1 })]);
-  assert.ok(world.hero.x < 8);
+  assert.ok(world.host.hero.x < 8);
 });
 
 test('the hero slides around a stump however he meets it', () => {
   for (let y = 9; y <= 11; y += 0.1) {
     const world = createWorld(openMap({ walls: [[8, 9.5, 8.5, 10.5]] }));
     aloneWith(world, 'hero');
-    Object.assign(world.hero, { x: 6, y });
+    Object.assign(world.host.hero, { x: 6, y });
     run(world, 3, [steer({ moveX: 1 })]);
-    assert.ok(world.hero.x > 12, `jammed at height ${y.toFixed(1)}`);
+    assert.ok(world.host.hero.x > 12, `jammed at height ${y.toFixed(1)}`);
   }
 });
 
 test('companions keep up with the hero', () => {
   const world = createWorld(openMap());
   run(world, 5, [steer({ moveX: 1 })]);
-  assert.ok(world.party.every((member) => distance(member, world.hero) < 8));
+  assert.ok(world.party.every((member) => distance(member, world.host.hero) < 8));
 });
 
 test('a companion goes around a wall to its post', () => {
@@ -47,13 +47,13 @@ test('a called companion returns to the hero', () => {
   run(world, 1, [{ type: COMMAND.WAIT, slots: [1] }]);
   assert.ok(distance(guard, { x: 22, y: 10 }) < 1);
   run(world, 5, [{ type: COMMAND.FOLLOW, slots: [1] }]);
-  assert.ok(distance(guard, world.hero) < 4);
+  assert.ok(distance(guard, world.host.hero) < 4);
 });
 
 test('an arrow stops at a wall', () => {
   const world = createWorld(openMap({ walls: [[10, 8, 11, 12]] }));
   aloneWith(world, 'hero');
-  Object.assign(world.hero, { x: 6, y: 10 });
+  Object.assign(world.host.hero, { x: 6, y: 10 });
   const foe = addFoe(world, 'rhino', 14, 10, { speed: 0 });
   run(world, 1, [steer({ attack: true })]);
   assert.equal(foe.health, foe.maxHealth);
@@ -140,7 +140,7 @@ test('the party can walk from the camp to every nest', () => {
   step(world, FRAME);
   for (const nest of world.nests) {
     const [, guard] = world.party;
-    Object.assign(guard, { x: world.hero.x, y: world.hero.y, health: 1e6, maxHealth: 1e6, damage: 0 });
+    Object.assign(guard, { x: world.host.hero.x, y: world.host.hero.y, health: 1e6, maxHealth: 1e6, damage: 0 });
     guard.speed = 20;
     guard.order = { type: ORDER.STAY, x: nest.x, y: nest.y, heroWasAway: false };
     run(world, 12);
@@ -161,12 +161,12 @@ test('the chest of the outpost can be reached from the camp', () => {
   const { world, useThing, thingsIn } = heroOnRealMap();
   const [chest] = thingsIn(OUTPOST, 'chest');
   useThing(chest, 20);
-  assert.equal(chest.opened, true, `stopped at ${world.hero.x.toFixed(1)}, ${world.hero.y.toFixed(1)}`);
+  assert.equal(chest.opened, true, `stopped at ${world.host.hero.x.toFixed(1)}, ${world.host.hero.y.toFixed(1)}`);
 });
 
 test('lighting the candles as the outpost shows them opens the way to the secret chest', () => {
   const { world, useThing, thingsIn } = heroOnRealMap();
-  const { hero } = world;
+  const { hero } = world.host;
   const secretChest = thingsIn(CAVE, 'chest').find(({ holds }) => holds.wand);
   const candles = thingsIn(CAVE, 'candle').sort((a, b) => a.x - b.x);
   const [door] = thingsIn(CAVE, 'secretDoor');
@@ -197,6 +197,6 @@ test('the picture in the ruin and the chest of the storehouse can be reached fro
     const chest = thingsIn(plan, 'chest').find((each) => each.holds[holds]);
     useThing(chest, 8);
     if (chest.owned) useThing(chest, 2);
-    assert.equal(chest.opened, true, `${holds}: stopped at ${world.hero.x.toFixed(1)}, ${world.hero.y.toFixed(1)}`);
+    assert.equal(chest.opened, true, `${holds}: stopped at ${world.host.hero.x.toFixed(1)}, ${world.host.hero.y.toFixed(1)}`);
   }
 });

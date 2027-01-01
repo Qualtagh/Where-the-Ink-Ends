@@ -1,7 +1,7 @@
 import { attack, foeNear, isHostile, isStanding, LARGEST_FOE, sees } from './combat.js';
 import { ORDER } from './commands.js';
 import { forEachNear } from './crowd.js';
-import { arrive, homeOf } from './flight.js';
+import { arrive } from './flight.js';
 import { pathToCool } from './flow.js';
 import { isFleeing } from './gate.js';
 import { coolLine } from './grid.js';
@@ -10,8 +10,8 @@ import { isAnimal, TEMPER } from './kinds.js';
 import { openSpotNear } from './map.js';
 import { face, faceAhead, fleeHeat, stand, travel, walkAroundCorners, walkToward } from './motion.js';
 import { hash } from './noise.js';
+import { wakingSpot } from './players.js';
 import { canHarm, girthOf, PROP_KINDS } from './props.js';
-import { roadX } from './road.js';
 import { endSecondAction, readySecondAction, SECOND_PACE } from './second-action.js';
 import { knows } from './skills.js';
 import { isUsable, useThing } from './uses.js';
@@ -53,19 +53,29 @@ const REST_DELAY = 5;
 const REST_RATE = 0.06;
 const DANGER_REACH = 3.5;
 const WAKE_DELAY = 3;
-const WAKES_BEFORE_BLANK = 4;
+const RESCUE_SECONDS = 12;
 
-export function commandHero(world, steering, dt) {
-  const { hero } = world;
-  hero.gait = isRunning(world) ? RUN : usualGait(world);
+function gaitOfHero(player) {
+  return (isRunning(player) ? RUN : usualGait(player)) * (player.steering.second ? SECOND_PACE : 1);
+}
+
+// The step a player's own machine takes at once, without waiting for the host.
+export function foreseeStep(world, player, dt) {
+  const { hero, steering } = player;
+  hero.gait = gaitOfHero(player);
+  walkAroundCorners(world, hero, steering.moveX, steering.moveY, dt);
+  if (steering.aiming) face(hero, { x: steering.aimX, y: steering.aimY });
+  else if (steering.moveX !== 0 || steering.moveY !== 0) faceAhead(hero);
+}
+
+export function commandHero(world, player, dt) {
+  const { hero, steering } = player;
+  hero.gait = gaitOfHero(player);
   if (!isStanding(hero)) {
     hero.order = { type: ORDER.FOLLOW };
     return;
   }
-  if (steering.second) {
-    readySecondAction(hero, dt);
-    hero.gait *= SECOND_PACE;
-  }
+  if (steering.second) readySecondAction(hero, dt);
   moveHero(world, hero, steering, dt);
   if (steering.second) return;
   if (hero.guarding || hero.strain > 0) endSecondAction(world, hero, { x: steering.aimX, y: steering.aimY });
@@ -98,7 +108,7 @@ function pursueOwnGoal(world, hero, dt) {
   const { type, target } = hero.order;
   if (type === ORDER.FETCH) return runErrand(world, hero, target, dt);
   if (type === ORDER.STRIKE) {
-    if (!isStanding(target) || target.gone || !canHarm(world, hero, target)) return false;
+    if (!isStanding(target) || target.gone || !canHarm(hero, target)) return false;
     face(hero, target);
     if (closeIn(world, hero, target, dt)) return true;
     stand(world, hero, dt);
@@ -112,9 +122,11 @@ function pursueOwnGoal(world, hero, dt) {
 }
 
 export function commandCompanion(world, ally, slot, dt) {
-  ally.gait = usualGait(world);
+  const { player } = ally;
+  const { hero } = player;
+  ally.gait = usualGait(player);
   if (fleeHeat(world, ally, dt) || dodge(world, ally, dt)) return;
-  if (hasPost(ally) && isReleased(world.hero, ally)) ally.order = { type: ORDER.FOLLOW };
+  if (hasPost(ally) && isReleased(hero, ally)) ally.order = { type: ORDER.FOLLOW };
   const patient = fallenFriend(world, ally);
   if (patient) {
     goTo(world, ally, patient, REVIVE_REACH * 0.7, dt);
@@ -135,13 +147,13 @@ export function commandCompanion(world, ally, slot, dt) {
     goTo(world, ally, spot, ARRIVED, dt);
     return;
   }
-  if (world.sneaking) {
+  if (player.sneaking) {
     goTo(world, ally, spot, ARRIVED, dt);
     return;
   }
-  const calm = Math.hypot(world.hero.vx, world.hero.vy) < 1 && Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) < STROLL_REACH + 1.5;
+  const calm = Math.hypot(hero.vx, hero.vy) < 1 && Math.hypot(hero.x - ally.x, hero.y - ally.y) < STROLL_REACH + 1.5;
   if (calm && ally.temper !== TEMPER.FOLLOW) ally.gait = STROLL;
-  if (Math.hypot(world.hero.x - ally.x, world.hero.y - ally.y) > CATCH_UP_FROM) ally.gait = isRunning(world) ? CATCH_UP_RUNNING : CATCH_UP;
+  if (Math.hypot(hero.x - ally.x, hero.y - ally.y) > CATCH_UP_FROM) ally.gait = isRunning(player) ? CATCH_UP_RUNNING : CATCH_UP;
   goTo(world, ally, spot, ARRIVED, dt);
 }
 
@@ -158,26 +170,33 @@ function isRunning({ steering, sneaking }) {
   return steering.running && !sneaking;
 }
 
-function usualGait(world) {
-  return world.sneaking ? sneakPace(world) : 1;
+function usualGait(player) {
+  return player.sneaking ? sneakPace(player) : 1;
 }
 
 export function tendFallen(world, dt) {
-  const { party } = world;
-  for (const member of party) {
+  for (const member of world.party) {
     if (isStanding(member)) continue;
-    const helped = (isAnimal(member.kind) && knows(world, 'nineLives')) || party.some((other) => isStanding(other) && Math.hypot(other.x - member.x, other.y - member.y) < REVIVE_REACH);
+    const helped = (isAnimal(member.kind) && knows(member.player, 'nineLives')) || isFriendNear(world, member, REVIVE_REACH);
     member.revival = helped ? member.revival + dt / REVIVE_SECONDS : Math.max(0, member.revival - dt / REVIVE_SECONDS);
     if (member.revival < 1) continue;
     member.health = member.maxHealth * REVIVED_SHARE;
     member.revival = 0;
   }
-  if (party.some(isStanding)) {
-    world.sinceDefeat = 0;
-    return;
+  for (const player of world.players) {
+    if (player.party.some(isStanding)) {
+      player.sinceDefeat = 0;
+      continue;
+    }
+    player.sinceDefeat += dt;
+    // Another player close by gets time to help.
+    const delay = player.party.some((member) => isFriendNear(world, member, RESCUE_REACH)) ? RESCUE_SECONDS : WAKE_DELAY;
+    if (player.sinceDefeat >= delay) wakeUp(world, player);
   }
-  world.sinceDefeat += dt;
-  if (world.sinceDefeat >= WAKE_DELAY) wakeUp(world);
+}
+
+function isFriendNear(world, { x, y }, reach) {
+  return world.party.some((other) => isStanding(other) && Math.hypot(other.x - x, other.y - y) < reach);
 }
 
 export function rest(world, member, dt) {
@@ -189,33 +208,20 @@ export function rest(world, member, dt) {
 }
 
 export function findCamp(world) {
-  const { hero, map } = world;
+  const { host: { hero }, map } = world;
   if (!world.campFound) world.campFound = map.fires.some(({ x, y, light }) => Math.hypot(hero.x - x, hero.y - y) < light);
 }
 
-// Whoever falls before finding the camp wakes back on the road, ahead of the blank.
-function wakingPlace(world) {
-  const { campFound, front, map: { begins } } = world;
-  if (campFound || !begins) return homeOf(world);
-  const y = Math.min(begins.y, front - WAKES_BEFORE_BLANK);
-  return { x: roadX(y), y };
-}
-
-function wakingSpot(world, slot) {
-  const { x, y } = wakingPlace(world);
-  return openSpotNear(world.map.grid, x + (slot - 2) * 1.3, y + (slot % 2) * 0.9);
-}
-
-function wakeUp(world) {
+function wakeUp(world, player) {
   if (isFleeing(world)) {
-    arrive(world, true);
+    if (!world.party.some(isStanding)) arrive(world, true);
     return;
   }
-  world.sinceDefeat = 0;
-  world.party.forEach((member, slot) => {
-    Object.assign(member, wakingSpot(world, slot), { health: member.maxHealth, wounds: 0, revival: 0, vx: 0, vy: 0 });
+  player.sinceDefeat = 0;
+  for (const member of player.party) {
+    Object.assign(member, wakingSpot(world, member), { health: member.maxHealth, wounds: 0, revival: 0, vx: 0, vy: 0 });
     member.order = { type: ORDER.FOLLOW };
-  });
+  }
 }
 
 function hasPost({ order }) {
@@ -250,7 +256,7 @@ function runErrand(world, actor, thing, dt) {
   }
   face(actor, thing);
   stand(world, actor, dt);
-  useThing(world, thing);
+  useThing(world, actor.player, thing);
   return false;
 }
 
@@ -280,7 +286,7 @@ function isPreyFor(ally, foe) {
 
 function chooseFoe(world, ally) {
   const posted = hasPost(ally);
-  const centre = posted ? ally.order : world.hero;
+  const centre = posted ? ally.order : ally.player.hero;
   const outnumbered = !posted && countFoes(world, ally) > ally.nerve;
   const limit = posted ? Math.max(POST_REACH, ally.reach) : outnumbered ? CLOSE_RANKS : ally.boldness;
   if (Math.hypot(ally.x - centre.x, ally.y - centre.y) > limit + BREAK_AWAY) return null;
@@ -327,7 +333,7 @@ function hasCoolRetreat(world, ally, foe, distance) {
 }
 
 function takeCover(world, ally, threat, dt) {
-  const { hero } = world;
+  const { hero } = ally.player;
   const angle = Math.atan2(hero.y - threat.y, hero.x - threat.x);
   goTo(world, ally, { x: hero.x + Math.cos(angle) * COVER_DISTANCE, y: hero.y + Math.sin(angle) * COVER_DISTANCE }, ARRIVED, dt);
   if (ally.cooldown <= 0 && Math.hypot(threat.x - ally.x, threat.y - ally.y) < ally.reach) attack(world, ally, threat, threat);
@@ -335,12 +341,12 @@ function takeCover(world, ally, threat, dt) {
 
 function restingSpot(world, ally, slot) {
   if (hasPost(ally)) return ally.order;
-  const { hero } = world;
-  if (world.sneaking) return ringSpot(hero, slot, SNEAK_RING);
-  if (ally.temper === TEMPER.PATROL) return around(world, world.time * PATROL_TURN, PATROL_RING);
+  const { hero } = ally.player;
+  if (ally.player.sneaking) return ringSpot(hero, slot, SNEAK_RING);
+  if (ally.temper === TEMPER.PATROL) return around(world, hero, world.time * PATROL_TURN, PATROL_RING);
   if (ally.temper === TEMPER.ROAM) {
     const turn = Math.floor(world.time / ROAM_SECONDS);
-    return around(world, hash(turn, slot) * Math.PI * 2, 1.5 + hash(slot, turn) * (ROAM_REACH - 1.5));
+    return around(world, hero, hash(turn, slot) * Math.PI * 2, 1.5 + hash(slot, turn) * (ROAM_REACH - 1.5));
   }
   return ringSpot(hero, slot, FOLLOW_RING);
 }
@@ -350,9 +356,8 @@ function ringSpot(hero, slot, radius) {
   return { x: hero.x + Math.cos(angle) * radius, y: hero.y + Math.sin(angle) * radius * 0.8 };
 }
 
-function around(world, angle, distance) {
-  const { hero, map } = world;
-  return openSpotNear(map.grid, hero.x + Math.cos(angle) * distance, hero.y + Math.sin(angle) * distance * 0.8);
+function around(world, hero, angle, distance) {
+  return openSpotNear(world.map.grid, hero.x + Math.cos(angle) * distance, hero.y + Math.sin(angle) * distance * 0.8);
 }
 
 function goTo(world, ally, goal, near, dt) {
@@ -362,6 +367,6 @@ function goTo(world, ally, goal, near, dt) {
     return;
   }
   if (hasPost(ally)) travel(world, ally, spot, dt);
-  else walkToward(world, ally, spot, world.heroFlow, dt);
+  else walkToward(world, ally, spot, ally.player.heroFlow, dt);
   if (Math.hypot(ally.vx, ally.vy) > 0.5) faceAhead(ally);
 }

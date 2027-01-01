@@ -16,7 +16,7 @@ import { CAMP_PLACE, CAMP_SPOTS } from '../src/shared/refugee-camp.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { TIDE } from '../src/shared/tide.js';
-import { addFoe, distance, run, steer, wholeParty } from './field.js';
+import { addFoe, distance, reopen, run, steer, wholeParty } from './field.js';
 
 const MARGIN = 1;
 
@@ -31,7 +31,7 @@ function village(party = [{ kind: 'hero', x: 29.4, y: 30 }]) {
 const bellOf = (world) => [...world.props.values()].find(({ kind }) => kind === 'bell');
 const ring = (world) => {
   const bell = bellOf(world);
-  Object.assign(world.hero, { x: bell.x - 1, y: bell.y + 1 });
+  Object.assign(world.host.hero, { x: bell.x - 1, y: bell.y + 1 });
   return run(world, 2, [{ type: COMMAND.USE, targetId: bell.id }]);
 };
 
@@ -46,7 +46,7 @@ function fleeing(world = village(), seconds = 0) {
 }
 
 const enterGate = (world) => {
-  Object.assign(world.hero, { x: GATE.x, y: GATE.y });
+  Object.assign(world.host.hero, { x: GATE.x, y: GATE.y });
   return run(world, 0.05);
 };
 const linesOf = (events) => events.filter(({ type }) => type === EVENT.SPOKE).map(({ line }) => line);
@@ -78,7 +78,7 @@ test('the bell warns once before it calls anyone', () => {
 
 test('whoever touches the bell says the warning', () => {
   const world = village();
-  assert.equal(ring(world).find(({ type }) => type === EVENT.SPOKE).source, world.hero);
+  assert.equal(ring(world).find(({ type }) => type === EVENT.SPOKE).source, world.host.hero);
 });
 
 test('the blank never comes to the bell before the flight', () => {
@@ -94,23 +94,23 @@ test('a hero who sets out from the bell at once reaches the gate on foot', () =>
   const world = village();
   world.tide = TIDE.west;
   fleeing(world);
-  world.hero.order = { type: ORDER.GO, x: GATE.x, y: GATE.y, stalled: 0, fromX: world.hero.x, fromY: world.hero.y };
+  world.host.hero.order = { type: ORDER.GO, x: GATE.x, y: GATE.y, stalled: 0, fromX: world.host.hero.x, fromY: world.host.hero.y };
   run(world, 20);
   assert.ok(isSettled(world));
-  assert.ok(distance(world.hero, ARRIVAL) < distance(world.hero, CAMP_SPOTS.infirmary));
+  assert.ok(distance(world.host.hero, ARRIVAL) < distance(world.host.hero, CAMP_SPOTS.infirmary));
 });
 
 test('the horde comes and the fire no longer keeps it off', () => {
   const world = fleeing(village(), FLIGHT.surge);
-  Object.assign(world.hero, { x: 27.5, y: 32 });
+  Object.assign(world.host.hero, { x: 27.5, y: 32 });
   run(world, 25);
-  assert.ok(world.hero.health < world.hero.maxHealth || isSettled(world));
+  assert.ok(world.host.hero.health < world.host.hero.maxHealth || isSettled(world));
 });
 
 test('the villagers run through the gate by themselves', () => {
   const world = fleeing();
   run(world, 0.05);
-  world.hero.health = world.hero.maxHealth = 1e6;
+  world.host.hero.health = world.host.hero.maxHealth = 1e6;
   run(world, 40);
   assert.deepEqual(world.folk.filter(({ kind, away }) => !away && !ROYALS.includes(kind)), []);
   assert.ok(world.foes.filter(({ kind }) => kind === 'warden').every(({ blanked }) => blanked));
@@ -158,7 +158,7 @@ test('an old woman who has not reached her cow when the gate opens still goes fo
 
 test('the soldiers go out to fight a beast that threatens those on their way', () => {
   const world = calmFlight(JUST_BEFORE_OPENING);
-  Object.assign(world.hero, { x: 27, y: 32 });
+  Object.assign(world.host.hero, { x: 27, y: 32 });
   const beast = addFoe(world, 'rhino', 29, 32, { storms: true, speed: 0, charges: false, damage: 0, health: 1e6 });
   world.foes = [beast];
   run(world, 5);
@@ -186,10 +186,10 @@ test('nobody who flees falls to the horde', () => {
 test('the flight teaches nothing for what the others fell', () => {
   const world = calmFlight(JUST_BEFORE_OPENING);
   world.foes = [addFoe(world, 'rhino', 30, 31)];
-  const { insight } = world;
+  const { insight } = world.host;
   hurt(world, world.foes[0], 1000, undefined, personOf(world, 'knight'));
   run(world, 0.05);
-  assert.equal(world.insight, insight);
+  assert.equal(world.host.insight, insight);
 });
 
 test('nobody passes before the gate is open', () => {
@@ -200,7 +200,7 @@ test('nobody passes before the gate is open', () => {
 
 test('walking into the upper part of the gate counts as going through', () => {
   const world = fleeing(village(), FLIGHT.opens);
-  Object.assign(world.hero, { x: GATE.x + 4, y: GATE.y - 2.5 });
+  Object.assign(world.host.hero, { x: GATE.x + 4, y: GATE.y - 2.5 });
   run(world, 1.5, [steer({ moveX: -1 })]);
   assert.ok(isSettled(world));
 });
@@ -228,29 +228,29 @@ test('a companion who fell is carried out alive but wounded', () => {
 
 test('a party that falls to the horde wakes in the refuge', () => {
   const world = fleeing(village(), FLIGHT.closes);
-  world.hero.health = 0;
+  world.host.hero.health = 0;
   run(world, 4);
   assert.ok(isSettled(world));
-  assert.ok(world.hero.health > 0 && world.hero.wounds > 0);
+  assert.ok(world.host.hero.health > 0 && world.host.hero.wounds > 0);
 });
 
 test('someone who outlasts the horde is fetched in the end', () => {
   const world = fleeing(village(), FLIGHT.rescue);
-  assert.ok(isSettled(world) && world.hero.health > 0);
+  assert.ok(isSettled(world) && world.host.hero.health > 0);
 });
 
 test('whoever falls later wakes at home in the refuge', () => {
   const world = fleeing(village(), FLIGHT.opens);
   enterGate(world);
-  world.hero.health = 0;
+  world.host.hero.health = 0;
   run(world, 4);
-  assert.ok(world.hero.health > 0 && distance(world.hero, HOME) < 5);
+  assert.ok(world.host.hero.health > 0 && distance(world.host.hero, HOME) < 5);
 });
 
 test('nothing hunts in the refuge by night', () => {
   const world = fleeing(village(), FLIGHT.opens);
   enterGate(world);
-  Object.assign(world.hero, { x: 22, y: 160 });
+  Object.assign(world.host.hero, { x: 22, y: 160 });
   world.night = true;
   world.untilOuting = 0;
   run(world, 3);
@@ -271,12 +271,12 @@ test('a theft is forgotten after the flight and a death is not', () => {
 test('a flight goes on after reopening and the refuge stays settled', () => {
   const world = fleeing(village(), FLIGHT.opens);
   run(world, 3);
-  const reopened = readSave(writeSave(world));
+  const reopened = reopen(world);
   assert.equal(reopened.flight.time, world.flight.time);
   assert.ok(reopened.foes.some(({ storms }) => storms));
   run(reopened, 1, [steer({})]);
   enterGate(reopened);
-  const settled = readSave(writeSave(reopened));
+  const settled = reopen(reopened);
   assert.ok(isSettled(settled));
   assert.equal(settled.props.size, reopened.props.size);
   assert.ok(isBlank(settled.map.grid, 27, 31));
@@ -285,16 +285,17 @@ test('a flight goes on after reopening and the refuge stays settled', () => {
 });
 
 test('a world saved before the village was closed in gets its bell and its trees', () => {
-  const old = JSON.parse(writeSave(village()));
+  const before = village();
+  const old = JSON.parse(writeSave(before));
   const added = ['bell', 'gate', 'wildwood'];
   old.places = old.places.filter((name) => !added.includes(name));
   old.props = old.props.filter(({ kind }) => kind !== 'bell' && kind !== 'ancientTree');
   delete old.flight;
-  Object.assign(old.party[0], { x: 1, y: 30 });
-  const world = readSave(JSON.stringify(old));
+  Object.assign(old.slots[0].party[0], { x: 1, y: 30 });
+  const world = reopen(before, undefined, JSON.stringify(old));
   assert.ok(bellOf(world));
   assert.ok([...world.props.values()].some(({ kind }) => kind === 'ancientTree'));
-  assert.ok(distance(world.hero, world.map.camp) < 1);
+  assert.ok(distance(world.host.hero, world.map.camp) < 1);
   assert.equal(world.flight, null);
 });
 
@@ -305,7 +306,7 @@ function settled() {
 }
 const visit = (world, kind) => {
   const person = personOf(world, kind);
-  Object.assign(world.hero, { x: person.x, y: person.y + 1 });
+  Object.assign(world.host.hero, { x: person.x, y: person.y + 1 });
   return run(world, 0.5, [{ type: COMMAND.USE, targetId: person.id }]);
 };
 
@@ -313,10 +314,10 @@ test('the cook gives another bowl for nothing once the last one is eaten', () =>
   const world = settled();
   visit(world, 'cook');
   visit(world, 'cook');
-  assert.equal(world.bag.stew, 1);
-  delete world.bag.stew;
+  assert.equal(world.host.bag.stew, 1);
+  delete world.host.bag.stew;
   visit(world, 'cook');
-  assert.equal(world.bag.stew, 1);
+  assert.equal(world.host.bag.stew, 1);
 });
 
 test('everyone in the camp stands clear of walls and can be reached from the home', () => {
@@ -329,16 +330,17 @@ test('everyone in the camp stands clear of walls and can be reached from the hom
 });
 
 test('a world that fled before there was a camp gets one in place of the village', () => {
-  const old = JSON.parse(writeSave(settled()));
+  const before = settled();
+  const old = JSON.parse(writeSave(before));
   const { plan } = CAMP_PLACE;
   old.places = old.places.filter((name) => name !== CAMP_PLACE.name);
   old.props = [...old.props.filter(({ kind }) => kind !== 'pot'), { kind: 'rock', id: 9e6, x: 58.5, y: 139, health: 14 }];
   old.folk = old.folk.filter(({ id }) => id !== personOf(settled(), 'cook').id);
-  Object.assign(old.party[0], { x: 48, y: 140 });
-  const world = readSave(JSON.stringify(old));
+  Object.assign(old.slots[0].party[0], { x: 48, y: 140 });
+  const world = reopen(before, undefined, JSON.stringify(old));
   const onGround = [...world.props.values()].filter((prop) => isInside(plan, prop.x, prop.y));
   assert.equal(onGround.filter(({ kind }) => kind === 'pot').length, 1);
   assert.ok(!onGround.some(({ kind }) => kind === 'rock'));
   assert.ok(!personOf(world, 'cook').away);
-  assert.ok(distance(world.hero, HOME) < 1);
+  assert.ok(distance(world.host.hero, HOME) < 1);
 });
