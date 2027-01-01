@@ -34,6 +34,10 @@ const BEARDS = Object.freeze({
 });
 
 const CROWN = 913;
+// Clothes reach up to here. Hair that hangs lower lies behind them, while the chin and the beard stay before them.
+const COLLAR = 48;
+// Rows of pixels shared by both parts of the hair, so that nothing shows between them.
+const SEAM = 4;
 
 // Where the frame stands when the face is as tall as the given height.
 export function frameFor(height) {
@@ -41,15 +45,46 @@ export function frameFor(height) {
   return { height: (FRAME.top - FRAME.bottom) * unit, drop: (CHIN - FRAME.bottom) * unit };
 }
 
-export function bakeHead(look, { isDay, rim, sharpness = 1, trimmed = false }) {
-  const unit = PIXELS_PER_UNIT * sharpness;
-  const canvas = createCanvas((FRAME.right - FRAME.left) * unit, (FRAME.top - FRAME.bottom) * unit);
+export function hasHangingHair({ haircut }) {
+  return HEAD_SHAPES.hair[haircut].back.length > 0;
+}
+
+// The head as it is worn over clothes: without the hair that hangs below the collar.
+export function bakeHeadOverClothes(look, light) {
+  const whole = bakeHead(look, light);
+  if (!hasHangingHair(look)) return whole;
+  const collar = collarOn(whole);
+  const result = createCanvas(whole.width, whole.height);
+  const ctx = context(result);
+  copyRows(ctx, whole, 0, collar);
+  copyRows(ctx, bakeHead({ ...look, haircut: 'bald' }, light), collar, whole.height);
+  return result;
+}
+
+// What the head above leaves out, in the same frame.
+export function bakeHangingHair(look, light) {
+  const whole = bakeHead(look, light);
+  const result = createCanvas(whole.width, whole.height);
+  copyRows(context(result), whole, collarOn(whole) - SEAM, whole.height);
+  return result;
+}
+
+function collarOn({ height }) {
+  return Math.round(OUTLINE + ((FRAME.top - COLLAR) / (FRAME.top - FRAME.bottom)) * (height - OUTLINE * 2));
+}
+
+function copyRows(ctx, source, from, to) {
+  ctx.drawImage(source, 0, from, source.width, to - from, 0, from, source.width, to - from);
+}
+
+export function bakeHead(look, { isDay, rim, trimmed = false }) {
+  const canvas = createCanvas((FRAME.right - FRAME.left) * PIXELS_PER_UNIT, (FRAME.top - FRAME.bottom) * PIXELS_PER_UNIT);
   const ctx = context(canvas);
-  ctx.setTransform(unit, 0, 0, -unit, -FRAME.left * unit, FRAME.top * unit);
+  ctx.setTransform(PIXELS_PER_UNIT, 0, 0, -PIXELS_PER_UNIT, -FRAME.left * PIXELS_PER_UNIT, FRAME.top * PIXELS_PER_UNIT);
   drawHead(ctx, look);
   const grade = isDay ? GRADE.CHOSEN_PALE : GRADE.CHOSEN;
   repaint(canvas, (data) => gradePixels(data, grade));
-  return withOutline(trimmed ? trim(canvas) : canvas, OUTLINE * sharpness, rim);
+  return withOutline(trimmed ? trim(canvas) : canvas, OUTLINE, rim);
 }
 
 function drawHead(ctx, look) {
