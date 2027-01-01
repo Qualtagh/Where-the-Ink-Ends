@@ -8,7 +8,8 @@ import { noise } from './noise.js';
 import { OUTPOST, OUTPOST_PLACE } from './outpost.js';
 import { isInside, tileAt } from './plan.js';
 import { scatterPlants, wildPlant } from './plants.js';
-import { REFUGE, REFUGE_FIRE, refugeTerrain } from './refuge.js';
+import { REFUGE, refugeTerrain } from './refuge.js';
+import { CAMP_FIRE, CAMP_SPOTS } from './refugee-camp.js';
 import { isUnwritten, PAGE_END, roadX, SHORE } from './road.js';
 import { BRANCH } from './skills.js';
 import { STOREHOUSE, STOREHOUSE_FOLK, STOREHOUSE_PLACE } from './storehouse.js';
@@ -54,7 +55,9 @@ const CLEARINGS = Object.freeze([
   ...NESTS.map(({ x, y }) => ({ x, y, radius: 5 })),
 ]);
 const TRAILS = Object.freeze([{ x: 66.5, from: 31, to: 38 }, { x: 69.5, from: 17, to: 30 }, { x: 25.5, from: 32, to: 40 }]);
-const INHABITANTS = Object.freeze([{ kind: 'elder', x: 24.9, y: 29.6, greets: 6 }, { kind: 'cow', ...COW_SPOT }, ...STOREHOUSE_FOLK, ...['mage', 'knight', 'gatekeeper'].map((kind) => ({ kind, x: GATE.x, y: GATE.y, away: true }))]);
+// Met only after the flight.
+const CAMP_FOLK = Object.freeze([{ kind: 'cook' }, { kind: 'steward', greets: 4.8 }, { kind: 'mother' }, { kind: 'carter' }].map((person) => ({ ...person, ...CAMP_SPOTS.folk[person.kind], away: true })));
+const INHABITANTS = Object.freeze([{ kind: 'elder', x: 24.9, y: 29.6, greets: 6 }, { kind: 'cow', ...COW_SPOT }, ...STOREHOUSE_FOLK, ...['mage', 'knight', 'gatekeeper'].map((kind) => ({ kind, x: GATE.x, y: GATE.y, away: true })), ...CAMP_FOLK]);
 
 const STRANGERS = Object.freeze([{ kind: 'dog', x: 46.6, y: 45.4 }, { kind: 'cat', x: 17.6, y: 24.2 }]);
 // The bull in the road is seen from afar, and one can go around it.
@@ -88,7 +91,7 @@ export function createMap() {
   eraseUnwritten(grid);
   closeOff(grid);
   return {
-    ...FIELD, isErased: true, isWild: true, grid, party: [{ kind: 'hero', weapon: 'fists', ...WAKING }], strangers: STRANGERS, strays: STRAYS, props, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE, STOREHOUSE_PLACE, PASS_PLACE, FARM_PLACE, FIRE_BOOK_PLACE, BELL_PLACE, GATE_PLACE, WILDWOOD_PLACE], fires: [CAMPFIRE, REFUGE_FIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 }, begins: WAKING,
+    ...FIELD, isErased: true, isWild: true, grid, party: [{ kind: 'hero', weapon: 'fists', ...WAKING }], strangers: STRANGERS, strays: STRAYS, props, nests: NESTS, folk: INHABITANTS, places: [OUTPOST_PLACE, CAVE_PLACE, STOREHOUSE_PLACE, PASS_PLACE, FARM_PLACE, FIRE_BOOK_PLACE, BELL_PLACE, GATE_PLACE, WILDWOOD_PLACE], fires: [CAMPFIRE, CAMP_FIRE], camp: { x: CAMPFIRE.x, y: CAMPFIRE.y + 2 }, begins: WAKING,
   };
 }
 

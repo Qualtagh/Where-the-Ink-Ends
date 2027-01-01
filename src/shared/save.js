@@ -1,6 +1,7 @@
 import { ORDER } from './commands.js';
 import { restoreChambers } from './chambers.js';
 import { blankBehind, FRONT } from './erasure.js';
+import { pitchCamp } from './flight.js';
 import { arm } from './gear.js';
 import { FOES, PARTY } from './kinds.js';
 import { createMap } from './map.js';
@@ -62,6 +63,7 @@ export function readSave(text, map = createMap()) {
     if (world.places.includes(place.name)) restoreChambers(world, place, saved.foundChambers);
     else settleLater(world, place);
   }
+  pitchCamp(world);
   world.tide = saved.tide;
   if (map.isErased) openTide(world);
   return world;

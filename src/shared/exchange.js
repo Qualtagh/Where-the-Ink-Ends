@@ -33,7 +33,7 @@ export function openOffers(world, source) {
     return;
   }
   if (!hasOffers(world, source)) {
-    say(world, source, TEXT.trader.soldOut);
+    say(world, source, isSettled(world) ? TEXT.trader.settled : TEXT.trader.soldOut);
     return;
   }
   world.events.push({ type: EVENT.OFFERS_OPENED, source });

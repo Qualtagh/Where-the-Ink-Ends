@@ -28,10 +28,14 @@ export const FOLK = Object.freeze({
   trader: {},
   sister: {},
   brother: {},
-  warden: { lines: TEXT.warden.lines },
+  warden: { lines: TEXT.warden.lines, settled: TEXT.warden.settled },
   mage: { lines: TEXT.mage.lines },
   knight: { lines: TEXT.knight.lines },
   gatekeeper: { lines: TEXT.gatekeeper.lines },
+  cook: { lines: TEXT.cook.lines, gives: 'stew' },
+  steward: { lines: TEXT.steward.lines },
+  mother: { lines: TEXT.mother.lines },
+  carter: { lines: TEXT.carter.lines },
   campfire: {},
   cow: { gives: 'milk' },
 });
@@ -54,7 +58,7 @@ export function useThing(world, thing) {
   } else useProp[PROP_KINDS[thing.kind].use](world, thing);
 }
 
-const meet = { cow: milk, trader: openOffers, campfire: openOffers, sister: talkToSister, brother: talkToBrother, elder: consult };
+const meet = { cow: milk, cook: feed, trader: openOffers, campfire: openOffers, sister: talkToSister, brother: talkToBrother, elder: consult };
 
 const useProp = {
   [USE.TAKE](world, prop) {
@@ -79,6 +83,9 @@ const useProp = {
   },
   [USE.SLEEP]: sleep,
   [USE.RING]: ringBell,
+  [USE.EAT](world) {
+    feed(world, world.folk.find(({ kind }) => kind === 'cook'));
+  },
   [USE.LIGHT](world, prop) {
     prop.lit = !prop.lit;
     world.events.push({ type: EVENT.PROP_CHANGED, prop });
@@ -141,6 +148,17 @@ function talk(world, person) {
   say(world, person, lines[(person.told ?? 0) % lines.length]);
   if (gift && person.told === 0 && !isSettled(world)) scatter(world, person.x, person.y + 0.7, gift);
   person.told = (person.told ?? 0) + 1;
+}
+
+// Anyone may have another bowl once the last one is eaten, so that nobody goes hungry and nobody carries off the pot.
+function feed(world, cook) {
+  const { gives } = FOLK.cook;
+  if (world.bag[gives]) {
+    talk(world, cook);
+    return;
+  }
+  say(world, cook, TEXT.cook.serves);
+  collect(world, gives, 1, cook.x, cook.y);
 }
 
 function milk(world, cow) {
