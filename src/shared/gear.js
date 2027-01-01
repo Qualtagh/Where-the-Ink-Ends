@@ -9,6 +9,10 @@ export function wearGear(member, gear) {
   Object.assign(member, { gear, ...qualitiesOf(member, gear) });
 }
 
+export function hasShield({ gear }) {
+  return ITEMS[gear.offhand]?.guards === true;
+}
+
 export function canWear(member, item) {
   return member.places.includes(ITEMS[item].place);
 }

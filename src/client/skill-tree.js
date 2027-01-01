@@ -1,12 +1,15 @@
 import { COMMAND } from '../shared/commands.js';
 import { BRANCHES, isBranchShown, isOpen, isWithinGrasp, knows, pointsLeft, progressOf, rowsShown } from '../shared/skills.js';
 import { TEXT } from '../shared/texts.js';
+import { isTouchFirst } from './controls.js';
 import { element, iconButton, MARK, picture, setHidden, setShare, write } from './icons.js';
 
 const SKILL_MARK = Object.freeze({
   might: '💪', quickness: '⚡', whirl: '🌀', hardiness: '❤', mending: '🌱', parry: '🛡', softStep: '👣', stillness: '🍃', ambush: '🗡',
   gathering: '🪵', sturdiness: '🧱', clockwork: '🏹', fireproof: '🧤', wildfire: '💥', scorching: '🔥', pack: '🐾', nineLives: '🐈', nightKin: '🐆',
 });
+
+const meanings = isTouchFirst() ? { ...TEXT.skills, ...TEXT.skillsByFinger } : TEXT.skills;
 
 export function createSkills(world, controls, tooltip) {
   let chosen = null;
@@ -40,7 +43,7 @@ export function createSkills(world, controls, tooltip) {
       setShare(growth, share);
       write(points, `${MARK.POINT} ${left}`);
       points.classList.toggle('none', left === 0);
-      write(words, TEXT.skills[chosen] ?? TEXT.branches[chosen] ?? '');
+      write(words, meanings[chosen] ?? TEXT.branches[chosen] ?? '');
       for (const branch of branches) branch.update(left > 0, chosen);
     },
   };
@@ -49,7 +52,7 @@ export function createSkills(world, controls, tooltip) {
 function createBranch(world, tooltip, branch, press, choose) {
   const { name, skills, opensWith } = branch;
   const nodes = skills.map((skill, row) => {
-    const label = TEXT.skills[skill];
+    const label = meanings[skill];
     const button = iconButton('skill glyph', label, () => press(skill), SKILL_MARK[skill]);
     tooltip.explain(button, () => ({ text: label }));
     return { skill, button, parts: row === 0 ? [button] : [element('span', 'chain', MARK.CHAIN), button] };

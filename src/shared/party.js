@@ -22,7 +22,6 @@ const POST_REACH = 7;
 const REJOIN_REACH = 2.4;
 const PROGRESS = 0.6;
 const STALLED_SECONDS = 1.5;
-const SECOND_SIGHT = 5;
 const DODGE_MARGIN = 0.4;
 const FOLLOW_RING = 2.2;
 const SNEAK_RING = 1.3;
@@ -69,14 +68,8 @@ export function commandHero(world, steering, dt) {
   }
   moveHero(world, hero, steering, dt);
   if (steering.second) return;
-  if (hero.guarding || hero.strain > 0) endSecondAction(world, hero, secondGoal(world, hero, steering));
+  if (hero.guarding || hero.strain > 0) endSecondAction(world, hero, { x: steering.aimX, y: steering.aimY });
   if (steering.autoAttack && !steering.attack && hero.order.type !== ORDER.STRIKE) attackNearest(world, hero);
-}
-
-// With a finger there is no aim, so the nearest foe is meant.
-function secondGoal(world, hero, steering) {
-  if (steering.aiming) return { x: steering.aimX, y: steering.aimY };
-  return foeNear(world, hero.x, hero.y, Math.max(hero.reach, SECOND_SIGHT), isHostile) ?? { x: hero.x + Math.cos(hero.aim), y: hero.y + Math.sin(hero.aim) };
 }
 
 function moveHero(world, hero, steering, dt) {
@@ -85,7 +78,7 @@ function moveHero(world, hero, steering, dt) {
   if (!steered && !isAttacking && !steering.second && pursueOwnGoal(world, hero, dt)) return;
   hero.order = { type: ORDER.FOLLOW };
   walkAroundCorners(world, hero, steering.moveX, steering.moveY, dt);
-  if (steering.second) face(hero, secondGoal(world, hero, steering));
+  if (steering.second) face(hero, { x: steering.aimX, y: steering.aimY });
   else if (isAttacking) {
     const goal = { x: steering.aimX, y: steering.aimY };
     face(hero, goal);

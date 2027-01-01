@@ -39,6 +39,8 @@ export const TEXT = Object.freeze({
     nineLives: 'Fallen pets get up',
     nightKin: 'Panthers leave you alone',
   },
+  // What skills do for a finger, where it differs.
+  skillsByFinger: { whirl: 'Blows hit all around', parry: 'A shield dazes attackers' },
   names: { hero: 'Tom', guard: 'Jack', scribe: 'Anna', dog: 'Rex', cat: 'Soot' },
   items: {
     bow: 'Bow',
