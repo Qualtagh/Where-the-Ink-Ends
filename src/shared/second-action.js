@@ -5,7 +5,7 @@ export const CHARGE_SECONDS = 0.7;
 export const SECOND_PACE = 0.5;
 const FORCE = 3;
 
-export function hasShield({ gear }) {
+function hasShield({ gear }) {
   return ITEMS[gear.offhand]?.guards === true;
 }
 
