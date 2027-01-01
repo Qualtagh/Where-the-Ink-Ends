@@ -191,7 +191,7 @@ export function createControls(canvas, stage, world, storage) {
   };
 }
 
-function isTouchFirst() {
+export function isTouchFirst() {
   return matchMedia('(pointer: coarse)').matches;
 }
 
