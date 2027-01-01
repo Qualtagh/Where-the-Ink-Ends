@@ -14,7 +14,7 @@ const MINUTES = 60;
 
 function shared(layout = {}) {
   const world = createWorld(openMap({ width: 90, party: [HERO], ...layout }));
-  const profile = createProfile({ name: 'Mara', look: randomLook() });
+  const profile = createProfile({ name: 'Mara', look: randomLook('woman') });
   return { world, profile, guest: enter(world, profile) };
 }
 
@@ -150,7 +150,7 @@ test('companions of a player who left are met by nobody else', () => {
 });
 
 test('a profile from elsewhere is let in only when it makes sense', () => {
-  const profile = createProfile({ name: ' Mara ', look: randomLook() });
+  const profile = createProfile({ name: ' Mara ', look: randomLook('woman') });
   assert.equal(soundProfile(JSON.parse(JSON.stringify(profile))).name, 'Mara');
   const spoilt = [null, { ...profile, id: 'x' }, { ...profile, name: '  ' }, { ...profile, look: { ...profile.look, face: '<b>' } }, { ...profile, learned: ['might'] }, { ...profile, learned: ['flying'] }, { ...profile, insight: '5' }];
   for (const each of spoilt) assert.equal(soundProfile(each), null);

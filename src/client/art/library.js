@@ -2,7 +2,7 @@ import { Texture } from 'pixi.js';
 import { FONT } from './fonts.js';
 import { bakeBadge, bakeStack, bakeStandingStone, bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeFurred, bakeGlow, bakeRim, bakeSkinned, bakeText, context, createCanvas } from './bake.js';
 import { GRADE, INK } from './colour.js';
-import { bakeHead } from './heads.js';
+import { bakeHangingHair, bakeHead, bakeHeadOverClothes } from './heads.js';
 
 const DAY = '@day';
 
@@ -220,12 +220,14 @@ export function hasDayLook(name) {
 
 // Parts of a hero whose look was chosen are named by that look, since there are too many of them to list.
 const CHOSEN = Object.freeze({
-  head: (look, light) => bakeHead(look, light),
+  head: bakeHeadOverClothes,
+  hair: bakeHangingHair,
   portrait: (look, light) => bakeHead(look, { ...light, trimmed: true }),
   foot: ({ skin }, { isDay, rim }) => bakeSkinned('🦶', skin, { grade: isDay ? GRADE.CHOSEN_PALE : GRADE.CHOSEN, rim }),
 });
 const chosenName = (part, look) => `chosen ${part} ${JSON.stringify(look)}`;
 export const headName = (look) => chosenName('head', look);
+export const hairName = (look) => chosenName('hair', look);
 export const portraitName = (look) => chosenName('portrait', look);
 export const footName = ({ skin }) => chosenName('foot', { skin });
 

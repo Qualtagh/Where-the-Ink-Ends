@@ -2,8 +2,8 @@ import { Container } from 'pixi.js';
 import { ATTACK, WEAPONS } from '../../shared/items.js';
 import { SLAM } from '../../shared/horde.js';
 import { carriedLight } from '../../shared/light.js';
-import { footName, headName, portraitName } from '../art/library.js';
-import { frameFor } from '../art/heads.js';
+import { footName, hairName, headName, portraitName } from '../art/library.js';
+import { frameFor, hasHangingHair } from '../art/heads.js';
 import { poseInHand, RIGHT, sideFacing } from './hands.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
 
@@ -84,10 +84,12 @@ export function partsOf({ kind, gear, look }) {
   const looks = LOOKS[kind];
   if (looks.beast) return [{ name: looks.beast, x: 0, y: 0, height: looks.height }];
   const { head, body = BARE.body, feet = BARE.feet, offhand } = { ...looks.gear, ...gear };
+  const headPlace = { x: 0, y: NECK + CHOSEN_HEAD.drop, height: CHOSEN_HEAD.height };
   return [
+    ...(look && hasHangingHair(look) ? [{ name: hairName(look), ...headPlace }] : []),
     ...LEGS.map((leg, foot) => footwear(feet, leg, foot, look)),
     { name: body, x: 0, y: -0.22, height: 0.88 },
-    look ? { name: headName(look), x: 0, y: NECK + CHOSEN_HEAD.drop, height: CHOSEN_HEAD.height } : { name: looks.head, x: 0, y: NECK, height: HEAD_HEIGHT },
+    look ? { name: headName(look), ...headPlace } : { name: looks.head, x: 0, y: NECK, height: HEAD_HEIGHT },
     ...(head ? [{ name: head, x: 0, ...HATS[head] }] : []),
     ...(offhand ? [{ name: offhand, x: 0.3, y: -0.2, height: 0.62 }] : []),
   ];
