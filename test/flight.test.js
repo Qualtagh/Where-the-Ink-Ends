@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND, EVENT, ORDER } from '../src/shared/commands.js';
 import { createFlow, spreadFlow, UNREACHED } from '../src/shared/flow.js';
-import { ARRIVAL, FLIGHT, GATE, isSettled } from '../src/shared/gate.js';
+import { ARRIVAL, FLIGHT, GATE, isSettled, quakeOf } from '../src/shared/gate.js';
 import { hurt } from '../src/shared/combat.js';
 import { GRUDGE } from '../src/shared/goodwill.js';
 import { cellAt, cellCentre, isBlank } from '../src/shared/grid.js';
@@ -74,6 +74,13 @@ test('the Eye only looks at the first touch and goes blind at the second', () =>
   assert.equal(world.flight, null);
   touch(world);
   assert.ok(world.flight);
+});
+
+test('the ground shakes before anyone runs, and lies still without a flight and after it', () => {
+  const at = (time, isOver = false) => quakeOf({ flight: { time, isOver } });
+  assert.equal(quakeOf({ flight: null }), 0);
+  assert.equal(at(FLIGHT.surge), 1);
+  assert.equal(at(FLIGHT.surge, true), 0);
 });
 
 test('whoever touches the Eye says the warning', () => {

@@ -11,6 +11,8 @@ const UNSEEN_MARGIN = 11;
 const DAY = [255, 250, 240];
 const NIGHT = [104, 114, 158];
 const DUSK_SECONDS = 3;
+// While the view sways it comes a little closer, so that nothing beyond the edge of the land shows.
+const CLOSER = 0.03;
 const WAKING_MS = 2200;
 
 export function createStage(app) {
@@ -29,6 +31,7 @@ export function createStage(app) {
 
   let darkness = -1;
   let daylightListeners = [];
+  let swayed = { x: 0, y: 0, strength: 0 };
   const shiftDaylight = (night, dt) => {
     const goal = night ? 1 : 0;
     const next = darkness < 0 ? goal : darkness + Math.max(-dt / DUSK_SECONDS, Math.min(dt / DUSK_SECONDS, goal - darkness));
@@ -46,9 +49,12 @@ export function createStage(app) {
       daylightListeners.push({ owner, listener });
       if (darkness >= 0) listener(1 - darkness);
     },
+    sway(x, y, strength) {
+      swayed = { x, y, strength };
+    },
     follow(target, dt) {
       const { width, height } = app.screen;
-      this.unit = unitFor(app.screen);
+      this.unit = unitFor(app.screen) * (1 + CLOSER * swayed.strength);
       const halfWidth = width / this.unit / 2;
       const halfHeight = height / this.unit / 2;
       const land = landAt(target.y);
@@ -58,7 +64,7 @@ export function createStage(app) {
       this.y += (clampView(target.y, halfHeight, land.top, land.bottom) - this.y) * ease;
       for (const layer of [world, lights, effects]) {
         layer.scale.set(this.unit);
-        layer.position.set(width / 2 - this.x * this.unit, height / 2 - this.y * this.unit);
+        layer.position.set(width / 2 - (this.x + swayed.x) * this.unit, height / 2 - (this.y + swayed.y) * this.unit);
       }
       ground.show(this.x - halfWidth, this.y - halfHeight, this.x + halfWidth, this.y + halfHeight);
       for (const layer of [objects, blank, shadows, lights]) {
