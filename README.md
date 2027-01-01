@@ -65,7 +65,7 @@ The server listens on port 4173. Set `PORT` or pass `--port` to use another port
 
 ## Characters, games and co-op
 
-The game opens with the choice of a character, or with the making of one if there are none: gender, face, haircut, facial hair, and the colours of skin, hair and eyes, ready or freely mixed. A character keeps its name, look, experience and skills, and takes them to every game, alone or with others. Items and companions stay in the game where they were found.
+The game opens with the choice of a character, or with the making of one if there are none: gender, face, haircut, facial hair, and the colours of skin, hair and eyes. A character keeps its name, look, experience and skills, and takes them to every game, alone or with others. Items and companions stay in the game where they were found.
 
 Then the player plays alone, hosts a game, or joins one. Playing alone and hosting share the same saved games, so any game can be opened either way.
 

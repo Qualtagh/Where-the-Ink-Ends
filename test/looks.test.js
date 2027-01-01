@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hexToHsl, hslToHex } from '../src/client/art/colour.js';
 import { HEAD_SHAPES } from '../src/client/art/head-shapes.js';
-import { FACES, HAIRCUTS, properName, randomLook } from '../src/shared/looks.js';
+import { FACES, GENDERS, HAIRCUTS, properName, randomLook } from '../src/shared/looks.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { openMap, reopen } from './field.js';
 
 test('the name and look chosen at the start come back with the world', () => {
   const world = createWorld(openMap());
-  const look = randomLook();
+  const look = randomLook('woman');
   Object.assign(world.host.hero, { name: 'Mara', look });
   const { hero } = reopen(world, openMap()).host;
   assert.equal(hero.name, 'Mara');
@@ -32,6 +31,9 @@ test('a name loses its spare spaces, and spaces alone are no name', () => {
   assert.equal(properName('   '), '');
 });
 
-test('a mixed colour is the same after it is taken apart and mixed again', () => {
-  for (const hex of ['#b8332a', '#17141a', '#f6efdc', '#3b6fc4', '#808080']) assert.equal(hslToHex(hexToHsl(hex)), hex);
+test('chance keeps the gender and gives a beard only to a man', () => {
+  const rolls = (gender) => Array.from({ length: 50 }, (_, i) => randomLook(gender, () => i / 50));
+  for (const gender of GENDERS) assert.ok(rolls(gender).every((look) => look.gender === gender));
+  assert.ok(rolls('woman').every(({ beard }) => beard === 'none'));
+  assert.ok(rolls('man').some(({ beard }) => beard !== 'none'));
 });

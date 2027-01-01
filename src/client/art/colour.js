@@ -57,26 +57,7 @@ export function shaded(hex, by) {
   return rgbToHex(fromOklab([Math.min(1, Math.max(0, light + by)), a, b]));
 }
 
-// Hue in degrees, the others from 0 to 1.
-export function hslToHex({ hue, vividness, light }) {
-  const reach = vividness * Math.min(light, 1 - light);
-  return rgbToHex([0, 8, 4].map((offset) => {
-    const turn = (offset + hue / 30) % 12;
-    return 255 * (light - reach * Math.max(-1, Math.min(turn - 3, 9 - turn, 1)));
-  }));
-}
-
-export function hexToHsl(hex) {
-  const [red, green, blue] = hexToRgb(hex).map((value) => value / 255);
-  const most = Math.max(red, green, blue);
-  const spread = most - Math.min(red, green, blue);
-  const light = most - spread / 2;
-  if (spread === 0) return { hue: 0, vividness: 0, light };
-  const sixth = most === red ? (green - blue) / spread : most === green ? 2 + (blue - red) / spread : 4 + (red - green) / spread;
-  return { hue: (sixth * 60 + 360) % 360, vividness: spread / (1 - Math.abs(2 * light - 1)), light };
-}
-
-export function rgbToHex(rgb) {
+function rgbToHex(rgb) {
   return `#${rgb.map((value) => Math.round(value).toString(16).padStart(2, '0')).join('')}`;
 }
 

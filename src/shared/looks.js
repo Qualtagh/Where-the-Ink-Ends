@@ -1,4 +1,4 @@
-// What a hero can look like. Everything can be combined with everything, and every colour can also be mixed freely.
+// What a hero can look like. Everything can be combined with everything.
 export const GENDERS = Object.freeze(['woman', 'man', 'neither']);
 export const FACES = Object.freeze(['calm', 'cheerful', 'serious', 'smirking', 'doubting', 'winking', 'bored', 'angry', 'sad', 'worried', 'pleading', 'surprised', 'grimacing']);
 export const HAIRCUTS = Object.freeze(['bald', 'short', 'fringe', 'peak', 'curls', 'tousled', 'wavy', 'sides', 'bun', 'tails', 'bob', 'long', 'flowing', 'cloud']);
@@ -18,17 +18,22 @@ export const COLOURS = Object.freeze({
   skin: [...NATURAL.skin, ...WONDROUS.skin], hair: [...NATURAL.hair, ...WONDROUS.hair], eyes: [...NATURAL.eyes, ...WONDROUS.eyes],
 });
 
+// Only what chance picks depends on the gender; the player may choose anything.
+const USUAL = Object.freeze({
+  woman: { haircuts: ['fringe', 'tousled', 'wavy', 'bun', 'tails', 'bob', 'long', 'flowing', 'cloud'], beards: ['none'] },
+  man: { haircuts: ['bald', 'short', 'fringe', 'peak', 'curls', 'tousled', 'wavy', 'sides', 'flowing'], beards: BEARDS },
+  neither: { haircuts: HAIRCUTS, beards: ['none'] },
+});
 const EVERYDAY_FACES = Object.freeze(['calm', 'cheerful', 'serious', 'smirking']);
 export const LONGEST_NAME = 16;
 
-export function randomLook(random = Math.random) {
+export function randomLook(gender, random = Math.random) {
   const oneOf = (list) => pickOne(list, random);
-  const gender = oneOf(GENDERS);
   return {
     gender,
     face: oneOf(EVERYDAY_FACES),
-    haircut: oneOf(HAIRCUTS),
-    beard: gender === 'man' ? oneOf(BEARDS) : 'none',
+    haircut: oneOf(USUAL[gender].haircuts),
+    beard: oneOf(USUAL[gender].beards),
     skin: oneOf(NATURAL.skin),
     hair: oneOf(NATURAL.hair),
     eyes: oneOf(NATURAL.eyes),

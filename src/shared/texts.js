@@ -19,7 +19,7 @@ export const TEXT = Object.freeze({
     noBroker: 'No connection to the internet or to the meeting server', noGame: 'No open game with this code', noRoute: 'The two networks can\'t reach each other', full: 'Every place in this game is taken', sameProfile: 'The host plays this character. Choose another one', otherVersion: 'The versions of the game differ. Both of you reload the page', badProfile: 'The host can\'t read this character', replaced: 'This character joined from elsewhere', closed: 'The host closed the game',
   },
   creator: {
-    name: 'Name', random: 'Roll the dice', begin: 'Begin. This can\'t be changed later',
+    name: 'Name', randomName: 'Random name', randomLook: 'Random look', begin: 'Begin. This can\'t be changed later',
     tabs: { face: 'Face', haircut: 'Hair', beard: 'Facial hair', eyes: 'Eyes', skin: 'Skin' },
     genders: { woman: 'Woman', man: 'Man', neither: 'Neither' },
     colour: (hex) => `Colour ${hex}`,
@@ -35,9 +35,9 @@ export const TEXT = Object.freeze({
   },
   // Offered to a new hero, who can be called anything.
   heroNames: {
-    woman: ['Mara', 'Elsa', 'Nora', 'Ida', 'Tess'],
-    man: ['Tom', 'Hugo', 'Emil', 'Finn', 'Oskar'],
-    neither: ['Robin', 'Sasha', 'Wren', 'Ash', 'Quinn'],
+    woman: ['Mara', 'Elsa', 'Nora', 'Ida', 'Tess', 'Greta', 'Hazel', 'Ivy', 'Maud', 'Signe', 'Vera', 'Willa'],
+    man: ['Tom', 'Hugo', 'Emil', 'Finn', 'Oskar', 'Anton', 'Bram', 'Felix', 'Gregor', 'Leif', 'Silas', 'Walter'],
+    neither: ['Robin', 'Sasha', 'Wren', 'Ash', 'Quinn', 'Alex', 'Ellis', 'Kim', 'Lark', 'Noor', 'Rowan', 'Sky'],
   },
   moments: {
     keep: 'Keep', return: 'Return here', returnTo: (age) => `Return to the moment ${age}`, forget: 'Forget', close: 'Go on playing', justNow: 'just now',

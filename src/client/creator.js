@@ -2,8 +2,7 @@ import { PARTY } from '../shared/kinds.js';
 import { BEARDS, COLOURS, FACES, GENDERS, HAIRCUTS, LONGEST_NAME, pickOne, properName, randomLook } from '../shared/looks.js';
 import { TEXT } from '../shared/texts.js';
 import { createCanvas } from './art/bake.js';
-import { bakePart, headName, portraitName } from './art/library.js';
-import { createColourPicker } from './colour-picker.js';
+import { bakePart, hairName, headName, portraitName } from './art/library.js';
 import { partsOf } from './draw/figures.js';
 import { drawFigure } from './figure-picture.js';
 import { element, fitted, iconButton, imageOf, MARK, setHidden } from './icons.js';
@@ -24,7 +23,7 @@ const TABS = Object.freeze([
 // Shows the choice of a name and a look, and gives both once the player begins, or null when they go back.
 export function createCreator(tooltip, { canGoBack }) {
   return new Promise((resolve) => {
-    let look = randomLook();
+    let look = randomLook(pickOne(GENDERS));
     let isNameTyped = false;
     const explained = (button, text) => {
       tooltip.explain(button, () => ({ text }));
@@ -36,12 +35,13 @@ export function createCreator(tooltip, { canGoBack }) {
     Object.assign(name, { type: 'text', maxLength: LONGEST_NAME, autocomplete: 'off', spellcheck: false });
     name.setAttribute('aria-label', TEXT.creator.name);
     const suggestName = () => {
-      if (!isNameTyped) name.value = pickOne(TEXT.heroNames[look.gender]);
-      begin.disabled = properName(name.value) === '';
+      name.value = pickOne(TEXT.heroNames[look.gender].filter((other) => other !== name.value));
+      isNameTyped = false;
+      begin.disabled = false;
     };
-    const change = (changes, isSettled = true) => {
+    const change = (changes) => {
       look = { ...look, ...changes };
-      show(isSettled);
+      show();
     };
     const finish = () => {
       if (begin.disabled) return;
@@ -62,15 +62,15 @@ export function createCreator(tooltip, { canGoBack }) {
     name.addEventListener('keydown', ({ key, isComposing }) => {
       if (key === 'Enter' && !isComposing) finish();
     });
-    const dice = explained(iconButton('glyph dice', TEXT.creator.random, () => {
-      change(randomLook());
-      suggestName();
-    }, MARK.RANDOM), TEXT.creator.random);
+    const dice = (label, roll) => explained(iconButton('glyph dice', label, roll, MARK.RANDOM), label);
+    const nameDice = dice(TEXT.creator.randomName, suggestName);
+    const lookDice = dice(TEXT.creator.randomLook, () => change(randomLook(look.gender)));
     const genders = GENDERS.map((gender) => {
       const label = TEXT.creator.genders[gender];
       const button = explained(iconButton('glyph gender', label, () => {
+        if (gender === look.gender) return;
         change({ gender });
-        suggestName();
+        if (!isNameTyped) suggestName();
       }, GENDER_MARK[gender]), label);
       return { gender, button };
     });
@@ -78,27 +78,28 @@ export function createCreator(tooltip, { canGoBack }) {
     let open = pages[0];
     const tabs = pages.map((page) => explained(iconButton('glyph tab', page.label, () => {
       open = page;
-      show(true);
+      show();
     }, page.mark), page.label));
-    const show = (isSettled) => {
-      drawFigure(figure, partsOf({ ...HERO, look }), (part) => (part === headName(look) ? bakePart(part) : imageOf(part)));
+    const show = () => {
+      const own = [hairName(look), headName(look)];
+      drawFigure(figure, partsOf({ ...HERO, look }), (part) => (own.includes(part) ? bakePart(part) : imageOf(part)));
       for (const { gender, button } of genders) button.classList.toggle('chosen', gender === look.gender);
       pages.forEach((page, i) => {
         tabs[i].classList.toggle('chosen', page === open);
         setHidden(page.view, page !== open);
       });
-      open.show(look, isSettled);
+      open.show(look);
     };
     const view = element(
       'section', 'creator',
       element(
         'div', 'folio',
-        element('div', 'sitter', figure, element('div', 'genders', ...genders.map(({ button }) => button))),
-        element('div', 'choosing', element('div', 'naming', back, name, dice, begin), element('div', 'tabs', ...tabs), ...pages.map((page) => page.view)),
+        element('div', 'sitter', figure, element('div', 'genders', ...genders.map(({ button }) => button), lookDice)),
+        element('div', 'choosing', element('div', 'naming', back, name, nameDice, begin), element('div', 'tabs', ...tabs), ...pages.map((page) => page.view)),
       ),
     );
     suggestName();
-    show(true);
+    show();
     document.body.append(view);
   });
 }
@@ -110,19 +111,23 @@ function createPage({ name, mark, shape, options = [], labels, colour }, tooltip
     tooltip.explain(button, () => ({ text: labels[option] }));
     return { option, button };
   });
-  const picker = colour && createColourPicker({ colours: COLOURS[colour], pick: (hex, isSettled) => change({ [colour]: hex }, isSettled) });
+  const swatches = (COLOURS[colour] ?? []).map((hex) => {
+    const button = iconButton('swatch', TEXT.creator.colour(hex), () => change({ [colour]: hex }));
+    button.style.background = hex;
+    return { hex, button };
+  });
   let drawn = '';
-  const view = element('div', 'page', ...(picker ? [picker.swatches] : []), ...(shape ? [element('div', 'options', ...buttons.map(({ button }) => button))] : []), ...(picker ? [picker.mixer] : []));
+  const view = element('div', 'page', element('div', 'swatches', ...swatches.map(({ button }) => button)), element('div', 'options', ...buttons.map(({ button }) => button)));
+  setHidden(view.firstChild, !colour);
   return {
     label,
     mark,
     view,
-    show(look, isSettled) {
-      picker?.show(look[colour]);
+    show(look) {
+      for (const { hex, button } of swatches) button.classList.toggle('chosen', hex === look[colour]);
       for (const { option, button } of buttons) button.classList.toggle('chosen', option === look[shape]);
-      // While a colour is being mixed only the figure follows, because drawing every option takes longer.
       const rest = JSON.stringify({ ...look, [shape]: null });
-      if (!shape || !isSettled || drawn === rest) return;
+      if (!shape || drawn === rest) return;
       drawn = rest;
       for (const { option, button } of buttons) button.replaceChildren(fitted(bakePart(portraitName({ ...look, [shape]: option })), OPTION_PX));
     },
