@@ -1,13 +1,14 @@
 import { COMMAND } from '../shared/commands.js';
 import { isFood, isGear, ITEMS, PLACE } from '../shared/items.js';
-import { context, createCanvas } from './art/bake.js';
+import { createCanvas } from './art/bake.js';
 import { partsOf } from './draw/figures.js';
-import { createCell, element, imageOf, setHidden } from './icons.js';
+import { drawFigure } from './figure-picture.js';
+import { createCell, element, setHidden } from './icons.js';
 import { createStats, isWearable, noteOn } from './stats.js';
 
 const COLUMNS = 8;
 const FEWEST_ROWS = 6;
-const FIGURE = Object.freeze({ width: 400, height: 520, margin: 20 });
+const FIGURE = Object.freeze({ width: 400, height: 520 });
 const EMPTY_MARK = Object.freeze({
   [PLACE.HEAD]: '🪖', [PLACE.BODY]: '👕', [PLACE.HAND]: '🗡', [PLACE.CHARM]: '📿', [PLACE.OFFHAND]: '🛡', [PLACE.FEET]: '👢',
 });
@@ -99,33 +100,6 @@ function createDoll(world, tooltip, takeOff) {
       drawFigure(canvas, parts);
     },
   };
-}
-
-function drawFigure(canvas, parts) {
-  const pieces = parts.map((part) => {
-    const image = imageOf(part.name);
-    return { ...part, image, width: (image.width / image.height) * part.height };
-  });
-  const left = Math.min(...pieces.map(({ x, width }) => x - width / 2));
-  const right = Math.max(...pieces.map(({ x, width }) => x + width / 2));
-  const top = Math.min(...pieces.map(({ y, height }) => y - height));
-  const bottom = Math.max(...pieces.map(({ y }) => y));
-  const room = { width: canvas.width - FIGURE.margin * 2, height: canvas.height - FIGURE.margin * 2 };
-  const scale = Math.min(room.width / (right - left), room.height / (bottom - top));
-  const ctx = context(canvas);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.save();
-  ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.scale(scale, scale);
-  ctx.translate(-(left + right) / 2, -(top + bottom) / 2);
-  for (const { image, x, y, width, height, mirrored } of pieces) {
-    ctx.save();
-    ctx.translate(x, y);
-    if (mirrored) ctx.scale(-1, 1);
-    ctx.drawImage(image, -width / 2, -height, width, height);
-    ctx.restore();
-  }
-  ctx.restore();
 }
 
 function itemAt({ weapon, gear }, place) {

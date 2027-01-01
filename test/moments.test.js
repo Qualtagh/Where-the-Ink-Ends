@@ -69,7 +69,7 @@ test('when the browser has no more room, the oldest automatic moment gives way',
 
 test('the world returned to is opened, even when the one left is saved once more', () => {
   const storage = storageOf();
-  const world = openWorld(storage);
+  const world = createWorld();
   const text = writeSave(world);
   run(world, 0.1, [{ type: COMMAND.TOGGLE_NIGHT }]);
   returnToWorld(storage, text);

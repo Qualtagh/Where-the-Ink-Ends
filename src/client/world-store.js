@@ -1,5 +1,4 @@
 import { readSave, writeSave } from '../shared/save.js';
-import { createWorld } from '../shared/simulation.js';
 
 const WORLD_KEY = 'where-the-ink-ends.world';
 const LEFT_KEY = 'where-the-ink-ends.left-world';
@@ -17,6 +16,7 @@ export function returnToWorld(storage, text) {
   storage.setItem(RETURN_KEY, text);
 }
 
+// Gives null when there is no world to go on with.
 export function openWorld(storage) {
   const returned = storage.getItem(RETURN_KEY);
   if (returned !== null) {
@@ -28,13 +28,13 @@ export function openWorld(storage) {
     storage.removeItem(WORLD_KEY);
   }
   const text = storage.getItem(WORLD_KEY);
-  if (text === null) return createWorld();
+  if (text === null) return null;
   try {
     return readSave(text);
   } catch (error) {
-    console.error('The saved world cannot be read; it is set aside and a new one begins.', error);
+    console.error('The saved world cannot be read; it is set aside.', error);
     storage.setItem(UNREADABLE_KEY, text);
-    return createWorld();
+    return null;
   }
 }
 

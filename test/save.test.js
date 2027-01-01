@@ -203,9 +203,10 @@ test('a nest added to the map after the save is there on reopening', () => {
   assert.equal(reopened.nests[1].health, NEST.health);
 });
 
-test('a first visit begins a new world and the next one continues it', () => {
+test('a first visit finds no world and the next one continues the one begun', () => {
   const storage = storageWith();
-  const world = openWorld(storage);
+  assert.equal(openWorld(storage), null);
+  const world = createWorld();
   run(world, 1, [steer({ moveX: 1 }), { type: COMMAND.TOGGLE_NIGHT }]);
   storeWorld(world, storage);
   const reopened = openWorld(storage);
@@ -215,14 +216,13 @@ test('a first visit begins a new world and the next one continues it', () => {
 
 test('a world left behind is not opened again, even when it is saved once more', () => {
   const storage = storageWith();
-  const world = openWorld(storage);
+  const world = createWorld();
   run(world, 0.1, [{ type: COMMAND.TOGGLE_NIGHT }]);
   leaveWorld(storage);
   storeWorld(world, storage);
-  const fresh = openWorld(storage);
-  assert.equal(fresh.night, false);
-  storeWorld(fresh, storage);
-  assert.equal(openWorld(storage).time, fresh.time);
+  assert.equal(openWorld(storage), null);
+  storeWorld(createWorld(), storage);
+  assert.equal(openWorld(storage).night, false);
 });
 
 test('a save that cannot be read is set aside instead of being lost', (t) => {
@@ -231,6 +231,7 @@ test('a save that cannot be read is set aside instead of being lost', (t) => {
   storeWorld(createWorld(openMap()), storage);
   const [key] = storage.stored.keys();
   storage.setItem(key, '{"version":');
-  storeWorld(openWorld(storage), storage);
+  assert.equal(openWorld(storage), null);
+  storeWorld(createWorld(openMap()), storage);
   assert.ok([...storage.stored.values()].includes('{"version":'));
 });

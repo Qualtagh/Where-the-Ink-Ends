@@ -16,6 +16,7 @@ Google Chrome and Firefox, on Windows and Android.
 - **Client:** the game runs in the browser.
 - **Renderer:** PixiJS draws the field with WebGL or WebGPU. Game rules stay in our own modules.
 - **Fonts:** self-hosted Noto Sans for letters, digits, UI, and colored ASCII terrain; Noto Sans Symbols 2 for extra marks; Noto Color Emoji in COLRv1 for colour emoji; Noto Emoji for single-colour emoji.
+- **Heads of heroes:** `src/client/art/head-shapes.js` holds parts of Noto Color Emoji heads, taken apart by `tools/head-shapes.py`, so that they can be combined and coloured.
 - **Drawing rule:** each glyph is baked into textures once, for night and for day, and then drawn as sprites. Nothing is drawn as live text every frame.
 - **Shared rules:** logic the page and tools both need lives in `src/shared`, without Node imports.
 
@@ -61,6 +62,8 @@ On a touch screen:
 Auto-attack starts on with a touch screen and off with a mouse, and the browser remembers a change.
 
 The server listens on port 4173. Set `PORT` or pass `--port` to use another port.
+
+A new world begins with the hero's name and look: gender, face, haircut, facial hair, and the colours of skin, hair and eyes, ready or freely mixed. They hold for the whole world.
 
 The world is saved by itself in the browser's local storage, every ten seconds and whenever the page is hidden or closed, and the game opens where it was left.
 

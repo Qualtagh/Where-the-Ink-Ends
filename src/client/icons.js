@@ -6,7 +6,7 @@ const CELL_PICTURE_PX = 88;
 
 export const MARK = Object.freeze({
   ATTACK: '✛', AUTO_ATTACK: '⚔', MENU: '☰', FULL_SCREEN: '🗖', ANEW: '🔄', KEEP: '🔖', RETURN: '📖', YES: '✔', NO: '✖', USE: '👆', STAY: '⚓', CALL_BACK: '📯',
-  SNEAK: '🤫', BAG: '🎒', DAY: '☀', NIGHT: '🌙', ATTACK_STAT: '⚔', DEFENCE_STAT: '🛡', SPEED_STAT: '🪽', SKILLS: '🌳', CHAIN: '┃', POINT: '◆', BACK: '⯇', ONWARD: '⯈',
+  SNEAK: '🤫', BAG: '🎒', DAY: '☀', NIGHT: '🌙', ATTACK_STAT: '⚔', DEFENCE_STAT: '🛡', SPEED_STAT: '🪽', SKILLS: '🌳', CHAIN: '┃', POINT: '◆', RANDOM: '🎲', FACE: '🙂', HAIR: '💇', BEARD: '🧔', EYES: '👁', SKIN: '🖐', WOMAN: '👩', MAN: '👨', NEITHER: '🧑', BACK: '⯇', ONWARD: '⯈',
 });
 
 export function imageOf(name) {
@@ -14,7 +14,10 @@ export function imageOf(name) {
 }
 
 export function picture(name, size = PICTURE_PX) {
-  const source = imageOf(name);
+  return fitted(imageOf(name), size);
+}
+
+export function fitted(source, size) {
   const canvas = createCanvas(size, size);
   const scale = size / Math.max(source.width, source.height);
   const width = source.width * scale;

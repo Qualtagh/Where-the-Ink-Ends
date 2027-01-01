@@ -1,7 +1,10 @@
 import { Texture } from 'pixi.js';
 import { FONT } from './fonts.js';
-import { bakeBadge, bakeStack, bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeFurred, bakeGlow, bakeRim, bakeText, context, createCanvas } from './bake.js';
-import { GRADE } from './colour.js';
+import { bakeBadge, bakeStack, bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeFurred, bakeGlow, bakeRim, bakeSkinned, bakeText, context, createCanvas } from './bake.js';
+import { GRADE, INK } from './colour.js';
+import { bakeHead } from './heads.js';
+
+const DAY = '@day';
 
 const LEAF = Object.freeze({
   night: { line: '#7f9460', fill: '#2a3724' },
@@ -205,16 +208,37 @@ const RECIPES = Object.freeze({
 const textures = new Map();
 
 export function dayName(name) {
-  return `${name}@day`;
+  return `${name}${DAY}`;
 }
 
 export function hasDayLook(name) {
-  return Object.hasOwn(RECIPES, dayName(name));
+  return Object.hasOwn(RECIPES, dayName(name)) || chosenPart(name) !== undefined;
+}
+
+// Parts of a hero whose look was chosen are named by that look, since there are too many of them to list.
+const CHOSEN = Object.freeze({
+  head: (look, light) => bakeHead(look, light),
+  portrait: (look, light) => bakeHead(look, { ...light, trimmed: true }),
+  foot: ({ skin }, { isDay, rim }) => bakeSkinned('🦶', skin, { grade: isDay ? GRADE.CHOSEN_PALE : GRADE.CHOSEN, rim }),
+});
+const chosenName = (part, look) => `chosen ${part} ${JSON.stringify(look)}`;
+export const headName = (look) => chosenName('head', look);
+export const portraitName = (look) => chosenName('portrait', look);
+export const footName = ({ skin }) => chosenName('foot', { skin });
+
+// For a look that is still being chosen: every step of it would otherwise be kept as a texture.
+export function bakePart(name) {
+  return chosenPart(dayName(name))();
+}
+
+function chosenPart(name) {
+  const [, part, look, day] = /^chosen (\w+) (\{.*\})(@day)?$/.exec(name) ?? [];
+  return part && (() => CHOSEN[part](JSON.parse(look), { isDay: day === DAY, rim: day === DAY ? PALE_LOOK.rim : INK }));
 }
 
 export function texture(name) {
   if (!textures.has(name)) {
-    const recipe = RECIPES[name] ?? (() => bakeText(name, { outline: name.length === 1 && /[a-z]/.test(name) ? 9 : 0 }));
+    const recipe = RECIPES[name] ?? chosenPart(name) ?? (() => bakeText(name, { outline: name.length === 1 && /[a-z]/.test(name) ? 9 : 0 }));
     textures.set(name, textureOf(recipe()));
   }
   return textures.get(name);

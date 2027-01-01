@@ -3,7 +3,6 @@ import { TEXT } from '../shared/texts.js';
 import { createChart } from './chart.js';
 import { createCompany } from './company.js';
 import { createDrag } from './drag.js';
-import { dressPage } from './frame.js';
 import { createExchange } from './exchange.js';
 import { createHotbar } from './hotbar.js';
 import { element, iconButton, MARK, setHidden, setShare, write } from './icons.js';
@@ -12,7 +11,6 @@ import { createSkills } from './skill-tree.js';
 import { pointsLeft } from '../shared/skills.js';
 
 export function createPanel(world, controls, tooltip, menu) {
-  dressPage();
   const drag = createDrag();
   const hotbar = createHotbar(world, controls, tooltip);
   const turnTo = (page) => {

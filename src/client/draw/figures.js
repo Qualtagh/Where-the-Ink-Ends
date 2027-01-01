@@ -2,6 +2,8 @@ import { Container } from 'pixi.js';
 import { ATTACK, WEAPONS } from '../../shared/items.js';
 import { SLAM } from '../../shared/horde.js';
 import { carriedLight } from '../../shared/light.js';
+import { footName, headName, portraitName } from '../art/library.js';
+import { frameFor } from '../art/heads.js';
 import { poseInHand, RIGHT, sideFacing } from './hands.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
 
@@ -48,6 +50,9 @@ const FOOTWEAR = Object.freeze({
   hikingBoot: { height: 0.42, toAnkle: 0.09, mirrored: true },
 });
 const LEGS = Object.freeze([-0.15, 0.17]);
+const NECK = -0.92;
+const HEAD_HEIGHT = 0.78;
+const CHOSEN_HEAD = Object.freeze(frameFor(HEAD_HEIGHT));
 const BARE = Object.freeze({ body: 'shirt', feet: 'foot' });
 const GRIP = 0.24;
 const LONG_GRIP = Object.freeze({ axe: 0.38, pickaxe: 0.38, trident: 0.38 });
@@ -71,26 +76,26 @@ export function heightOf(kind) {
   return LOOKS[kind].height;
 }
 
-export function portraitOf(kind) {
-  return LOOKS[kind].head ?? LOOKS[kind].beast;
+export function portraitOf({ kind, look }) {
+  return look ? portraitName(look) : LOOKS[kind].head ?? LOOKS[kind].beast;
 }
 
-export function partsOf({ kind, gear }) {
+export function partsOf({ kind, gear, look }) {
   const looks = LOOKS[kind];
   if (looks.beast) return [{ name: looks.beast, x: 0, y: 0, height: looks.height }];
   const { head, body = BARE.body, feet = BARE.feet, offhand } = { ...looks.gear, ...gear };
   return [
-    ...LEGS.map((leg, foot) => footwear(feet, leg, foot)),
+    ...LEGS.map((leg, foot) => footwear(feet, leg, foot, look)),
     { name: body, x: 0, y: -0.22, height: 0.88 },
-    { name: looks.head, x: 0, y: -0.92, height: 0.78 },
+    look ? { name: headName(look), x: 0, y: NECK + CHOSEN_HEAD.drop, height: CHOSEN_HEAD.height } : { name: looks.head, x: 0, y: NECK, height: HEAD_HEIGHT },
     ...(head ? [{ name: head, x: 0, ...HATS[head] }] : []),
     ...(offhand ? [{ name: offhand, x: 0.3, y: -0.2, height: 0.62 }] : []),
   ];
 }
 
-function footwear(name, leg, foot) {
+function footwear(name, leg, foot, look) {
   const { height, toAnkle, mirrored } = FOOTWEAR[name];
-  return { name, x: leg - toAnkle, y: 0, height, mirrored, foot };
+  return { name: look && name === BARE.feet ? footName(look) : name, x: leg - toAnkle, y: 0, height, mirrored, foot };
 }
 
 export function createFigure(stage, actor) {

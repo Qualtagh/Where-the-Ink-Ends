@@ -83,6 +83,7 @@ button {
 .inventory,
 .exchange,
 .gallery,
+.folio,
 .tooltip {
   background-color: #2c1710;
   background-image: var(--leather), radial-gradient(ellipse at 50% 35%, #5a3120, #3a1f14 60%, #24120b);
@@ -90,7 +91,8 @@ button {
 
 .inventory,
 .exchange,
-.gallery {
+.gallery,
+.folio {
   box-sizing: border-box;
   border-radius: 5px;
   box-shadow: 0 5px 18px #000b, inset 0 1px 0 #9a6a4566, inset 0 -2px 3px #000a;
@@ -813,6 +815,214 @@ button {
   translate: -50% -50%;
 }
 
+/* There is no world yet to draw a cursor in. */
+body:has(.creator),
+body:has(.creator) button {
+  cursor: default;
+}
+
+.creator {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  padding: 8px;
+}
+
+.folio {
+  display: flex;
+  gap: 14px;
+  width: 760px;
+  max-width: 100%;
+  height: 560px;
+  max-height: calc(100dvh - 16px);
+  border: 22px solid transparent;
+  border-image: var(--spine-frame) 44 / 22px round;
+  background-origin: border-box;
+  background-clip: border-box;
+}
+
+.sitter {
+  display: flex;
+  flex: 0 0 38%;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.likeness {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.choosing {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.naming,
+.tabs,
+.genders {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.name {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--hollow);
+  border: 1px solid #7d5b30;
+  border-radius: 4px;
+  color: var(--parchment);
+  font: 20px "Noto Sans";
+  outline: none;
+  user-select: text;
+}
+
+.name:focus {
+  border-color: var(--bright-gold);
+}
+
+.dice,
+.begin,
+.gender,
+.tab {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--gold);
+  font-size: 26px;
+  line-height: 42px;
+  text-align: center;
+}
+
+.tab {
+  flex: 1;
+}
+
+.begin {
+  width: 64px;
+  background: radial-gradient(#a87c48, #3a2112);
+  border-color: var(--bright-gold);
+  color: var(--bright-gold);
+}
+
+.begin:disabled {
+  opacity: 0.35;
+}
+
+.gender.chosen,
+.tab.chosen,
+.option.chosen {
+  background: radial-gradient(#a87c48, #3a2112);
+  border-color: var(--bright-gold);
+  color: var(--bright-gold);
+}
+
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 2px;
+  overflow-y: auto;
+  scrollbar-color: var(--gold) transparent;
+  touch-action: pan-y;
+}
+
+.options {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 6px;
+}
+
+.option {
+  aspect-ratio: 1;
+  padding: 4px;
+  background: radial-gradient(#1f100a, #150a06);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  touch-action: pan-y;
+}
+
+.option canvas,
+.pad canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mixer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.swatches {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+.swatch {
+  height: 32px;
+  border: 1px solid #0008;
+  border-radius: 4px;
+}
+
+.swatch.chosen {
+  outline: 2px solid var(--bright-gold);
+}
+
+.pad {
+  position: relative;
+  margin: 0 8px;
+  touch-action: none;
+}
+
+.pad canvas {
+  border-radius: 4px;
+}
+
+.field {
+  height: 110px;
+}
+
+.strip {
+  height: 24px;
+}
+
+.dot {
+  position: absolute;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
 .shelf {
   display: grid;
   grid-template-columns: repeat(auto-fill, 138px);
@@ -1249,5 +1459,41 @@ button {
     gap: 4px;
     justify-content: center;
     width: 210px;
+  }
+}
+
+@media (max-width: 620px) and (orientation: portrait) {
+  /* The corner menu stays above it. */
+  .creator {
+    padding: 56px 4px 4px;
+  }
+
+  .folio {
+    flex-direction: column;
+    gap: 6px;
+    height: 100%;
+    max-height: none;
+  }
+
+  .sitter {
+    flex: 0 0 32%;
+    flex-direction: row;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .genders {
+    flex-direction: column;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .creator {
+    padding: 4px 60px 4px 4px;
+  }
+
+  .folio {
+    height: 100%;
+    max-height: none;
   }
 }

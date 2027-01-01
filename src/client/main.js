@@ -1,10 +1,12 @@
 import { Application } from 'pixi.js';
-import { step } from '../shared/simulation.js';
+import { createWorld, step } from '../shared/simulation.js';
 import { loadFonts } from './art/bake.js';
 import { INK } from './art/colour.js';
 import { createControls } from './controls.js';
+import { createCreator } from './creator.js';
 import { createStage } from './draw/stage.js';
 import { createView } from './draw/view.js';
+import { dressPage } from './frame.js';
 import { createGallery } from './gallery.js';
 import { createMenu } from './menu.js';
 import { createMomentKeeper } from './moment-keeper.js';
@@ -12,12 +14,13 @@ import { createMoments } from './moments.js';
 import { createPanel } from './panel.js';
 import { takePicture } from './picture-taker.js';
 import { createTooltip } from './tooltip.js';
-import { keepSaving, leaveWorld, openWorld, returnToWorld } from './world-store.js';
+import { keepSaving, leaveWorld, openWorld, returnToWorld, storeWorld } from './world-store.js';
 
 const LONGEST_FRAME = 0.05;
 const SHARPEST = 2;
 
 await loadFonts();
+dressPage();
 const canvas = document.querySelector('#view');
 const app = new Application();
 await app.init({
@@ -40,7 +43,7 @@ const menu = createMenu(tooltip, gallery, () => {
   leaveWorld(localStorage);
   location.reload();
 });
-const world = openWorld(localStorage);
+const world = openWorld(localStorage) ?? await beginWorld();
 const stage = createStage(app);
 const view = createView(stage, world);
 const controls = createControls(canvas, stage, world, localStorage);
@@ -66,3 +69,15 @@ app.ticker.add((ticker) => {
   keeper.update(seconds);
 });
 keepSaving(world, localStorage);
+
+async function beginWorld() {
+  const explain = () => tooltip.update(false);
+  app.ticker.add(explain);
+  const { name, look } = await createCreator(tooltip);
+  app.ticker.remove(explain);
+  const begun = createWorld();
+  Object.assign(begun.hero, { name, look });
+  // Saved at once, so that the choice holds from the first moment.
+  storeWorld(begun, localStorage);
+  return begun;
+}
