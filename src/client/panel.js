@@ -1,9 +1,7 @@
 import { COMMAND } from '../shared/commands.js';
-import { hasShield } from '../shared/second-action.js';
 import { TEXT } from '../shared/texts.js';
 import { createChart } from './chart.js';
 import { createCompany } from './company.js';
-import { isTouchFirst } from './controls.js';
 import { createDrag } from './drag.js';
 import { dressPage } from './frame.js';
 import { createExchange } from './exchange.js';
@@ -35,12 +33,11 @@ export function createPanel(world, controls, tooltip, menu) {
   tooltip.explain(waiting, () => ({ text: controls.isAnyoneWaiting() ? TEXT.panel.callBack : TEXT.panel.wait, key: 'F' }));
   const sneak = action(TEXT.panel.sneak, 'C', () => controls.send({ type: COMMAND.TOGGLE_SNEAK }), MARK.SNEAK);
   const autoAttack = action(TEXT.panel.autoAttack, 'R', controls.toggleAutoAttack, MARK.AUTO_ATTACK);
-  const second = createSecond(controls);
   const bag = action(TEXT.panel.inventory, 'I', () => turnTo(inventory), MARK.BAG);
   const tree = action(TEXT.panel.skills, 'K', () => turnTo(skills), MARK.SKILLS);
   const crest = element(
     'div', 'crest',
-    element('div', 'slope'), waiting, sneak, autoAttack, ...(isTouchFirst() ? [second] : []), bag, tree, element('div', 'slope'),
+    element('div', 'slope'), waiting, sneak, autoAttack, bag, tree, element('div', 'slope'),
   );
   const board = element('div', 'board', hotbar.view, company.view);
   const chart = createChart(world);
@@ -73,8 +70,6 @@ export function createPanel(world, controls, tooltip, menu) {
       setHidden(waiting, world.party.length === 1);
       company.update();
       hotbar.update();
-      write(second, hasShield(world.hero) ? MARK.GUARD : MARK.HEAVY);
-      setShare(second, world.hero.guarding ? 1 : world.hero.strain ?? 0);
       setShare(sneak, world.sneaking ? 1 : 0);
       setShare(waiting, controls.isAnyoneWaiting() ? 1 : 0);
       setShare(autoAttack, controls.attacksByItself() ? 1 : 0);
@@ -90,14 +85,4 @@ export function createPanel(world, controls, tooltip, menu) {
 function countPoints(button, points) {
   const text = points > 0 ? String(points) : '';
   if ((button.dataset.points ?? '') !== text) button.dataset.points = text;
-}
-
-function createSecond(controls) {
-  const button = iconButton('action glyph', TEXT.panel.second, () => {});
-  button.addEventListener('pointerdown', (event) => {
-    button.setPointerCapture(event.pointerId);
-    controls.holdSecond(true);
-  });
-  for (const end of ['pointerup', 'pointercancel']) button.addEventListener(end, () => controls.holdSecond(false));
-  return button;
 }
