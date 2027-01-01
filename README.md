@@ -56,7 +56,6 @@ On a touch screen:
 | The ground | walk there; hold to keep walking |
 | A foe | fight it until it falls |
 | A thing | use it, or break it if the weapon in hand can |
-| Shield or arm button, held | cover the front, or gather strength for a heavy blow and let go to strike |
 | A bomb, a vase, or something to build in a quick slot | take it in hand; the next touch on the field throws or builds it |
 
 Auto-attack starts on with a touch screen and off with a mouse, and the browser remembers a change.

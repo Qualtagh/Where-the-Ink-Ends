@@ -11,7 +11,7 @@ export const TEXT = Object.freeze({
   },
   panel: {
     inventory: 'Inventory', skills: 'Skills', sneak: 'Sneak', autoAttack: 'Auto-attack', wait: 'Wait here', callBack: 'Call back',
-    second: 'Hold: shield or heavy blow', previous: 'Previous', next: 'Next',
+    previous: 'Previous', next: 'Next',
     callMemberBack: (name) => `Call ${name} back`, wounded: (name) => `${name}: wounded, needs food or sleep`,
   },
   exchange: { close: 'Leave' },

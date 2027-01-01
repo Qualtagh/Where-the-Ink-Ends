@@ -149,10 +149,6 @@ export function createControls(canvas, stage, world, storage) {
   return {
     send,
     toggleWaiting,
-    holdSecond(held) {
-      second = held;
-      if (held) aiming = false;
-    },
     isAnyoneWaiting,
     toggleAutoAttack,
     attacksByItself: () => autoAttack,
@@ -195,7 +191,7 @@ export function createControls(canvas, stage, world, storage) {
   };
 }
 
-export function isTouchFirst() {
+function isTouchFirst() {
   return matchMedia('(pointer: coarse)').matches;
 }
 
