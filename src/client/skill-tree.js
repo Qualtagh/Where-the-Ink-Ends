@@ -11,14 +11,14 @@ const SKILL_MARK = Object.freeze({
 
 const meanings = isTouchFirst() ? { ...TEXT.skills, ...TEXT.skillsByFinger } : TEXT.skills;
 
-export function createSkills(world, controls, tooltip) {
+export function createSkills(world, player, controls, tooltip) {
   let chosen = null;
   // The first press tells what a skill is, and the second one learns it.
   const press = (skill) => {
     if (chosen === skill) controls.send({ type: COMMAND.LEARN, skill });
     chosen = skill;
   };
-  const branches = BRANCHES.map((branch) => createBranch(world, tooltip, branch, press, (name) => { chosen = name; }));
+  const branches = BRANCHES.map((branch) => createBranch(world, player, tooltip, branch, press, (name) => { chosen = name; }));
   const level = element('span', 'level');
   const growth = element('div', 'growth', element('div', 'grown'));
   const points = element('span', 'points');
@@ -37,8 +37,8 @@ export function createSkills(world, controls, tooltip) {
     view,
     update() {
       if (view.hidden) return;
-      const { level: reached, share } = progressOf(world);
-      const left = pointsLeft(world);
+      const { level: reached, share } = progressOf(player);
+      const left = pointsLeft(player);
       write(level, String(reached));
       setShare(growth, share);
       write(points, `${MARK.POINT} ${left}`);
@@ -49,7 +49,7 @@ export function createSkills(world, controls, tooltip) {
   };
 }
 
-function createBranch(world, tooltip, branch, press, choose) {
+function createBranch(world, player, tooltip, branch, press, choose) {
   const { name, skills, opensWith } = branch;
   const nodes = skills.map((skill, row) => {
     const label = meanings[skill];
@@ -63,13 +63,13 @@ function createBranch(world, tooltip, branch, press, choose) {
   return {
     view,
     update(hasPoints, chosen) {
-      setHidden(view, !isBranchShown(world, branch));
-      view.classList.toggle('closed', !isOpen(world, branch));
+      setHidden(view, !isBranchShown(player, branch));
+      view.classList.toggle('closed', !isOpen(player, branch));
       const rows = rowsShown(world);
       nodes.forEach(({ skill, button, parts }, row) => {
         for (const part of parts) setHidden(part, row >= rows);
-        const isAvailable = isWithinGrasp(world, skill);
-        button.classList.toggle('known', knows(world, skill));
+        const isAvailable = isWithinGrasp(world, player, skill);
+        button.classList.toggle('known', knows(player, skill));
         button.classList.toggle('available', isAvailable);
         button.classList.toggle('chosen', chosen === skill);
         button.classList.toggle('inviting', chosen === skill && isAvailable && hasPoints);

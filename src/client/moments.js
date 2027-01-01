@@ -1,44 +1,46 @@
-const LIST_KEY = 'where-the-ink-ends.moments';
+const LIST_KEY = 'where-the-ink-ends.moments.';
 const TEXT_KEY = 'where-the-ink-ends.moment.';
 const MOST_AUTOMATIC = 6;
 export const MOST_KEPT = 5;
 
-export function createMoments(storage, now = Date.now) {
-  const list = () => JSON.parse(storage.getItem(LIST_KEY)) ?? [];
-  const write = (moments) => storage.setItem(LIST_KEY, JSON.stringify(moments));
+// The earlier moments of one game. When the browser has no room left, makeRoom frees some or says that it can't.
+export function createMoments(storage, gameId, { now = Date.now, makeRoom }) {
+  const listKey = LIST_KEY + gameId;
+  const keyOf = (id) => `${TEXT_KEY}${gameId}.${id}`;
+  const list = () => JSON.parse(storage.getItem(listKey)) ?? [];
+  const write = (moments) => storage.setItem(listKey, JSON.stringify(moments));
   const remove = (id) => {
-    storage.removeItem(TEXT_KEY + id);
+    storage.removeItem(keyOf(id));
     write(list().filter((moment) => moment.id !== id));
   };
   const automatic = () => list().filter(({ kept }) => !kept);
+  const nextId = () => 1 + Math.max(0, ...list().map(({ id }) => id));
   const store = (moment, text) => {
-    storage.setItem(TEXT_KEY + moment.id, text);
-    write([...list(), moment]);
+    for (;;) {
+      try {
+        storage.setItem(keyOf(moment.id), text);
+        write([...list(), moment]);
+        return;
+      } catch (error) {
+        storage.removeItem(keyOf(moment.id));
+        if (makeRoom()) continue;
+        console.error('There is no room to keep this moment.', error);
+        return;
+      }
+    }
   };
 
   return {
     list,
     remove,
-    textOf: (id) => storage.getItem(TEXT_KEY + id),
+    forget: () => storage.removeItem(listKey),
+    textOf: (id) => storage.getItem(keyOf(id)),
     canKeep: () => list().filter(({ kept }) => kept).length < MOST_KEPT,
+    adopt: (moment, text) => store({ ...moment, id: nextId() }, text),
     record(text, picture, { kept = false } = {}) {
       const at = now();
-      const moment = { id: 1 + Math.max(0, ...list().map(({ id }) => id)), at, kept, picture };
       while (!kept && automatic().length >= MOST_AUTOMATIC) remove(leastMissed(automatic(), at).id);
-      for (;;) {
-        try {
-          store(moment, text);
-          return;
-        } catch (error) {
-          storage.removeItem(TEXT_KEY + moment.id);
-          const [oldest] = automatic();
-          if (!oldest) {
-            console.error('There is no room to keep this moment.', error);
-            return;
-          }
-          remove(oldest.id);
-        }
-      }
+      store({ id: nextId(), at, kept, picture }, text);
     },
   };
 }

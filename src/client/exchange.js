@@ -4,11 +4,11 @@ import { countOwned, itemsFor } from '../shared/payment.js';
 import { TEXT } from '../shared/texts.js';
 import { createCell, element, iconButton, MARK, setHidden } from './icons.js';
 
-export function createExchange(world, controls, tooltip) {
+export function createExchange(world, player, controls, tooltip) {
   let source = null;
   const close = () => { source = null; };
   const rows = Object.fromEntries(Object.entries(OFFERS).map(([kind, offers]) => [kind, offers.map((offer, index) => (
-    createRow(world, tooltip, offer, () => controls.send({ type: COMMAND.EXCHANGE, sourceId: source.id, index }))
+    createRow(world, player, tooltip, offer, () => controls.send({ type: COMMAND.EXCHANGE, sourceId: source.id, index }))
   ))]));
   const view = element(
     'section', 'exchange',
@@ -20,9 +20,9 @@ export function createExchange(world, controls, tooltip) {
     view,
     close,
     update() {
-      const opened = world.events.find(({ type }) => type === EVENT.OFFERS_OPENED);
+      const opened = world.events.find(({ type, slot }) => type === EVENT.OFFERS_OPENED && slot === player.slot);
       if (opened) ({ source } = opened);
-      if (source && !isWithinExchange(world, source)) close();
+      if (source && !isWithinExchange(world, player, source)) close();
       setHidden(view, source === null);
       if (!source) return;
       for (const [kind, some] of Object.entries(rows)) for (const row of some) row.update(kind === source.kind);
@@ -30,7 +30,7 @@ export function createExchange(world, controls, tooltip) {
   };
 }
 
-function createRow(world, tooltip, offer, accept) {
+function createRow(world, player, tooltip, offer, accept) {
   const cellFor = (item) => {
     const cell = createCell('ware');
     tooltip.explain(cell.view, () => ({ text: TEXT.items[item] }));
@@ -47,9 +47,9 @@ function createRow(world, tooltip, offer, accept) {
     update(isListed) {
       setHidden(view, !isListed || !isOffered(world, offer));
       if (view.hidden) return;
-      view.disabled = !canExchange(world, offer);
+      view.disabled = !canExchange(world, player, offer);
       for (const { ask, count, choices } of asked) {
-        const dim = countOwned(world, ask) < count;
+        const dim = countOwned(player, ask) < count;
         for (const { cell, item } of choices) cell.show(item, { amount: count, dim });
       }
       got.cell.show(got.item, { amount: offer.count });

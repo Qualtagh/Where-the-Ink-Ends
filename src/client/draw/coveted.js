@@ -7,8 +7,8 @@ const WATCHED = Object.freeze(['takingHand', 'eye']);
 export function createCovetedMark(stage) {
   let bubble = null;
   let shown = null;
-  return (world, time) => {
-    const thing = world.coveted?.thing;
+  return (world, player, time) => {
+    const thing = player.coveted?.thing;
     const words = thing && (witnessOf(world, thing) ? WATCHED : UNSEEN);
     if (words !== shown) {
       bubble?.destroy({ children: true });

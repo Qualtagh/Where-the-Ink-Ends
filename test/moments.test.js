@@ -1,31 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createMoments, MOST_KEPT } from '../src/client/moments.js';
+import { MOST_KEPT } from '../src/client/moments.js';
 import { createMomentKeeper } from '../src/client/moment-keeper.js';
-import { openWorld, returnToWorld, storeWorld } from '../src/client/world-store.js';
+import { createGameStore } from '../src/client/game-store.js';
 import { COMMAND } from '../src/shared/commands.js';
-import { writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
-import { addFoe, FRAME, openMap, run } from './field.js';
+import { addFoe, FRAME, openMap, run, storageOf } from './field.js';
 
 const MINUTE = 60_000;
 
-function storageOf(room = Infinity) {
-  const stored = new Map();
-  return {
-    getItem: (key) => stored.get(key) ?? null,
-    removeItem: (key) => stored.delete(key),
-    setItem(key, text) {
-      const others = [...stored].reduce((sum, [name, value]) => sum + (name === key ? 0 : value.length), 0);
-      if (others + text.length > room) throw new Error('No room');
-      stored.set(key, text);
-    },
-  };
-}
-
 function clockwork(room) {
   const clock = { at: 0 };
-  return { clock, moments: createMoments(storageOf(room), () => clock.at) };
+  const storage = storageOf(room);
+  storage.setItem('where-the-ink-ends.games', JSON.stringify([{ id: 'game' }]));
+  return { clock, moments: createGameStore(storage, () => clock.at).momentsOf('game') };
 }
 
 test('after hours of play the moments reach from a few minutes back to an hour or more', () => {
@@ -67,17 +55,6 @@ test('when the browser has no more room, the oldest automatic moment gives way',
   assert.ok(!texts.includes('a'));
 });
 
-test('the world returned to is opened, even when the one left is saved once more', () => {
-  const storage = storageOf();
-  const world = createWorld();
-  const text = writeSave(world);
-  run(world, 0.1, [{ type: COMMAND.TOGGLE_NIGHT }]);
-  returnToWorld(storage, text);
-  storeWorld(world, storage);
-  assert.equal(openWorld(storage).night, false);
-  assert.equal(openWorld(storage).night, false);
-});
-
 function keeperIn(layout) {
   const world = createWorld(openMap(layout));
   const { moments } = clockwork();
@@ -97,7 +74,7 @@ test('a moment is marked before others\' goods are taken', () => {
 
 test('no moment is marked by itself in the middle of danger', () => {
   const { world, moments, keeper } = keeperIn({});
-  const foe = addFoe(world, 'rat', world.hero.x + 4, world.hero.y);
+  const foe = addFoe(world, 'rat', world.host.hero.x + 4, world.host.hero.y);
   keeper.update(1000);
   assert.equal(moments.list().length, 0);
   world.foes = world.foes.filter((other) => other !== foe);

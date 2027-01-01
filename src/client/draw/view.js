@@ -9,6 +9,7 @@ import { createGate } from './gate.js';
 import { createHighlights } from './highlights.js';
 import { buildScenery } from './scenery.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
+import { createNames } from './names.js';
 import { createWatch } from './watch.js';
 
 const NEST_WIDTH = 3.4;
@@ -19,7 +20,7 @@ const BLOOD = 0xe0503c;
 const LAMP = Object.freeze({ radius: 4.5, tint: 0xffcf96, strength: 0.4, lift: 0.9 });
 const BOW_POINTS = -Math.PI / 4;
 
-export function createView(stage, world) {
+export function createView(stage, world, player) {
   const effects = createEffects(stage);
   const scenery = buildScenery(stage, world, effects);
   const blank = createBlank(stage, world, effects);
@@ -27,12 +28,13 @@ export function createView(stage, world) {
   const heroMark = createHeroMark(stage);
   const goalMark = createGoalMark(stage);
   const covetedMark = createCovetedMark(stage);
+  const names = createNames(stage, world, player);
   const folk = new Map();
-  const gate = createGate(stage, world, effects);
+  const gate = createGate(stage, world, player, effects);
   const foes = new Map();
   const watches = new Map();
   const drops = new Map();
-  const highlight = createHighlights(stage, world, scenery, (person) => folk.get(person) ?? members.get(person) ?? foes.get(person));
+  const highlight = createHighlights(stage, world, player, scenery, (person) => folk.get(person) ?? members.get(person) ?? foes.get(person));
   const turrets = new Map();
   const plan = createPlan(stage);
   const nests = world.nests.map((nest) => createNest(stage, nest));
@@ -91,19 +93,20 @@ export function createView(stage, world) {
       for (const event of world.events) show[event.type](event);
       sync(foes, world.foes.filter(isShown), (foe) => createFigure(stage, foe));
       sync(watches, world.foes.filter((foe) => foe.post && isShown(foe)), (foe) => createWatch(stage, foe));
-      for (const watch of watches.values()) watch.update(world);
+      for (const watch of watches.values()) watch.update(world, player.hero);
       sync(drops, world.drops.filter(isShown), (drop) => createDrop(stage, drop));
       for (const drop of drops.values()) drop.update(time);
       sync(folk, world.folk.filter((person) => !person.away && isShown(person)), (person) => createFigure(stage, person));
       for (const person of folk.values()) person.update(time);
       gate(time, dt);
       highlight(dt, time, pointed, revealing);
-      heroMark(world.hero);
-      goalMark(world.hero, time);
-      covetedMark(world, time);
+      heroMark(player.hero);
+      goalMark(player.hero, time);
+      covetedMark(world, player, time);
+      names();
       for (const figure of foes.values()) figure.update(time);
       sync(members, [...world.party, ...world.strangers.filter((stranger) => !stranger.unseen && isShown(stranger))], (member) => createFigure(stage, member));
-      for (const [member, figure] of members) figure.update(time, world.sneaking && world.party.includes(member));
+      for (const [member, figure] of members) figure.update(time, member.player?.sneaking ?? false);
       sync(turrets, world.turrets.filter(isShown), (turret) => createTurret(stage, turret));
       for (const turret of turrets.values()) turret.update();
       plan(planned);

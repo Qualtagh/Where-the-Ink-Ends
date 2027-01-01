@@ -31,6 +31,9 @@ export function createGroundLayer(pixelsPerUnit) {
 
   return {
     ...layer,
+    clear() {
+      for (const key of chunks.keys()) drop(key);
+    },
     show(left, top, right, bottom) {
       const [firstColumn, firstRow, lastColumn, lastRow] = [left, top, right, bottom].map((edge) => Math.floor(edge / CHUNK));
       let stepTaken = false;

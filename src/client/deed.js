@@ -6,8 +6,8 @@ import { thingById } from '../shared/simulation.js';
 
 const ATTACK = Object.freeze({ isAttack: true, command: null });
 
-export function startDeed(world, spotUnderFinger, send) {
-  let deed = deedAt(world, spotUnderFinger());
+export function startDeed(world, player, spotUnderFinger, send) {
+  let deed = deedAt(world, player, spotUnderFinger());
   send(deed);
   return () => {
     const { x, y } = spotUnderFinger();
@@ -21,32 +21,32 @@ export function startDeed(world, spotUnderFinger, send) {
 }
 
 // What a click does besides attacking: a command, or nothing where a blow would be in vain.
-export function clickAt(world, { x, y }) {
-  const isFighting = inDanger(world);
+export function clickAt(world, player, { x, y }) {
+  const isFighting = inDanger(world, player.hero);
   const thing = usableAt(world, x, y);
   if (thing && !(isFighting && isLeftForPeace(thing)) && !foeAt(world, x, y)) return { isAttack: false, command: { type: COMMAND.USE, targetId: thing.id } };
   if (thing || isFighting || foeAt(world, x, y)) return ATTACK;
-  const command = goodsDeedAt(world, { x, y });
-  return command || isBeyondHarm(world, x, y) ? { isAttack: false, command } : ATTACK;
+  const command = goodsDeedAt(world, player, { x, y });
+  return command || isBeyondHarm(world, player.hero, x, y) ? { isAttack: false, command } : ATTACK;
 }
 
 // Goods already reached for, by their mark, and goods that can only be broken.
-function goodsDeedAt(world, { x, y }) {
-  const onMark = covetedAt(world, x, y);
+function goodsDeedAt(world, player, { x, y }) {
+  const onMark = covetedAt(player, x, y);
   if (onMark) return onMark;
   const obstacle = obstacleAt(world, x, y);
-  return obstacle?.owned && canHarm(world, world.hero, obstacle) ? { type: COMMAND.FIGHT, targetId: obstacle.id } : null;
+  return obstacle?.owned && canHarm(player.hero, obstacle) ? { type: COMMAND.FIGHT, targetId: obstacle.id } : null;
 }
 
-function deedAt(world, { x, y }) {
+function deedAt(world, player, { x, y }) {
   const foe = foeAt(world, x, y);
   if (foe) return { type: COMMAND.FIGHT, targetId: foe.id };
   const thing = usableAt(world, x, y);
   // Whoever sneaks into the wheat means to hide in it.
-  if (thing && !(world.sneaking && isCover(thing))) return { type: COMMAND.USE, targetId: thing.id };
-  const onMark = covetedAt(world, x, y);
+  if (thing && !(player.sneaking && isCover(thing))) return { type: COMMAND.USE, targetId: thing.id };
+  const onMark = covetedAt(player, x, y);
   if (onMark) return onMark;
   const obstacle = obstacleAt(world, x, y);
-  if (obstacle && canHarm(world, world.hero, obstacle)) return { type: COMMAND.FIGHT, targetId: obstacle.id };
+  if (obstacle && canHarm(player.hero, obstacle)) return { type: COMMAND.FIGHT, targetId: obstacle.id };
   return { type: COMMAND.WALK, x, y };
 }

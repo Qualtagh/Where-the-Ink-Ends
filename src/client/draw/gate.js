@@ -12,7 +12,7 @@ const DRAWN_IN = Object.freeze({ perSecond: 14, from: 3.2 });
 const TRAIL = Object.freeze({ perSecond: 7, spread: 5, from: 5, pace: 2.6 });
 
 // The gate draws loose letters in, also from around a hero too far away to see it, and so shows the way.
-export function createGate(stage, world, effects) {
+export function createGate(stage, world, player, effects) {
   const view = new Container();
   const heart = glyphSprite('disc', HEIGHT * 0.92, { anchorY: 0.5, tint: PALE, alpha: 0.9 });
   const swirls = [0.8, 0.45].map((alpha) => glyphSprite('gate', HEIGHT, { anchorY: 0.5, alpha }));
@@ -41,7 +41,7 @@ export function createGate(stage, world, effects) {
       const from = DRAWN_IN.from * size;
       effects.driftOff(x + Math.cos(angle) * from, middle + Math.sin(angle) * from, angle + Math.PI);
     }
-    const { hero } = world;
+    const { hero } = player;
     if (Math.hypot(hero.x - x, hero.y - y) < TRAIL.from) return;
     for (trail += dt * TRAIL.perSecond; trail >= 1; trail -= 1) {
       const from = { x: hero.x + (Math.random() - 0.5) * TRAIL.spread, y: hero.y + (Math.random() - 0.5) * TRAIL.spread };

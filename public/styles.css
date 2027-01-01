@@ -816,8 +816,8 @@ button {
 }
 
 /* There is no world yet to draw a cursor in. */
-body:has(.creator),
-body:has(.creator) button {
+body:has(.creator, .title),
+body:has(.creator, .title) button {
   cursor: default;
 }
 
@@ -828,6 +828,265 @@ body:has(.creator) button {
   grid-template: 100% / 100%;
   place-items: center;
   padding: 8px;
+}
+
+.title {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.leaf {
+  flex-direction: column;
+  align-items: center;
+}
+
+.title .leaf {
+  width: auto;
+  min-width: min(520px, 100%);
+  height: auto;
+}
+
+.leaf .shelf {
+  margin-top: 0;
+  padding: 4px;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 10px;
+  font: 20px "Noto Sans";
+}
+
+.heading canvas {
+  width: 56px;
+  height: 56px;
+}
+
+.goBack {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--gold);
+  font-size: 26px;
+}
+
+.title .character,
+.title .game,
+.character .back,
+.game .back {
+  height: auto;
+}
+
+.character .back canvas {
+  display: block;
+  width: 104px;
+  height: 104px;
+  margin: 0 auto;
+}
+
+.title .moment .age {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title .moment.keep {
+  height: 120px;
+}
+
+.character .level {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  min-width: 24px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  background: var(--hollow);
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  color: var(--bright-gold);
+  font: 14px/22px "Noto Sans";
+  text-align: center;
+}
+
+.game .picture:not([src]) {
+  background: var(--hollow);
+}
+
+.game .back:disabled {
+  opacity: 0.4;
+}
+
+.heads {
+  display: flex;
+  justify-content: center;
+  height: 26px;
+  margin-top: -14px;
+}
+
+.heads canvas {
+  width: 26px;
+  height: 26px;
+  margin: 0 -4px;
+}
+
+.sure {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  background: #140c08e0;
+  border-radius: 4px;
+  font-size: 30px;
+}
+
+.sure button {
+  width: 48px;
+  height: 48px;
+}
+
+.ways {
+  display: flex;
+  max-width: 100%;
+  justify-content: center;
+  gap: 12px;
+}
+
+.leaf .naming {
+  align-self: stretch;
+}
+
+.mode {
+  flex: 0 1 150px;
+  min-width: 0;
+  padding: 14px 6px;
+  background: radial-gradient(#1f100a, #150a06);
+  border: 1px solid #7d5b30;
+  border-radius: 4px;
+  font: 16px/24px "Noto Sans";
+}
+
+.mode .glyph {
+  display: block;
+  color: var(--gold);
+  font-size: 54px;
+  line-height: 76px;
+}
+
+.notice {
+  min-height: 20px;
+  max-width: 420px;
+  margin: 0;
+  color: var(--bright-gold);
+  font: 15px/20px "Noto Sans";
+  text-align: center;
+}
+
+.invitation .notice:empty {
+  display: none;
+}
+
+.code {
+  color: var(--bright-gold);
+  font: 28px "Noto Sans";
+  letter-spacing: 4px;
+  text-align: center;
+  user-select: text;
+}
+
+input.code::placeholder {
+  color: #7d5b30;
+  font-size: 18px;
+  letter-spacing: 0;
+}
+
+.invitation {
+  position: fixed;
+  top: max(64px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 1;
+  padding: 10px 16px;
+  background: #2c1710;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  box-shadow: 0 3px 10px #000b;
+  translate: -50%;
+}
+
+.pass {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pass button {
+  width: 44px;
+  height: 44px;
+  color: var(--gold);
+  font-size: 28px;
+}
+
+.pass button:disabled {
+  opacity: 0.35;
+}
+
+.banner {
+  position: fixed;
+  top: 30%;
+  left: 50%;
+  margin: 0;
+  padding: 10px 16px;
+  background: #2c1710;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  font: 16px/22px "Noto Sans";
+  translate: -50%;
+  pointer-events: none;
+}
+
+.friends {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  display: flex;
+  flex-wrap: wrap;
+  isolation: isolate;
+  gap: 14px 8px;
+}
+
+.friend {
+  --seat: 60px;
+}
+
+.friend .face {
+  inset: 10px;
+}
+
+.friend .life {
+  inset: 5px;
+}
+
+.friend .way {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  top: 100%;
+  left: calc(50% - 10px);
+  color: var(--bright-gold);
+  font-size: 16px;
+  line-height: 20px;
+  text-align: center;
+  -webkit-text-stroke: 4px var(--hollow);
+  paint-order: stroke fill;
 }
 
 .folio {
@@ -1108,7 +1367,7 @@ body:has(.creator) button {
   top: 100%;
 }
 
-.anew {
+.asking {
   position: relative;
 }
 
@@ -1450,6 +1709,15 @@ body:has(.creator) button {
     flex-direction: column;
   }
 
+  /* The portraits of the party and the map are on the left. */
+  .friends {
+    left: calc(max(4px, env(safe-area-inset-left)) + var(--seat) + var(--chart) + 24px);
+  }
+
+  .friend {
+    --seat: 50px;
+  }
+
   .chart {
     top: max(4px, env(safe-area-inset-top));
     left: calc(max(4px, env(safe-area-inset-left)) + var(--seat) + 8px);
@@ -1463,9 +1731,28 @@ body:has(.creator) button {
 }
 
 @media (max-width: 620px) and (orientation: portrait) {
-  /* The corner menu stays above it. */
-  .creator {
-    padding: 56px 4px 4px;
+  .creator,
+  .title {
+    padding: 4px;
+  }
+
+  .ways {
+    gap: 6px;
+  }
+
+  .mode {
+    font-size: 14px;
+  }
+
+  /* The portraits of the party are above, and the map on the left. */
+  .friends {
+    top: max(74px, calc(env(safe-area-inset-top) + 70px));
+    left: calc(var(--chart) + 18px);
+    max-width: calc(100vw - var(--chart) - 80px);
+  }
+
+  .friend {
+    --seat: 50px;
   }
 
   .folio {
@@ -1489,7 +1776,7 @@ body:has(.creator) button {
 
 @media (max-height: 500px) and (orientation: landscape) {
   .creator {
-    padding: 4px 60px 4px 4px;
+    padding: 4px;
   }
 
   .folio {
