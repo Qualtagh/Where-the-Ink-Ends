@@ -28,6 +28,7 @@ Everything the player can see should be usable or destructible in a way that fit
 | Chest | open once, chop, burn | store things; locks and traps |
 | Lantern | take, carry, cut, burn; its light gives one away at night and keeps panthers off | hang elsewhere |
 | Candle | light, put out; some open a secret door | sets fire to what it falls on |
+| Pot in the camp, cook | gives everyone a free bowl of stew, one at a time | |
 | Campfire | keeps blighted creatures away; cook | warm and dry the party, once there is cold and wet; light arrows and torches; feed with wood |
 | Bell in the north | calls the king's people and begins the flight; asks once first | |
 | Old trees | close a land in; nothing fells or burns them | |

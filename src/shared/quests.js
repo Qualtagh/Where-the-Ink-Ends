@@ -22,8 +22,9 @@ export function talkToSister(world, sister) {
     quests.sisterToldOfHim = true;
     return say(world, sister, lines.saysMyName);
   }
-  if (quests.brother === QUEST.DONE) return say(world, sister, lines.thankful);
-  if (isSettled(world)) return say(world, sister, lines.tooLate);
+  const isDone = quests.brother === QUEST.DONE;
+  if (isSettled(world)) return tellInTurn(world, sister, [isDone ? lines.thankful : lines.tooLate, ...lines.settled], 'sisterSettled');
+  if (isDone) return say(world, sister, lines.thankful);
   say(world, sister, lines.memories[sister.told % lines.memories.length]);
   sister.told += 1;
 }

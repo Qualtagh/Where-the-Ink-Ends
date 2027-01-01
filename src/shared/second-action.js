@@ -1,13 +1,9 @@
 import { attack } from './combat.js';
-import { ITEMS } from './items.js';
+import { hasShield } from './gear.js';
 
 export const CHARGE_SECONDS = 0.7;
 export const SECOND_PACE = 0.5;
 const FORCE = 3;
-
-export function hasShield({ gear }) {
-  return ITEMS[gear.offhand]?.guards === true;
-}
 
 // Held with a shield it covers the front; held without one it gathers strength, and letting go strikes.
 export function readySecondAction(member, dt) {

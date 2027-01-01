@@ -5,7 +5,7 @@ const PICTURE_PX = 144;
 const CELL_PICTURE_PX = 88;
 
 export const MARK = Object.freeze({
-  ATTACK: '✛', AUTO_ATTACK: '⚔', GUARD: '🛡', HEAVY: '💪', MENU: '☰', FULL_SCREEN: '🗖', ANEW: '🔄', KEEP: '🔖', RETURN: '📖', YES: '✔', NO: '✖', USE: '👆', STAY: '⚓', CALL_BACK: '📯',
+  ATTACK: '✛', AUTO_ATTACK: '⚔', MENU: '☰', FULL_SCREEN: '🗖', ANEW: '🔄', KEEP: '🔖', RETURN: '📖', YES: '✔', NO: '✖', USE: '👆', STAY: '⚓', CALL_BACK: '📯',
   SNEAK: '🤫', BAG: '🎒', DAY: '☀', NIGHT: '🌙', ATTACK_STAT: '⚔', DEFENCE_STAT: '🛡', SPEED_STAT: '🪽', SKILLS: '🌳', CHAIN: '┃', POINT: '◆', RANDOM: '🎲', FACE: '🙂', HAIR: '💇', BEARD: '🧔', EYES: '👁', SKIN: '🖐', WOMAN: '👩', MAN: '👨', NEITHER: '🧑', BACK: '⯇', ONWARD: '⯈',
 });
 

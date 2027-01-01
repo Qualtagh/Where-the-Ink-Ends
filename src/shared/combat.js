@@ -1,5 +1,6 @@
 import { EVENT } from './commands.js';
 import { forEachNear, nearestOf } from './crowd.js';
+import { hasShield } from './gear.js';
 import { clearLine, isSolid } from './grid.js';
 import { ATTACK, ITEMS, WEAPONS } from './items.js';
 import { FOES } from './kinds.js';
@@ -32,7 +33,7 @@ const HURT_SECONDS = 0.1;
 const ELBOW_ROOM = 0.4;
 const BLADE_WIDTH = 0.1;
 const HEAVY = Object.freeze({ pierces: 3, spread: 1.5, reach: 0.6, leap: 7, push: 11, daze: 0.8 });
-const GUARD = Object.freeze({ halfAngle: 1.2, lets: 0.12, parrySeconds: 0.3, daze: 1.8 });
+const GUARD = Object.freeze({ halfAngle: 1.2, lets: 0.12, parrySeconds: 0.3, daze: 1.8, lightDaze: 0.8 });
 export const WILDFIRE = 1.35;
 const STEADY_SECONDS = 2;
 const LEAST_HEALTH = 1;
@@ -61,6 +62,11 @@ export function sees(world, from, target) {
   return clearLine(world.map.grid, from.x, from.y, from.x + (target.x - from.x) * share, from.y + (target.y - from.y) * share);
 }
 
+// A finger has no second action, so there the skills that improve it work on plain blows.
+function usesByFinger(world, actor, skill) {
+  return actor === world.hero && !world.steering.aiming && knows(world, skill);
+}
+
 export function attack(world, actor, goal, target = null, force = 1) {
   const angle = Math.atan2(goal.y - actor.y, goal.x - actor.x);
   const weapon = WEAPONS[actor.weapon];
@@ -78,7 +84,8 @@ export function attack(world, actor, goal, target = null, force = 1) {
     world.events.push({ type: EVENT.FIREBALL, shot });
     return;
   }
-  const arc = force > 1 && knows(world, 'whirl') ? ALL_AROUND : weapon.arc ?? BITE_ARC;
+  const whirls = (force > 1 && knows(world, 'whirl')) || usesByFinger(world, actor, 'whirl');
+  const arc = whirls ? ALL_AROUND : weapon.arc ?? BITE_ARC;
   const reach = actor.reach + (force > 1 ? HEAVY.reach : 0);
   world.events.push({ type: EVENT.SWING, attack: weapon.attack, x: actor.x, y: actor.y, angle, reach });
   if (force > 1) {
@@ -88,7 +95,7 @@ export function attack(world, actor, goal, target = null, force = 1) {
     return;
   }
   if (weapon.attack === ATTACK.SLASH) {
-    sweep(world, actor, angle, weapon);
+    sweep(world, actor, angle, { arc, harm: weapon.harm });
     if (target === null || isProp(target)) hew(world, actor, angle, weapon.arc, target);
     return;
   }
@@ -121,7 +128,11 @@ export function daze(world, target, seconds) {
 
 // A raised shield stops what comes from the front, and one raised just in time throws the attacker off balance.
 function meetGuard(world, target, source) {
-  if (!target.guarding || !source || turnBetween(target.aim, target, source) > GUARD.halfAngle) return 1;
+  if (!source || turnBetween(target.aim, target, source) > GUARD.halfAngle) return 1;
+  if (!target.guarding) {
+    if (usesByFinger(world, target, 'parry') && hasShield(target)) daze(world, source, GUARD.lightDaze);
+    return 1;
+  }
   world.events.push({ type: EVENT.BLOCKED, target });
   if (target.guardedFor < GUARD.parrySeconds * (knows(world, 'parry') ? 2 : 1)) daze(world, source, GUARD.daze);
   return GUARD.lets;

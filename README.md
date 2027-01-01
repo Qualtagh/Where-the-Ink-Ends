@@ -4,7 +4,7 @@ An open-world 2D game in the browser, drawn entirely with emoji and characters. 
 
 The player leads a small party in real time and chooses how to play: sneak, fight hordes, explore caves, or settle down and build. The full direction is in [design.md](design.md), and loose ideas are in [mechanic-ideas.md](mechanic-ideas.md). What can be done with each thing, and what is still missing, is in [todo.md](todo.md).
 
-The code today is the new core: a road that is erased behind a hero who starts alone, four companions to find, a camp, things that can be used or destroyed, one shared bag, a storehouse whose people trade and can be robbed, a ruined fort whose sentries can be slipped past or felled one by one, a cave with a secret door, three nests in the blighted land to the east, each leaving a reward that helps against the next, and a bell that begins the flight from the village to a calm land with a house of one's own. The milestones in the design list what comes next.
+The code today is the new core: a road that is erased behind a hero who starts alone, four companions to find, a camp, things that can be used or destroyed, one shared bag, a storehouse whose people trade and can be robbed, a ruined fort whose sentries can be slipped past or felled one by one, a cave with a secret door, three nests in the blighted land to the east, each leaving a reward that helps against the next, and a bell that begins the flight from the village to a refugee camp in a calm land, with a house of one's own beside it. The milestones in the design list what comes next.
 
 ## Platform
 
@@ -57,7 +57,6 @@ On a touch screen:
 | The ground | walk there; hold to keep walking |
 | A foe | fight it until it falls |
 | A thing | use it, or break it if the weapon in hand can |
-| Shield or arm button, held | cover the front, or gather strength for a heavy blow and let go to strike |
 | A bomb, a vase, or something to build in a quick slot | take it in hand; the next touch on the field throws or builds it |
 
 Auto-attack starts on with a touch screen and off with a mouse, and the browser remembers a change.
