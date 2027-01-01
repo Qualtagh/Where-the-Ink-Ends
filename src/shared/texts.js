@@ -107,11 +107,11 @@ export const TEXT = Object.freeze({
       'A pickaxe goes right through brick.',
     ],
     settled: [
-      'This house is empty. It\'s yours now.',
-      'There\'s a field beside it. The soil is good.',
+      'They gave me a warm bed here, and soup. I\'m staying. Don\'t you worry about us 🍲',
+      'You\'re young. Go and see the world. We\'re in good hands.',
+      'They say there may be a room for me in the town one day. I asked if the cow can come 🐄',
       'Everyone got out. I counted twice.',
       'I miss the old place. I don\'t miss the rats 🐀',
-      'Real wounds need food or sleep. You have a bed for that now.',
     ],
     bell: 'Nobody is left out there now. Maybe it\'s time to look at the bell in the north.',
     beaconLost: 'A light in the east went out last night 😟',
@@ -132,6 +132,7 @@ export const TEXT = Object.freeze({
     scarf: 'That\'s us... He kept it all this time 🥹 This was his scarf. I\'d like you to have it.',
     thankful: 'He kept our picture by his bed. Now I keep it by mine ❤️',
     tooLate: 'Ben is still out there, under all that white. One day I\'ll go back for him.',
+    settled: ['I sleep in the long house now. It\'s warm, and somebody always leaves a candle burning 🕯️', 'They need someone in the town who can sew. I might go, when there\'s room.'],
     mourning: [
       'Ben is dead. Really dead, this time 😭',
       'He couldn\'t have hurt anyone! You were there, and you let him die! 😡',
@@ -160,6 +161,7 @@ export const TEXT = Object.freeze({
   trader: {
     grudge: 'I don\'t deal with your kind. Go 😠',
     soldOut: 'I have nothing left to trade. No carts come here anymore 🤷',
+    settled: 'Nothing left to sell. It doesn\'t matter, they feed me anyway. One day I\'ll have a shop in the town.',
   },
   guard: { rescued: 'Thank you! I thought I\'d end up like them. My sword is in one of those chests 🗡️' },
   scribe: {
@@ -177,6 +179,10 @@ export const TEXT = Object.freeze({
       'Look around, but keep your hands to yourself.',
       'It\'s been a hungry year. If you have food to spare, talk to the trader.',
       'If you hear something break, that\'s the cat again. I hope 🐈‍⬛',
+    ],
+    settled: [
+      'They asked us to keep an eye on the camp. It\'s an easy job.',
+      'Nobody goes hungry here. I\'d forgotten what that\'s like.',
     ],
     attacked: 'Help! To me!',
     robbed: 'Thief! 😡',
@@ -197,6 +203,34 @@ export const TEXT = Object.freeze({
   gatekeeper: {
     lines: [
       'We walled up the road to the border. Nothing gets through.',
+    ],
+  },
+  steward: {
+    lines: [
+      'You made it. There\'s hot food and a dry bed for everyone, and nobody has to pay.',
+      'The house down the road stands empty, and the field beside it. Take it, if you want a place of your own.',
+      'Your neighbours can stay as long as they like. We\'ll look after them.',
+      'The town takes in a few families at a time. Everyone here gets a turn.',
+    ],
+  },
+  cook: {
+    serves: 'Here, while it\'s hot 🍲',
+    lines: [
+      'You still have a bowl. Come back when it\'s empty.',
+      'Everyone eats here. I never ask who they are.',
+      'The town sends the flour. I only burn it sometimes.',
+    ],
+  },
+  mother: {
+    lines: [
+      'We came with one blanket. They gave us a tent the same night.',
+      'My girls sleep through the night again.',
+    ],
+  },
+  carter: {
+    lines: [
+      'I only stopped for a week. That was last winter.',
+      'They\'re building a new street in the town. One of those doors will be mine 🚪',
     ],
   },
   flight: {

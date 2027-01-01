@@ -5,12 +5,14 @@ import { createFlow, spreadFlow, UNREACHED } from '../src/shared/flow.js';
 import { ARRIVAL, FLIGHT, GATE, isSettled } from '../src/shared/gate.js';
 import { hurt } from '../src/shared/combat.js';
 import { GRUDGE } from '../src/shared/goodwill.js';
-import { cellCentre, isBlank } from '../src/shared/grid.js';
+import { cellAt, cellCentre, isBlank } from '../src/shared/grid.js';
 import { createMap, landAt } from '../src/shared/map.js';
 import { HARM } from '../src/shared/materials.js';
+import { isInside } from '../src/shared/plan.js';
 import { blankBehind, FRONT } from '../src/shared/erasure.js';
 import { ignite } from '../src/shared/props.js';
-import { REFUGE_SPOTS } from '../src/shared/refuge.js';
+import { HOME } from '../src/shared/refuge.js';
+import { CAMP_PLACE, CAMP_SPOTS } from '../src/shared/refugee-camp.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
 import { TIDE } from '../src/shared/tide.js';
@@ -95,7 +97,7 @@ test('a hero who sets out from the bell at once reaches the gate on foot', () =>
   world.hero.order = { type: ORDER.GO, x: GATE.x, y: GATE.y, stalled: 0, fromX: world.hero.x, fromY: world.hero.y };
   run(world, 20);
   assert.ok(isSettled(world));
-  assert.ok(distance(world.hero, ARRIVAL) < distance(world.hero, REFUGE_SPOTS.infirmary));
+  assert.ok(distance(world.hero, ARRIVAL) < distance(world.hero, CAMP_SPOTS.infirmary));
 });
 
 test('the horde comes and the fire no longer keeps it off', () => {
@@ -208,8 +210,8 @@ test('whoever walks through the gate is in the refuge with everyone, and the bor
   world.party[1].order = { type: ORDER.STAY, x: 25, y: 45, heroWasAway: false };
   enterGate(world);
   assert.ok(isSettled(world));
-  assert.ok(world.party.every(({ y }) => landAt(y) === landAt(REFUGE_SPOTS.camp.y)));
-  assert.ok(world.folk.every(({ y, away }) => !away && landAt(y) === landAt(REFUGE_SPOTS.camp.y)));
+  assert.ok(world.party.every(({ y }) => landAt(y) === landAt(HOME.y)));
+  assert.ok(world.folk.every(({ y, away }) => !away && landAt(y) === landAt(HOME.y)));
   assert.ok(isBlank(world.map.grid, 27, 31));
   assert.deepEqual(world.foes.filter(({ storms }) => storms), []);
   assert.equal(world.nests.every(({ blanked }) => blanked), true);
@@ -242,7 +244,7 @@ test('whoever falls later wakes at home in the refuge', () => {
   enterGate(world);
   world.hero.health = 0;
   run(world, 4);
-  assert.ok(world.hero.health > 0 && distance(world.hero, REFUGE_SPOTS.camp) < 5);
+  assert.ok(world.hero.health > 0 && distance(world.hero, HOME) < 5);
 });
 
 test('nothing hunts in the refuge by night', () => {
@@ -294,4 +296,49 @@ test('a world saved before the village was closed in gets its bell and its trees
   assert.ok([...world.props.values()].some(({ kind }) => kind === 'ancientTree'));
   assert.ok(distance(world.hero, world.map.camp) < 1);
   assert.equal(world.flight, null);
+});
+
+function settled() {
+  const world = fleeing(village(), FLIGHT.opens);
+  enterGate(world);
+  return world;
+}
+const visit = (world, kind) => {
+  const person = personOf(world, kind);
+  Object.assign(world.hero, { x: person.x, y: person.y + 1 });
+  return run(world, 0.5, [{ type: COMMAND.USE, targetId: person.id }]);
+};
+
+test('the cook gives another bowl for nothing once the last one is eaten', () => {
+  const world = settled();
+  visit(world, 'cook');
+  visit(world, 'cook');
+  assert.equal(world.bag.stew, 1);
+  delete world.bag.stew;
+  visit(world, 'cook');
+  assert.equal(world.bag.stew, 1);
+});
+
+test('everyone in the camp stands clear of walls and can be reached from the home', () => {
+  const world = settled();
+  const { grid } = world.map;
+  const flow = createFlow(grid, {});
+  spreadFlow(grid, flow, [HOME]);
+  const isReached = ({ x, y }) => flow.costs[cellAt(grid, x, y)] !== UNREACHED;
+  assert.deepEqual(world.folk.filter((person) => !isReached(person)).map(({ kind }) => kind), []);
+});
+
+test('a world that fled before there was a camp gets one in place of the village', () => {
+  const old = JSON.parse(writeSave(settled()));
+  const { plan } = CAMP_PLACE;
+  old.places = old.places.filter((name) => name !== CAMP_PLACE.name);
+  old.props = [...old.props.filter(({ kind }) => kind !== 'pot'), { kind: 'rock', id: 9e6, x: 58.5, y: 139, health: 14 }];
+  old.folk = old.folk.filter(({ id }) => id !== personOf(settled(), 'cook').id);
+  Object.assign(old.party[0], { x: 48, y: 140 });
+  const world = readSave(JSON.stringify(old));
+  const onGround = [...world.props.values()].filter((prop) => isInside(plan, prop.x, prop.y));
+  assert.equal(onGround.filter(({ kind }) => kind === 'pot').length, 1);
+  assert.ok(!onGround.some(({ kind }) => kind === 'rock'));
+  assert.ok(!personOf(world, 'cook').away);
+  assert.ok(distance(world.hero, HOME) < 1);
 });

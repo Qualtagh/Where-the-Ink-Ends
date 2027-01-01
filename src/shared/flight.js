@@ -8,8 +8,9 @@ import { FOE_ORDER, FOE_PAUSE, FOES, isAnimal } from './kinds.js';
 import { openSpotNear } from './map.js';
 import { turnSky } from './night.js';
 import { hash } from './noise.js';
-import { settle } from './places.js';
-import { createRefugePlace, REFUGE_SPOTS } from './refuge.js';
+import { settle, settleLater } from './places.js';
+import { createRefugePlace, HOME } from './refuge.js';
+import { CAMP_PLACE, CAMP_SPOTS } from './refugee-camp.js';
 import { say } from './speech.js';
 import { TEXT } from './texts.js';
 import { roadX } from './road.js';
@@ -61,7 +62,7 @@ export function advanceFlight(world, dt) {
 // The king's people bring out everyone who fell or stayed behind.
 export function arrive(world, isRescued) {
   const anyoneFell = world.party.some((member) => !isStanding(member));
-  const place = isRescued ? REFUGE_SPOTS.infirmary : ARRIVAL;
+  const place = isRescued ? CAMP_SPOTS.infirmary : ARRIVAL;
   Object.assign(world.flight, { isOver: true, arrivedAt: world.time });
   world.party.forEach((member) => { if (isRescued || !isStanding(member)) carryOut(member); });
   Object.assign(world, { shots: [], coveted: null, sinceDefeat: 0, heroDown: 0, sneaking: false, flowAge: Infinity, campFound: true });
@@ -89,20 +90,27 @@ function moveIn(world) {
   settleScores(world);
   const known = world.props.size === 0 ? 0 : Math.max(...world.props.keys());
   settle(world, createRefugePlace());
+  settle(world, CAMP_PLACE);
   for (const prop of world.props.values()) if (prop.id > known) world.events.push({ type: EVENT.PROP_ADDED, prop });
-  placeFolk(world, REFUGE_SPOTS.folk);
-  for (const person of world.folk) person.told = 0;
+  placeFolk(world);
   const wardens = world.foes.filter(({ flees }) => flees);
   wardens.forEach((warden, i) => {
-    const route = REFUGE_SPOTS.wardens[i % REFUGE_SPOTS.wardens.length];
+    const route = CAMP_SPOTS.wardens[i % CAMP_SPOTS.wardens.length];
     const [[x, y]] = route;
     Object.assign(warden, { x, y, vx: 0, vy: 0, blanked: false, post: { ...warden.post, route, leg: 0, looked: 0 } });
   });
   endEvacuation(world);
 }
 
-function placeFolk(world, spots) {
-  for (const person of world.folk) if (spots[person.kind]) Object.assign(person, spots[person.kind], { away: false, vx: 0, vy: 0 });
+// A world whose flight was over before there was a camp has a village on its ground.
+export function pitchCamp(world) {
+  if (!isSettled(world) || world.places.includes(CAMP_PLACE.name)) return;
+  settleLater(world, CAMP_PLACE, HOME);
+  placeFolk(world);
+}
+
+function placeFolk(world) {
+  for (const person of world.folk) Object.assign(person, CAMP_SPOTS.folk[person.kind], { away: false, told: 0, vx: 0, vy: 0 });
 }
 
 function carryOut(member) {
@@ -147,5 +155,5 @@ export function isReadyToLeave(world) {
 }
 
 export function homeOf(world) {
-  return isSettled(world) ? REFUGE_SPOTS.camp : world.map.camp;
+  return isSettled(world) ? HOME : world.map.camp;
 }

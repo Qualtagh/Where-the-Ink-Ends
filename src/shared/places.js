@@ -16,12 +16,11 @@ export function settle(world, place) {
 }
 
 // A world saved before the place was added to the map has other things standing on its ground.
-export function settleLater(world, place) {
+export function settleLater(world, place, clearOf = world.map.camp) {
   const { plan, room = ROOM_AROUND } = place;
-  const { camp } = world.map;
   clearProps(world, (prop) => hasTileWithin(plan, prop, room));
   const inTheWay = ({ x, y }) => isInside(plan, x, y);
-  for (const body of [...world.party, ...world.drops]) if (inTheWay(body)) Object.assign(body, { x: camp.x, y: camp.y });
+  for (const body of [...world.party, ...world.drops]) if (inTheWay(body)) Object.assign(body, { x: clearOf.x, y: clearOf.y });
   for (const member of world.party) if (member.order.x !== undefined && inTheWay(member.order)) member.order = { type: ORDER.FOLLOW };
   for (const foe of world.foes) if (inTheWay(foe) && foe.nest) Object.assign(foe, { x: foe.nest.x, y: foe.nest.y });
   settle(world, place);

@@ -3,8 +3,7 @@ import { tileAt } from './plan.js';
 export const HOUSE = Object.freeze({ left: 13, top: 19, right: 23, bottom: 26, doorX: 18 });
 export const REFUGE_HOUSES = Object.freeze({
   own: Object.freeze({ left: 30, top: 138, right: 39, bottom: 145, doorX: 34 }),
-  elder: Object.freeze({ left: 44, top: 136, right: 52, bottom: 142, doorX: 48 }),
-  store: Object.freeze({ left: 58, top: 136, right: 67, bottom: 142, doorX: 62 }),
+  long: Object.freeze({ left: 42, top: 136, right: 54, bottom: 142, doorX: 48 }),
 });
 const HOUSES = Object.freeze([HOUSE, ...Object.values(REFUGE_HOUSES)]);
 
