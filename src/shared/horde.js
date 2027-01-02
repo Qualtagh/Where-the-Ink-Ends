@@ -392,9 +392,11 @@ function roam(world, foe, dt) {
 }
 
 export function dropLoot(world, foe) {
-  const { loot, gift } = FOES[foe.kind];
+  const { loot, gift, sheds = {} } = FOES[foe.kind];
   scatter(world, foe.x, foe.y, loot);
-  if (gift && isGiftWanted(world, gift)) scatter(world, foe.x, foe.y, { [gift]: 1 });
+  const given = gift && isGiftWanted(world, gift) ? gift : null;
+  if (given) scatter(world, foe.x, foe.y, { [given]: 1 });
+  for (const [item, chance] of Object.entries(sheds)) if (item !== given && hash(foe.id, 78) < chance) scatter(world, foe.x, foe.y, { [item]: 1 });
   if (hash(foe.id, 77) < HERB_CHANCE) scatter(world, foe.x, foe.y, { herb: 1 });
 }
 

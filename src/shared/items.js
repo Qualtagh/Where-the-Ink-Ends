@@ -51,7 +51,7 @@ export const ITEMS = Object.freeze({
   mushroom: { heals: 5 },
   bomb: { thrown: ATTACK.BOMB },
   vase: { thrown: ATTACK.VASE },
-  bone: {},
+  bone: { heals: 15, eatenBy: 'dog' },
   scarf: { place: PLACE.CHARM, hush: 1 },
   map: {},
   portrait: {},
@@ -81,6 +81,11 @@ export function isGear(item) {
 
 export function isFood(item) {
   return ITEMS[item].heals !== undefined;
+}
+
+export function canEat({ kind }, item) {
+  const { heals, eatenBy = kind } = ITEMS[item];
+  return heals !== undefined && eatenBy === kind;
 }
 
 export function isConsumable(item) {

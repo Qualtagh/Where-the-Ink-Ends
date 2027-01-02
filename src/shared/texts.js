@@ -103,7 +103,7 @@ export const TEXT = Object.freeze({
     mushroom: 'Mushroom',
     bomb: 'Bomb',
     vase: 'Vase: throw to distract sentries',
-    bone: 'Bone',
+    bone: 'Bone: heals a dog',
     scarf: 'Scarf: harder to notice',
     map: 'Map',
     portrait: 'Picture: "Ben and Lucy"',

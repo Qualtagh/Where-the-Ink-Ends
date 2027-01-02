@@ -93,7 +93,7 @@ export function approach(world, player, stranger) {
   else world.events.push({ type: EVENT.PICTURES_SHOWN, source: stranger, words: wonBy === WON_BY.RESCUE ? ['door'] : [wonBy, 'to', 'heart'] });
 }
 
-// A gift has no other use, so there is never more of it than one stranger needs.
+// A gift that a stranger waits for is sure to be found, unless someone has it or it lies about already.
 export function isGiftWanted(world, item) {
   return world.strangers.some(({ kind }) => STRANGERS[kind].wonBy === item)
     && !world.players.some(({ bag }) => bag[item]) && !world.drops.some((drop) => drop.item === item && !drop.blanked);

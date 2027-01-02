@@ -90,7 +90,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 - Whoever has empty hands takes up the first weapon found. Other gear, a lantern included, is put on as it is found by whoever has nothing in its place, or something plainly worse. A lantern gives way to a shield and never takes its place.
 - Bare hands break only what is thin: plants, paper, china, signs, chairs and crates. A party that has learned to strike harder also breaks sturdy boards with them, slowly, but never a tree or a stump. Splinters hurt a little.
 - What the weapon in hand can't harm doesn't react to it, and a click on it starts no blow. An axe fells trees; a pickaxe breaks stone and roots out stumps, but fells no tree.
-- The dog's bone comes from a skeleton, and there is only ever one, because it has no other use.
+- The dog's bone comes from a skeleton. The first one that falls while a dog waits for it is sure to leave one; others leave one now and then, and a tame dog eats it as people eat bread.
 - A crash draws every sentry that hears it to look, for a while. A vase can be picked up and thrown for that.
 - The storehouse south of the camp is held by people, and nothing there attacks a visitor. Their things can be traded for, stolen, or taken by force. A theft counts only if someone sees or hears it.
 - A wrong that is seen turns the people against the party and closes their trade. It can be paid for through the old woman. A death there can never be paid for.

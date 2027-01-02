@@ -1,6 +1,6 @@
 import { EVENT } from './commands.js';
 import { wearFound } from './gear.js';
-import { isConsumable, isGear, put } from './items.js';
+import { canEat, isConsumable, isFood, isGear, put } from './items.js';
 
 const PICK_REACH = 1.2;
 const PULL_REACH = 3.2;
@@ -24,8 +24,9 @@ export function collect(world, player, item, count, x, y) {
   world.events.push({ type: EVENT.PICKED, item, x, y });
 }
 
-function offerQuickSlot({ quick, offered }, item) {
+function offerQuickSlot({ quick, offered, party }, item) {
   if (!isConsumable(item) || offered.has(item)) return;
+  if (isFood(item) && !party.some((member) => canEat(member, item))) return;
   offered.add(item);
   const free = quick.indexOf(null);
   if (free !== -1 && !quick.includes(item)) quick[free] = item;

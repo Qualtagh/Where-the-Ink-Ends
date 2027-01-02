@@ -7,7 +7,7 @@ import { usableAt } from '../src/shared/pointing.js';
 import { setSolid } from '../src/shared/props.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
-import { addFoe, openMap, reopen, run, steer } from './field.js';
+import { addFoe, aloneWith, FRAME, openMap, reopen, run, steer } from './field.js';
 
 const HERO = { kind: 'hero', x: 5, y: 10 };
 const meeting = (kind, x, map = {}) => createWorld(openMap({ party: [HERO], strangers: [{ kind, x, y: 10 }], ...map }));
@@ -26,14 +26,37 @@ test('a dog wants a bone, joins only for that and eats it', () => {
   assert.equal(world.host.bag.bone, undefined);
 });
 
-test('skeletons leave a single bone, and only while a dog wants one', () => {
-  const bonesLeft = (world) => {
-    for (const y of [4, 5]) addFoe(world, 'hollow', 30, y, { health: 0 });
-    run(world, 0.02);
-    return world.drops.filter(({ item }) => item === 'bone').length;
-  };
-  assert.equal(bonesLeft(meeting('dog', 7)), 1);
-  assert.equal(bonesLeft(meeting('cat', 7)), 0);
+const bonesOf = (world, fallen) => {
+  for (let i = 0; i < fallen; i += 1) addFoe(world, 'hollow', 30, 2 + (i % 16), { health: 0 });
+  run(world, 0.02);
+  return world.drops.filter(({ item }) => item === 'bone').length;
+};
+
+test('the first skeleton to fall leaves a bone while a dog wants one', () => {
+  for (let skipped = 0; skipped < 10; skipped += 1) {
+    const world = meeting('dog', 7);
+    world.nextId += skipped;
+    assert.equal(bonesOf(world, 1), 1);
+  }
+});
+
+test('some skeletons leave a bone though no dog wants one', () => {
+  const bones = bonesOf(meeting('cat', 7), 60);
+  assert.ok(bones > 5 && bones < 30);
+});
+
+test('a bone heals the dog and nobody else', () => {
+  const world = createWorld(openMap());
+  const [hero, dog] = aloneWith(world, 'hero', 'dog');
+  world.host.bag.bone = 2;
+  hero.health = 10;
+  const giveToHero = { type: COMMAND.APPLY, item: 'bone', slot: world.party.indexOf(hero) };
+  run(world, FRAME, [giveToHero]);
+  assert.equal(world.host.bag.bone, 2);
+  Object.assign(dog, { health: 10, wounds: 10 });
+  run(world, FRAME, [giveToHero]);
+  assert.equal(world.host.bag.bone, 1);
+  assert.ok(dog.health > 20 && hero.health < 15);
 });
 
 test('a cat shows that it wants milk and joins only for that', () => {

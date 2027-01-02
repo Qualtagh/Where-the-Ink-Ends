@@ -1,5 +1,5 @@
 import { isStanding, throwItem } from './combat.js';
-import { isConsumable, isFood, ITEMS, take } from './items.js';
+import { canEat, isConsumable, isFood, ITEMS, take } from './items.js';
 import { mend } from './wounds.js';
 
 const POINTED_REACH = 1;
@@ -13,7 +13,7 @@ export function assign({ quick }, index, item) {
 export function apply(world, player, { item, slot }) {
   const { bag, hero, party, steering } = player;
   if (!bag[item] || !isConsumable(item) || ITEMS[item].built) return;
-  if (isFood(item)) feed(world, player, item, slot === undefined ? patientFor(player, item) : party[slot]);
+  if (isFood(item)) feed(world, player, item, slot !== undefined && canEat(party[slot], item) ? party[slot] : patientFor(player, item));
   else if (isStanding(hero)) {
     take(bag, item);
     throwItem(world, hero, item, { x: steering.aimX, y: steering.aimY });
@@ -31,7 +31,7 @@ function feed(world, { bag, party }, item, patient) {
 }
 
 function needs(member, item) {
-  return member.health < member.maxHealth && (isStanding(member) || ITEMS[item].revives === true);
+  return canEat(member, item) && member.health < member.maxHealth && (isStanding(member) || ITEMS[item].revives === true);
 }
 
 function patientFor({ party, hero, steering }, item) {
