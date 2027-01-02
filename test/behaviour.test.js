@@ -143,6 +143,18 @@ test('a rhino charges faster than it walks', () => {
   assert.ok(hero.health < hero.maxHealth);
 });
 
+test('a rhino hits harder at the end of its run than when it stands beside its prey', () => {
+  const firstLossFrom = (x) => {
+    const world = createWorld(openMap());
+    const [hero] = aloneWith(world, 'hero');
+    Object.assign(hero, { x: 8, y: 10 });
+    addFoe(world, 'rhino', x, 10);
+    while (hero.health === hero.maxHealth && world.time < 5) run(world, FRAME);
+    return hero.maxHealth - hero.health;
+  };
+  assert.ok(firstLossFrom(14) > firstLossFrom(9) * 1.5);
+});
+
 test('foes do not follow the party into the firelight', () => {
   const world = createWorld(openMap({ fires: [{ x: 5, y: 10, light: 6 }] }));
   aloneWith(world, 'hero');

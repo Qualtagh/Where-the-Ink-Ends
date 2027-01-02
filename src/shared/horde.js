@@ -39,8 +39,8 @@ const FLUTTER = Object.freeze({ width: 1.8, rate: 5 });
 const RAIDER_SIGHT = 4;
 const RIM = 1;
 const HERB_CHANCE = 0.035;
-export const SLAM = Object.freeze({ from: 2.1, ahead: 1.1, reach: 1.9, windUp: 0.95, damage: 17, pause: 1.5 });
-const CHARGE = Object.freeze({ from: 3, until: 7.5, brace: 0.5, seconds: 0.75, pace: 3.4, pause: 4, reach: 1.1 });
+export const SLAM = Object.freeze({ from: 2.1, ahead: 1.1, reach: 1.9, windUp: 0.95, damage: 26, pause: 1.5 });
+const CHARGE = Object.freeze({ from: 3, until: 7.5, brace: 0.5, seconds: 0.75, pace: 3.4, pause: 4, reach: 1.1, force: 2.2 });
 
 export function createNests(map) {
   return map.nests.map((nest, index) => ({
@@ -260,9 +260,9 @@ function beginSlam(world, foe) {
   world.events.push({ type: EVENT.SLAM_BEGUN, foe });
 }
 
-function bite(world, foe, prey) {
+function bite(world, foe, prey, force = 1) {
   lunge(world, foe);
-  hurt(world, prey, foe.damage, undefined, foe);
+  hurt(world, prey, foe.damage * force, undefined, foe);
 }
 
 function ram(world, foe, barrier, harm) {
@@ -325,7 +325,7 @@ function charge(world, foe, dt) {
   walk(world, foe, Math.cos(foe.aim), Math.sin(foe.aim), dt);
   const prey = nearestPrey(world, foe);
   const hit = prey && Math.hypot(prey.x - foe.x, prey.y - foe.y) < CHARGE.reach && sees(world, foe, prey);
-  if (hit) bite(world, foe, prey);
+  if (hit) bite(world, foe, prey, CHARGE.force);
   if (!hit && foe.charge > 0) return;
   foe.charge = 0;
   foe.cooldown = CHARGE.pause;
