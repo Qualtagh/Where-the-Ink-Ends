@@ -143,6 +143,7 @@ Simple and light, never silly. Individual jokes are welcome; the overall look is
 - The ground is dense, muted text. Bright colour is kept for what matters: danger, magic, fire, loot.
 - Scenery uses single-colour Noto Emoji, tinted. Colour emoji are for things the player acts on.
 - Characters are assembled from emoji parts: head, clothes, boots, hat, weapon. What a person wears and holds is what is drawn.
+- Refugees are villagers who slept outdoors, with nothing of a real people or faith about them: plain worn clothes and smudges of earth on skin and hems, while those who serve in the camp are clean.
 - Living things keep muted colour. Scenery is engraved: lines over a flat fill, light on dark at night and dark on pale by day. The blight drains colour, so blighted creatures are black with bone-white lines, and blighted ground is a page being emptied of its letters.
 - Magic is shown by what it does: flames, sparks, frost, light. It is never a written word. The dead fall apart into letters.
 - The interface is an old book: dark leather, tooled in gold with rows of small type ornaments, the way binders stamped it. The panel is cut to the shape of its roundels: five seats for the party, taken or empty, the quick slots above them, and the actions in a trapezoid on top that widens as buttons are added. The inventory is the cover. It should be plain to see that the gold is made of characters.

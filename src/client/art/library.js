@@ -1,7 +1,8 @@
 import { Texture } from 'pixi.js';
 import { FONT } from './fonts.js';
-import { bakeBadge, bakeStack, bakeStandingStone, bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeFurred, bakeGlow, bakeRim, bakeSkinned, bakeText, context, createCanvas } from './bake.js';
+import { bakeBadge, bakeStack, bakeStandingStone, bakeBlocks, bakeOnWheels, bakeColour, bakeDyed, bakeEngraved, bakeFan, bakeFurred, bakeGlow, bakeRim, bakeText, context, createCanvas } from './bake.js';
 import { GRADE, INK } from './colour.js';
+import { bakeDirt } from './dirt.js';
 import { bakeHangingHair, bakeHead, bakeHeadOverClothes } from './heads.js';
 
 const DAY = '@day';
@@ -73,6 +74,11 @@ const FUR = Object.freeze({
 const furred = (name, emoji, options) => ({
   [name]: () => bakeFurred(emoji, { ...FUR.night, ...options }),
   [dayName(name)]: () => bakeFurred(emoji, { ...FUR.day, ...options }),
+});
+
+const dyed = (name, emoji, dye) => ({
+  [name]: () => bakeDyed(emoji, dye, { grade: GRADE.MUTED }),
+  [dayName(name)]: () => bakeDyed(emoji, dye, { grade: GRADE.PALE, rim: PALE_LOOK.rim }),
 });
 
 const RECIPES = Object.freeze({
@@ -149,6 +155,7 @@ const RECIPES = Object.freeze({
   ...toned('crown', '👑'),
   ...toned('strawHat', '👒'),
   ...toned('shirt', '👕'),
+  ...dyed('homespun', '👚', '#c79f6b'),
   ...toned('hikingBoot', '🥾'),
   ...toned('foot', '🦶'),
   ...toned('shield', '🛡️'),
@@ -160,6 +167,7 @@ const RECIPES = Object.freeze({
   ...toned('woman', '👩'),
   ...toned('greybeard', '👴'),
   ...toned('redhead', '👩‍🦰'),
+  ...toned('curlyWoman', '👩‍🦱'),
   ...toned('baldMan', '👨‍🦲'),
   ...toned('fairMan', '👱‍♂️'),
   ...toned('fairWoman', '👱‍♀️'),
@@ -170,7 +178,6 @@ const RECIPES = Object.freeze({
   ...toned('portrait', '🖼️'),
   ...toned('map', '🗺️'),
   ...toned('mage', '🧙'),
-  ...toned('headscarf', '🧕'),
   ...toned('royalGuard', '💂'),
   ...toned('youth', '🧑'),
   ...toned('dog', '🐕‍🦺'),
@@ -215,7 +222,18 @@ export function dayName(name) {
 }
 
 export function hasDayLook(name) {
-  return Object.hasOwn(RECIPES, dayName(name)) || chosenPart(name) !== undefined;
+  const dirty = dirtyPart(name);
+  return dirty ? hasDayLook(dirty.clean) : Object.hasOwn(RECIPES, dayName(name)) || chosenPart(name) !== undefined;
+}
+
+// Anything can be dirty, so a dirty part is named by where dirt gathers on it, by a seed that scatters the dirt, and by the clean part.
+export function dirtyName(name, place, seed) {
+  return `dirty ${place} ${seed} ${name}`;
+}
+
+function dirtyPart(name) {
+  const [, place, seed, clean] = /^dirty (\w+) (\d+) (.*)$/.exec(name) ?? [];
+  return clean && { clean, bake: () => bakeDirt(texture(clean).source.resource, place, Number(seed)) };
 }
 
 // Parts of a hero whose look was chosen are named by that look, since there are too many of them to list.
@@ -223,7 +241,7 @@ const CHOSEN = Object.freeze({
   head: bakeHeadOverClothes,
   hair: bakeHangingHair,
   portrait: (look, light) => bakeHead(look, { ...light, trimmed: true }),
-  foot: ({ skin }, { isDay, rim }) => bakeSkinned('🦶', skin, { grade: isDay ? GRADE.CHOSEN_PALE : GRADE.CHOSEN, rim }),
+  foot: ({ skin }, { isDay, rim }) => bakeDyed('🦶', skin, { grade: isDay ? GRADE.CHOSEN_PALE : GRADE.CHOSEN, rim }),
 });
 const chosenName = (part, look) => `chosen ${part} ${JSON.stringify(look)}`;
 export const headName = (look) => chosenName('head', look);
@@ -243,7 +261,7 @@ function chosenPart(name) {
 
 export function texture(name) {
   if (!textures.has(name)) {
-    const recipe = RECIPES[name] ?? chosenPart(name) ?? (() => bakeText(name, { outline: name.length === 1 && /[a-z]/.test(name) ? 9 : 0 }));
+    const recipe = RECIPES[name] ?? dirtyPart(name)?.bake ?? chosenPart(name) ?? (() => bakeText(name, { outline: name.length === 1 && /[a-z]/.test(name) ? 9 : 0 }));
     textures.set(name, textureOf(recipe()));
   }
   return textures.get(name);

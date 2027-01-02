@@ -2,7 +2,9 @@ import { Container } from 'pixi.js';
 import { ATTACK, WEAPONS } from '../../shared/items.js';
 import { SLAM } from '../../shared/horde.js';
 import { carriedLight } from '../../shared/light.js';
-import { footName, hairName, headName, portraitName } from '../art/library.js';
+import { landAt } from '../../shared/map.js';
+import { REFUGE } from '../../shared/refuge.js';
+import { dirtyName, footName, hairName, headName, portraitName } from '../art/library.js';
 import { frameFor, hasHangingHair } from '../art/heads.js';
 import { poseInHand, RIGHT, sideFacing } from './hands.js';
 import { addLight, castShadow, glyphSprite, scenerySprite } from './stage.js';
@@ -13,17 +15,17 @@ const LOOKS = Object.freeze({
   scribe: { head: 'woman', height: 1.95 },
   dog: { beast: 'dog', height: 1.15 },
   cat: { beast: 'cat', height: 0.95 },
-  elder: { head: 'grandmother', gear: { body: 'robe', feet: 'boot' }, height: 1.7 },
-  trader: { head: 'greybeard', gear: { body: 'coat', feet: 'boot' }, height: 1.9 },
-  sister: { head: 'redhead', gear: { body: 'robe', feet: 'boot' }, height: 1.85 },
+  elder: { head: 'grandmother', gear: { body: 'robe', feet: 'boot' }, dirt: 8, height: 1.7 },
+  trader: { head: 'greybeard', gear: { body: 'coat', feet: 'boot' }, dirt: 2, height: 1.9 },
+  sister: { head: 'redhead', gear: { body: 'robe', feet: 'boot' }, dirt: 3, height: 1.85 },
   warden: { head: 'curly', gear: { body: 'coat', feet: 'hikingBoot' }, weapon: 'sword', height: 1.95 },
   mage: { head: 'mage', gear: { body: 'robe', feet: 'boot' }, weapon: 'wand', height: 2 },
   knight: { head: 'royalGuard', gear: { body: 'vest', feet: 'boot' }, weapon: 'sword', height: 2.05 },
   gatekeeper: { head: 'royalGuard', gear: { body: 'vest', feet: 'boot' }, weapon: 'trident', height: 2.05 },
   cook: { head: 'baldMan', gear: { body: 'vest', feet: 'boot' }, height: 1.9 },
   steward: { head: 'fairWoman', gear: { body: 'coat', feet: 'boot' }, height: 1.85 },
-  mother: { head: 'headscarf', gear: { body: 'robe', feet: 'boot' }, height: 1.8 },
-  carter: { head: 'redheadMan', gear: { body: 'coat', feet: 'hikingBoot' }, height: 1.95 },
+  mother: { head: 'curlyWoman', gear: { body: 'homespun', feet: 'foot' }, dirt: 4, height: 1.8 },
+  carter: { head: 'redheadMan', gear: { body: 'coat', feet: 'hikingBoot' }, dirt: 7, height: 1.95 },
   campfire: { beast: 'fire', height: 1.35 },
   cow: { beast: 'cow', height: 1.55 },
   rat: { beast: 'blightRat', height: 0.75, glow: 'blighted' },
@@ -76,11 +78,24 @@ export function heightOf(kind) {
   return LOOKS[kind].height;
 }
 
-export function portraitOf({ kind, look }) {
-  return look ? portraitName(look) : LOOKS[kind].head ?? LOOKS[kind].beast;
+export function portraitOf(actor) {
+  const { kind, look } = actor;
+  const name = look ? portraitName(look) : LOOKS[kind].head ?? LOOKS[kind].beast;
+  return isDirty(actor) ? dirtyName(name, 'face', LOOKS[kind].dirt) : name;
 }
 
-export function partsOf({ kind, gear, look }) {
+// Only those who fled have slept on the ground: the villagers are clean while they live at home.
+function isDirty({ kind, y }) {
+  return LOOKS[kind].dirt !== undefined && landAt(y) === REFUGE;
+}
+
+export function partsOf(actor) {
+  const { dirt } = LOOKS[actor.kind];
+  const parts = cleanPartsOf(actor);
+  return isDirty(actor) ? parts.map((part) => (part.dirtPlace ? { ...part, name: dirtyName(part.name, part.dirtPlace, dirt) } : part)) : parts;
+}
+
+function cleanPartsOf({ kind, gear, look }) {
   const looks = LOOKS[kind];
   if (looks.beast) return [{ name: looks.beast, x: 0, y: 0, height: looks.height }];
   const { head, body = BARE.body, feet = BARE.feet, offhand } = { ...looks.gear, ...gear };
@@ -88,8 +103,8 @@ export function partsOf({ kind, gear, look }) {
   return [
     ...(look && hasHangingHair(look) ? [{ name: hairName(look), ...headPlace }] : []),
     ...LEGS.map((leg, foot) => footwear(feet, leg, foot, look)),
-    { name: body, x: 0, y: -0.22, height: 0.88 },
-    look ? { name: headName(look), ...headPlace } : { name: looks.head, x: 0, y: NECK, height: HEAD_HEIGHT },
+    { name: body, x: 0, y: -0.22, height: 0.88, dirtPlace: 'clothes' },
+    { ...(look ? { name: headName(look), ...headPlace } : { name: looks.head, x: 0, y: NECK, height: HEAD_HEIGHT }), dirtPlace: 'face' },
     ...(head ? [{ name: head, x: 0, ...HATS[head] }] : []),
     ...(offhand ? [{ name: offhand, x: 0.3, y: -0.2, height: 0.62 }] : []),
   ];
@@ -97,7 +112,7 @@ export function partsOf({ kind, gear, look }) {
 
 function footwear(name, leg, foot, look) {
   const { height, toAnkle, mirrored } = FOOTWEAR[name];
-  return { name: look && name === BARE.feet ? footName(look) : name, x: leg - toAnkle, y: 0, height, mirrored, foot };
+  return { name: look && name === BARE.feet ? footName(look) : name, x: leg - toAnkle, y: 0, height, mirrored, foot, dirtPlace: name === BARE.feet ? 'foot' : 'boot' };
 }
 
 export function createFigure(stage, actor) {
@@ -110,8 +125,10 @@ export function createFigure(stage, actor) {
   let offhand = null;
   let side = sideFacing(actor.aim);
   let worn = null;
+  let wasDirty = false;
   const dress = () => {
     worn = actor.gear;
+    wasDirty = isDirty(actor);
     for (const old of body.removeChildren()) old.destroy({ children: true });
     const parts = partsOf(actor).map((part) => ({ part, sprite: createPart(stage, part) }));
     body.addChild(...parts.map(({ sprite }) => sprite));
@@ -147,7 +164,7 @@ export function createFigure(stage, actor) {
     side: () => side,
     update(time, sneaking = false) {
       side = sideFacing(actor.aim, side);
-      if (worn !== actor.gear) dress();
+      if (worn !== actor.gear || wasDirty !== isDirty(actor)) dress();
       const standing = actor.health > 0;
       const moving = standing && Math.hypot(actor.vx, actor.vy) > 0.4;
       const stride = moving ? Math.sin(time * 13 + seed) : 0;
