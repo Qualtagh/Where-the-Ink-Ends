@@ -1,18 +1,19 @@
 import { isStanding } from './combat.js';
 import { EVENT, ORDER } from './commands.js';
+import { COTTAGE_DOORSTEP, createCottagePlace, isCottageWhole } from './cottage.js';
 import { beginEvacuation, bringRoyals, endEvacuation, evacuate, isInGate } from './evacuation.js';
 import { ARRIVAL, FLIGHT, isFleeing, isGateOpen, isSettled } from './gate.js';
 import { GRUDGE } from './goodwill.js';
 import { calmFoes } from './horde.js';
-import { FOE_ORDER, FOE_PAUSE, FOES, isAnimal } from './kinds.js';
+import { FOE_ORDER, FOE_PAUSE, FOES } from './kinds.js';
 import { openSpotNear } from './map.js';
 import { turnSky } from './night.js';
 import { hash } from './noise.js';
 import { settle, settleLater } from './places.js';
 import { LONG_AGO, standBeside } from './players.js';
-import { createRefugePlace, HOME } from './refuge.js';
+import { createRefugePlace } from './refuge.js';
 import { CAMP_PLACE, CAMP_SPOTS } from './refugee-camp.js';
-import { say } from './speech.js';
+import { say, speakerOf } from './speech.js';
 import { TEXT } from './texts.js';
 import { roadX } from './road.js';
 import { edgeAt, loseLand } from './tide.js';
@@ -103,6 +104,7 @@ function moveIn(world) {
   const known = world.props.size === 0 ? 0 : Math.max(...world.props.keys());
   settle(world, createRefugePlace());
   settle(world, CAMP_PLACE);
+  settleLater(world, createCottagePlace(), CAMP_SPOTS.infirmary);
   for (const prop of world.props.values()) if (prop.id > known) world.events.push({ type: EVENT.PROP_ADDED, prop });
   placeFolk(world);
   const wardens = world.foes.filter(({ flees }) => flees);
@@ -114,11 +116,12 @@ function moveIn(world) {
   endEvacuation(world);
 }
 
-// A world whose flight was over before there was a camp has a village on its ground.
-export function pitchCamp(world) {
-  if (!isSettled(world) || world.places.includes(CAMP_PLACE.name)) return;
-  settleLater(world, CAMP_PLACE, HOME);
-  placeFolk(world);
+// A world whose flight was over before there was a camp has a village on its ground, and one from before the cottage has only trees on its.
+export function completeRefuge(world) {
+  if (!isSettled(world)) return;
+  const missing = [CAMP_PLACE, createCottagePlace()].filter(({ name }) => !world.places.includes(name));
+  for (const place of missing) settleLater(world, place, CAMP_SPOTS.infirmary);
+  if (missing.includes(CAMP_PLACE)) placeFolk(world);
 }
 
 function placeFolk(world) {
@@ -158,14 +161,11 @@ function neighbour(world, kind) {
   return world.folk.find((person) => person.kind === kind && !person.away);
 }
 
-function speakerOf({ hero, party }) {
-  return [hero, ...party].find((member) => isStanding(member) && !isAnimal(member.kind));
-}
-
 export function isReadyToLeave(world) {
   return !world.flight && world.strangers.length === 0 && [...world.props.values()].some(({ kind }) => kind === 'glassEye');
 }
 
 export function homeOf(world) {
-  return isSettled(world) ? HOME : world.map.camp;
+  if (!isSettled(world)) return world.map.camp;
+  return isCottageWhole(world) ? COTTAGE_DOORSTEP : CAMP_SPOTS.infirmary;
 }

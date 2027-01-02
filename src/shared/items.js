@@ -60,6 +60,7 @@ export const ITEMS = Object.freeze({
   bread: { heals: 15, cooked: true },
   wall: { built: true },
   door: { built: true },
+  bed: { built: true },
   turret: { built: true },
   beacon: { built: true },
   wood: {},
