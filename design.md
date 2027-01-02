@@ -145,7 +145,7 @@ Simple and light, never silly. Individual jokes are welcome; the overall look is
 - Living things keep muted colour. Scenery is engraved: lines over a flat fill, light on dark at night and dark on pale by day. The blight drains colour, so blighted creatures are black with bone-white lines, and blighted ground is a page being emptied of its letters.
 - Magic is shown by what it does: flames, sparks, frost, light. It is never a written word. The dead fall apart into letters.
 - The interface is an old book: dark leather, tooled in gold with rows of small type ornaments, the way binders stamped it. The panel is cut to the shape of its roundels: five seats for the party, taken or empty, the quick slots above them, and the actions in a trapezoid on top that widens as buttons are added. The inventory is the cover. It should be plain to see that the gold is made of characters.
-- A map is not there from the start. It is bought in the calm land and lies as a round picture beside the panel.
+- A map is not there from the start. Each player buys their own in the calm land, and it lies as a round picture beside the panel.
 - Key hints appear only in tooltips, drawn as keycaps.
 - Day is a pale sepia page with soft ink, light and calm. Night is dark, lit by fires and lanterns.
 

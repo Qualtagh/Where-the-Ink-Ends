@@ -7,12 +7,12 @@ import { TEXT } from './texts.js';
 
 export const EXCHANGE_REACH = 4;
 
-// A rare thing is given once, a stored one only while it lies in the storehouse, one for the front only after a nest is closed, and one for the calm land only there.
+// A single thing is given to each player who has none, a stored one only while it lies in the storehouse, one for the front only after a nest is closed, and one for the calm land only there.
 export const OFFERS = Object.freeze({
   trader: [
     { asks: { meal: 2 }, item: 'shield', count: 1, stored: true },
     { asks: { warmCoat: 1 }, item: 'sword', count: 1, stored: true },
-    { asks: { wood: 6 }, item: 'map', count: 1, rare: true, afterFlight: true },
+    { asks: { wood: 6 }, item: 'map', count: 1, single: true, afterFlight: true },
   ],
   table: [
     { asks: { stone: 2 }, item: 'wall', count: 2 },
@@ -32,31 +32,32 @@ export function openOffers(world, player, source) {
     say(world, source, TEXT.trader.grudge);
     return;
   }
-  if (!hasOffers(world, source)) {
+  if (!hasOffers(world, player, source)) {
     say(world, source, isSettled(world) ? TEXT.trader.settled : TEXT.trader.soldOut);
     return;
   }
   world.events.push({ type: EVENT.OFFERS_OPENED, source, slot: player.slot });
 }
 
-function hasOffers(world, { kind }) {
-  return OFFERS[kind].some((offer) => isOffered(world, offer));
+function hasOffers(world, player, { kind }) {
+  return OFFERS[kind].some((offer) => isOffered(world, player, offer));
 }
 
-export function isOffered(world, offer) {
+export function isOffered(world, { bag }, offer) {
   if (offer.stored) return storeOf(world, offer) !== undefined;
   if (offer.forFront) return world.nests.some(({ closed }) => closed);
   if (offer.afterFlight && !isSettled(world)) return false;
-  return !offer.rare || !world.sold.includes(offer.item);
+  return !offer.single || !bag[offer.item];
 }
 
 export function canExchange(world, player, offer) {
-  return isOffered(world, offer) && canPay(player, offer.asks);
+  return isOffered(world, player, offer) && canPay(player, offer.asks);
 }
 
-export function isWithinExchange(world, { hero }, source) {
+export function isWithinExchange(world, player, source) {
+  const { hero } = player;
   if (source.kind === 'trader' && world.grudge) return false;
-  if (source.health <= 0 || source.burning || !hasOffers(world, source)) return false;
+  if (source.health <= 0 || source.burning || !hasOffers(world, player, source)) return false;
   return Math.hypot(hero.x - source.x, hero.y - source.y) < EXCHANGE_REACH;
 }
 
@@ -68,7 +69,7 @@ export function exchange(world, player, source, index) {
     const store = storeOf(world, offer);
     const { [offer.item]: given, ...left } = store.holds;
     store.holds = left;
-  } else if (offer.rare) world.sold.push(offer.item);
+  }
   collect(world, player, offer.item, offer.count, source.x, source.y);
 }
 

@@ -46,7 +46,7 @@ export function createWorld(map = createMap(), profile = createProfile()) {
     foeCrowd: createCrowd(map.width), partyCrowd: createCrowd(map.width),
     folk: map.folk.map((person, i) => ({ ...person, id: 3e6 + i, health: 1, maxHealth: 1, vx: 0, vy: 0, aim: 0, cooldown: 0, swing: 0, hurt: 0, told: 0, fullAt: 0 })),
     hearths: map.fires.map(({ x, y }, i) => ({ kind: 'campfire', x, y, id: FIRST_HEARTH_ID + i, health: 1 })),
-    places: [], chambers: [], drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], sold: [], quests: {}, tideOwed: 0, raids: 0, untilRaid: 0, isBeaconLost: false, campFound: false, flight: null,
+    places: [], chambers: [], drops: [], time: 0, night: false, skyLeft: SKY.day, untilOuting: 0, nextId: 1, nextPropId: 0, nextSentryId: 0, front: FRONT.start, grudge: null, misdeeds: [], quests: {}, tideOwed: 0, raids: 0, untilRaid: 0, isBeaconLost: false, campFound: false, flight: null,
   };
   setUpProps(world, map.props);
   begin(world, profile);

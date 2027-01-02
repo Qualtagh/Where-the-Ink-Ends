@@ -14,7 +14,7 @@ import { createWorld, thingById } from './simulation.js';
 export const VERSION = 2;
 
 const WORLD_FACTS = Object.freeze([
-  'time', 'night', 'skyLeft', 'untilOuting', 'nextId', 'nextPropId', 'nextSentryId', 'front', 'grudge', 'sold', 'quests', 'tide', 'tideOwed', 'raids', 'untilRaid', 'isBeaconLost', 'campFound', 'flight', 'places', 'drops', 'shots',
+  'time', 'night', 'skyLeft', 'untilOuting', 'nextId', 'nextPropId', 'nextSentryId', 'front', 'grudge', 'quests', 'tide', 'tideOwed', 'raids', 'untilRaid', 'isBeaconLost', 'campFound', 'flight', 'places', 'drops', 'shots',
 ]);
 // What a player learned goes with the profile and not with the world, so it is no part of a saved one.
 const PLAYER_FACTS = Object.freeze(['slot', 'profileId', 'sneaking', 'heroDown', 'sinceDefeat', 'eyeAskedAt', 'bag', 'quick']);

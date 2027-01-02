@@ -30,7 +30,6 @@ export const WORLD_FACTS = Object.freeze({
   front: ({ front }) => roundTo(front, 2),
   tide: ({ tide }) => (tide === undefined ? null : roundTo(tide, 3)),
   grudge: ({ grudge }) => grudge,
-  sold: ({ sold }) => sold,
   flight: ({ flight }) => flight && { time: roundTo(flight.time, 2), isOver: flight.isOver, arrivedAt: flight.arrivedAt },
   found: ({ chambers }) => chambers.filter(({ found }) => found).map(({ name }) => name),
   isLost: ({ trail }) => trail.places !== null,

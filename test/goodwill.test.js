@@ -4,7 +4,9 @@ import { hurt } from '../src/shared/combat.js';
 import { COMMAND, EVENT } from '../src/shared/commands.js';
 import { AMENDS, GRUDGE } from '../src/shared/goodwill.js';
 import { foeAt, usableAt } from '../src/shared/pointing.js';
-import { createWorld } from '../src/shared/simulation.js';
+import { enter } from '../src/shared/players.js';
+import { createProfile } from '../src/shared/profile.js';
+import { createWorld, step } from '../src/shared/simulation.js';
 import { OFFERS } from '../src/shared/exchange.js';
 import { TEXT } from '../src/shared/texts.js';
 import { itemsFor } from '../src/shared/payment.js';
@@ -198,6 +200,16 @@ test('a map is sold only after the flight', () => {
     buy('map');
     assert.equal(countOf(world, 'map'), count);
   }
+});
+
+test('every player can buy one map', () => {
+  const { world } = market(priceOf('map', 2), { flight: { time: 90, isOver: true, arrivedAt: 0 } });
+  const guest = enter(world, createProfile({ name: 'Mara' }));
+  Object.assign(guest.hero, { x: world.host.hero.x, y: world.host.hero.y });
+  guest.bag = priceOf('map', 2);
+  const command = { type: COMMAND.EXCHANGE, sourceId: world.folk[0].id, index: OFFERS.trader.findIndex(({ item }) => item === 'map') };
+  for (let i = 0; i < 2; i += 1) step(world, 0.05, [command], [{ player: guest, command }]);
+  assert.deepEqual([world.host.bag, guest.bag], [{ ...priceOf('map'), map: 1 }, { ...priceOf('map'), map: 1 }]);
 });
 
 test('a trader whose goods are gone says so instead of opening a trade', () => {

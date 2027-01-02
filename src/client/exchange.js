@@ -45,7 +45,7 @@ function createRow(world, player, tooltip, offer, accept) {
   return {
     view,
     update(isListed) {
-      setHidden(view, !isListed || !isOffered(world, offer));
+      setHidden(view, !isListed || !isOffered(world, player, offer));
       if (view.hidden) return;
       view.disabled = !canExchange(world, player, offer);
       for (const { ask, count, choices } of asked) {
