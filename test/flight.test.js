@@ -11,7 +11,6 @@ import { HARM } from '../src/shared/materials.js';
 import { isInside } from '../src/shared/plan.js';
 import { blankBehind, FRONT } from '../src/shared/erasure.js';
 import { ignite } from '../src/shared/props.js';
-import { HOME } from '../src/shared/refuge.js';
 import { CAMP_PLACE, CAMP_SPOTS } from '../src/shared/refugee-camp.js';
 import { readSave, writeSave } from '../src/shared/save.js';
 import { createWorld } from '../src/shared/simulation.js';
@@ -217,8 +216,8 @@ test('whoever walks through the gate is in the refuge with everyone, and the bor
   world.party[1].order = { type: ORDER.STAY, x: 25, y: 45, heroWasAway: false };
   enterGate(world);
   assert.ok(isSettled(world));
-  assert.ok(world.party.every(({ y }) => landAt(y) === landAt(HOME.y)));
-  assert.ok(world.folk.every(({ y, away }) => !away && landAt(y) === landAt(HOME.y)));
+  assert.ok(world.party.every(({ y }) => landAt(y) === landAt(ARRIVAL.y)));
+  assert.ok(world.folk.every(({ y, away }) => !away && landAt(y) === landAt(ARRIVAL.y)));
   assert.ok(isBlank(world.map.grid, 27, 31));
   assert.deepEqual(world.foes.filter(({ storms }) => storms), []);
   assert.equal(world.nests.every(({ blanked }) => blanked), true);
@@ -246,12 +245,11 @@ test('someone who outlasts the horde is fetched in the end', () => {
   assert.ok(isSettled(world) && world.host.hero.health > 0);
 });
 
-test('whoever falls later wakes at home in the refuge', () => {
-  const world = fleeing(village(), FLIGHT.opens);
-  enterGate(world);
+test('whoever falls later without a home wakes in the camp', () => {
+  const world = settled();
   world.host.hero.health = 0;
   run(world, 4);
-  assert.ok(world.host.hero.health > 0 && distance(world.host.hero, HOME) < 5);
+  assert.ok(world.host.hero.health > 0 && distance(world.host.hero, CAMP_SPOTS.infirmary) < 5);
 });
 
 test('nothing hunts in the refuge by night', () => {
@@ -335,11 +333,11 @@ test('the cook gives another bowl for nothing once the last one is eaten', () =>
   assert.equal(world.host.bag.stew, 1);
 });
 
-test('everyone in the camp stands clear of walls and can be reached from the home', () => {
+test('everyone in the camp stands clear of walls and can be reached on foot', () => {
   const world = settled();
   const { grid } = world.map;
   const flow = createFlow(grid, {});
-  spreadFlow(grid, flow, [HOME]);
+  spreadFlow(grid, flow, [ARRIVAL]);
   const isReached = ({ x, y }) => flow.costs[cellAt(grid, x, y)] !== UNREACHED;
   assert.deepEqual(world.folk.filter((person) => !isReached(person)).map(({ kind }) => kind), []);
 });
@@ -357,5 +355,5 @@ test('a world that fled before there was a camp gets one in place of the village
   assert.equal(onGround.filter(({ kind }) => kind === 'pot').length, 1);
   assert.ok(!onGround.some(({ kind }) => kind === 'rock'));
   assert.ok(!personOf(world, 'cook').away);
-  assert.ok(distance(world.host.hero, HOME) < 1);
+  assert.ok(distance(world.host.hero, CAMP_SPOTS.infirmary) < 1);
 });

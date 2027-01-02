@@ -35,8 +35,9 @@ The world is a written manuscript, so things are what they are written as. A bli
 - Whoever walks through the gate brings everyone along. Companions who fell or stayed behind are carried out alive but wounded. If the whole party falls, or the gate closes without it, the king's people fetch it, so the flight always ends in the calm land. No villager dies.
 - The gate closes for good and the blank covers the whole village, kept as it was. Companions who were never found stay there. Winning it back belongs to a much later stage and will be hard. *(idea)*
 - The gate leads to a refugee camp. It feeds and houses whoever comes, for nothing: a cook hands out stew, and there are beds in a long house and tents around the fire. The town will take its people in later, a few families at a time. Other refugees live there already.
-- The old neighbours decide to stay in the camp and say so at once, so that the player owes them nothing and can live as they like. They can still be visited and talked to, but they never ask for help there. The woman who runs the camp offers an empty house with a field nearby to whoever wants a place of their own.
-- Nothing hunts in the calm land by day or night, and the party wakes there after a defeat. It is closed in by the same old trees and a wall across the road to the border, until there are more lands to go to.
+- The old neighbours decide to stay in the camp and say so at once, so that the player owes them nothing and can live as they like. They can still be visited and talked to, but they never ask for help there. The woman who runs the camp lives in the house with the field nearby.
+- Nobody gives a house away: a home is earned. An abandoned woodcutter's cottage stands deep in the forest behind the pond. No sign, path or person leads there; someone in the camp only remembers the man who lived in it. It has holes in its walls, no door and little inside. It becomes the party's home once every gap is walled and a door hangs in it, and stops being one while a wall or the door is broken. The woodcutter's tools and a few rocks lie there, so it can be mended by whoever comes with empty hands.
+- Nothing hunts in the calm land by day or night, and the party wakes in the camp after a defeat, or at the cottage once it is its home. It is closed in by the same old trees and a wall across the road to the border, until there are more lands to go to.
 - A theft is forgiven after the flight. A death at the storehouse is not: its guards go elsewhere, and the trader and the sister still want nothing to do with the party.
 - The heartland is safe enough for a peaceful life. Danger grows with distance, so where the player goes sets the difficulty.
 - The war at the frontier goes on without the player, as in Space Rangers. Regions change hands, and either side can win.
@@ -48,7 +49,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 - The player's fights, supplies and buildings change the odds.
 - The end of the war changes the world but does not end the game. If the blight wins, the heartland holds and can fight back.
 - The war advances only while the game is being played.
-- Day and night change light, sight and who is about. The hero's own house in the calm land is always a safe haven.
+- Day and night change light, sight and who is about. The camp and the cottage in the calm land are always safe havens.
 - A base built in a dangerous frontier location is attacked at night. The player defends it in person at first, then builds a tower defence strong enough to hold without them and is free to leave. *(idea)*
 
 ## Playing
@@ -59,7 +60,7 @@ The world is a written manuscript, so things are what they are written as. A bli
 - Up to 8 players share a world. Each has a bag, companions and orders of their own. Experience from a fallen foe goes to everyone who is there, and a skill that changes the world rather than a person works once anyone has it. Whoever leaves takes their companions along.
 - A player whose whole party falls is helped up by the others if they are near, and otherwise wakes at the camp while the rest play on.
 - A bed, or a tent out of doors, passes the time until dusk or dawn and closes every wound. The front moves on meanwhile, and nobody sleeps with foes near. A healer's bag does the same for wounds at once.
-- A fallen party member can be revived by another. When everyone falls, the party wakes at the camp, on the road if it has not found the camp yet, or at the hero's own house by the refugee camp after the flight, keeps its belongings, and time has passed at the frontier.
+- A fallen party member can be revived by another. When everyone falls, the party wakes at the camp, on the road if it has not found the camp yet, or after the flight by the healer's tent of the refugee camp, or at the door of its own cottage if it has mended one, keeps its belongings, and time has passed at the frontier.
 - The party can include other people and tamed animals, such as a dog and a cat, which are found in the world rather than given at the start. Each is won in its own way: the dog by a bone from a fallen foe, the cat by milk, the prisoner of the outpost by opening the door, the scribe by opening the secret door. None is needed to go on, and they can be found in any order. People use weapons. Animals fight as animals do: they bite and scratch.
 - With a mouse, the left button does what fits the thing under it: it uses a chest, a herb or a person, and attacks otherwise. In a fight it still uses what is right under it, unless a foe is there too. Only sleeping, trading, crafting and harvesting wait until the fight is over. WASD walks, and Shift makes the hero run; companions keep up.
 - With a finger, a touch walks to a place, uses a thing, or fights a foe until it falls. A thing the weapon can break is broken.

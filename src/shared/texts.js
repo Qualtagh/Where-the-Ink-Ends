@@ -245,7 +245,7 @@ export const TEXT = Object.freeze({
   steward: {
     lines: [
       'You made it. There\'s hot food and a dry bed for everyone, and nobody has to pay.',
-      'The house down the road stands empty, and the field beside it. Take it, if you want a place of your own.',
+      'I live in the house down the road. I\'m hardly ever home these days.',
       'Your neighbours can stay as long as they like. We\'ll look after them.',
       'The town takes in a few families at a time. Everyone here gets a turn.',
     ],
@@ -256,6 +256,7 @@ export const TEXT = Object.freeze({
       'You still have a bowl. Come back when it\'s empty.',
       'Everyone eats here. I never ask who they are.',
       'The town sends the flour. I only burn it sometimes.',
+      'When I was a boy, we got our firewood from a man out in the forest. Nobody\'s seen his smoke for years.',
     ],
   },
   mother: {
@@ -270,6 +271,7 @@ export const TEXT = Object.freeze({
       'They\'re building a new street in the town. One of those doors will be mine 🚪',
     ],
   },
+  cottage: { whole: 'The wind stays outside now. This is home 🏡' },
   flight: {
     seenWithOthersLost: 'It turned and looked at me 😨 Should I touch it again while someone is still out there?',
     seen: 'It turned and looked at me 😨 Do I really want to touch it again?',

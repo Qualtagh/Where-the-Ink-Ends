@@ -1,3 +1,4 @@
+import { isInCottageWood } from './cottage.js';
 import { ARRIVAL } from './gate.js';
 import { insideHouse, REFUGE_HOUSES, wallsOf } from './houses.js';
 import { noise } from './noise.js';
@@ -19,11 +20,9 @@ const CLEARINGS = Object.freeze([
 ]);
 const WALL = Object.freeze({ column: 88, reach: 4 });
 
-// Where the hero wakes: before the door of the house that is the hero's own.
-export const HOME = Object.freeze({ x: 34.5, y: 147.8 });
-
+const STEWARDS = Object.freeze({ owned: true });
 const FURNITURE = Object.freeze([
-  ['bed', 32.2, 141.4], ['table', 37, 142.6], ['candle', 37, 141.95], ['chair', 35.7, 142.8], ['books', 34.6, 140.4, { words: ['wheat', 'wheat', 'wheat', 'to', 'bread'] }], ['lantern', 36.4, 146.8], ['stump', 29, 147.6],
+  ['bed', 32.2, 141.4, STEWARDS], ['table', 37, 142.6, STEWARDS], ['candle', 37, 141.95], ['chair', 35.7, 142.8, STEWARDS], ['books', 34.6, 140.4, { ...STEWARDS, words: ['wheat', 'wheat', 'wheat', 'to', 'bread'] }], ['lantern', 36.4, 146.8, STEWARDS], ['stump', 29, 147.6],
   ['lantern', 86.2, 148.2], ['rock', 30.6, 165], ['fern', 13, 164], ['fern', 29.4, 171],
 ]);
 
@@ -32,7 +31,7 @@ export function refugeTerrain(x, y) {
   if (Math.hypot((x - POND.x) / POND.width, (y - POND.y) / POND.height) < 0.88 + noise(x * 0.6, y * 0.6) * 0.24) return TERRAIN.WATER;
   if (FIELDS.some(({ left, top, right, bottom }) => x >= left && x < right && y >= top && y < bottom)) return TERRAIN.FARM;
   if (onPath(x, y)) return TERRAIN.DIRT;
-  return forestAt(x, y) > 0.5 ? TERRAIN.FOREST : TERRAIN.GRASS;
+  return isInCottageWood(x, y) || forestAt(x, y) > 0.5 ? TERRAIN.FOREST : TERRAIN.GRASS;
 }
 
 function roadY(x) {
@@ -75,7 +74,7 @@ export function createRefugePlace() {
     name: 'refuge', chambers: [], sentries: [],
     props: [
       ...scatterPlants(REFUGE, plantFor), ...ancientTrees(REFUGE), ...wheat(FIELDS[1]), ...rampart(),
-      ...wallsOf(REFUGE_HOUSES.own), { kind: 'door', x: REFUGE_HOUSES.own.doorX + 0.5, y: REFUGE_HOUSES.own.bottom + 0.5 },
+      ...wallsOf(REFUGE_HOUSES.steward), { kind: 'door', x: REFUGE_HOUSES.steward.doorX + 0.5, y: REFUGE_HOUSES.steward.bottom + 0.5 },
       ...FURNITURE.map(([kind, x, y, contents]) => ({ kind, x, y, ...contents })),
     ],
   };
