@@ -4,7 +4,6 @@ import { advanceFront, FRONT } from './erasure.js';
 import { explore } from './chambers.js';
 import { createCrowd, fillCrowd, spreadApart } from './crowd.js';
 import { build } from './building.js';
-import { isCottageWhole } from './cottage.js';
 import { exchange } from './exchange.js';
 import { gatherDrops } from './drops.js';
 import { askToJoin, give } from './giving.js';
@@ -24,8 +23,6 @@ import { learn, learnFromFall, train } from './skills.js';
 import { settle } from './places.js';
 import { listenToBrother } from './quests.js';
 import { burn, setUpProps } from './props.js';
-import { say, speakerOf } from './speech.js';
-import { TEXT } from './texts.js';
 import { createTrail, isLost } from './search.js';
 import { callVisitors, createMember, leaveStranger, meetStrangers } from './strangers.js';
 import { advanceTide, openTide } from './tide.js';
@@ -143,7 +140,7 @@ function obey(world, player, command) {
       if (friend) askToJoin(world, player, friend, party.find(({ id }) => id === command.memberId));
       break;
     case COMMAND.BUILD:
-      buildUp(world, player, command);
+      build(world, player, command.item, command);
       break;
     case COMMAND.LEARN:
       learn(world, player, command.skill);
@@ -157,12 +154,6 @@ function obey(world, player, command) {
     default:
       throw new Error(`Unknown command: ${command.type}`);
   }
-}
-
-function buildUp(world, player, { item, x, y }) {
-  const wasWhole = isCottageWhole(world);
-  build(world, player, item, { x, y });
-  if (!wasWhole && isCottageWhole(world)) say(world, speakerOf(player), TEXT.cottage.whole);
 }
 
 export function thingById(world, id) {

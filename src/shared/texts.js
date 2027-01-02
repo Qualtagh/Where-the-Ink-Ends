@@ -257,7 +257,6 @@ export const TEXT = Object.freeze({
       'You still have a bowl. Come back when it\'s empty.',
       'Everyone eats here. I never ask who they are.',
       'The town sends the flour. I only burn it sometimes.',
-      'When I was a boy, we got our firewood from a man out in the forest. Nobody\'s seen his smoke for years.',
     ],
   },
   mother: {
@@ -272,7 +271,6 @@ export const TEXT = Object.freeze({
       'They\'re building a new street in the town. One of those doors will be mine 🚪',
     ],
   },
-  cottage: { whole: 'The wind stays outside now. This is home 🏡' },
   flight: {
     seenWithOthersLost: 'It turned and looked at me 😨 Should I touch it again while someone is still out there?',
     seen: 'It turned and looked at me 😨 Do I really want to touch it again?',

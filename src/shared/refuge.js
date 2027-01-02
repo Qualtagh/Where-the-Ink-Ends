@@ -1,4 +1,3 @@
-import { isInCottageWood } from './cottage.js';
 import { ARRIVAL } from './gate.js';
 import { insideHouse, REFUGE_HOUSES, wallsOf } from './houses.js';
 import { noise } from './noise.js';
@@ -31,7 +30,7 @@ export function refugeTerrain(x, y) {
   if (Math.hypot((x - POND.x) / POND.width, (y - POND.y) / POND.height) < 0.88 + noise(x * 0.6, y * 0.6) * 0.24) return TERRAIN.WATER;
   if (FIELDS.some(({ left, top, right, bottom }) => x >= left && x < right && y >= top && y < bottom)) return TERRAIN.FARM;
   if (onPath(x, y)) return TERRAIN.DIRT;
-  return isInCottageWood(x, y) || forestAt(x, y) > 0.5 ? TERRAIN.FOREST : TERRAIN.GRASS;
+  return forestAt(x, y) > 0.5 ? TERRAIN.FOREST : TERRAIN.GRASS;
 }
 
 function roadY(x) {

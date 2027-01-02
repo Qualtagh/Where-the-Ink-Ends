@@ -1,6 +1,5 @@
 import { isStanding } from './combat.js';
 import { EVENT, ORDER } from './commands.js';
-import { COTTAGE_DOORSTEP, createCottagePlace, isCottageWhole } from './cottage.js';
 import { beginEvacuation, bringRoyals, endEvacuation, evacuate, isInGate } from './evacuation.js';
 import { ARRIVAL, FLIGHT, isFleeing, isGateOpen, isSettled } from './gate.js';
 import { GRUDGE } from './goodwill.js';
@@ -104,7 +103,6 @@ function moveIn(world) {
   const known = world.props.size === 0 ? 0 : Math.max(...world.props.keys());
   settle(world, createRefugePlace());
   settle(world, CAMP_PLACE);
-  settleLater(world, createCottagePlace(), CAMP_SPOTS.infirmary);
   for (const prop of world.props.values()) if (prop.id > known) world.events.push({ type: EVENT.PROP_ADDED, prop });
   placeFolk(world);
   const wardens = world.foes.filter(({ flees }) => flees);
@@ -116,12 +114,11 @@ function moveIn(world) {
   endEvacuation(world);
 }
 
-// A world whose flight was over before there was a camp has a village on its ground, and one from before the cottage has only trees on its.
+// A world whose flight was over before there was a camp has a village on its ground.
 export function completeRefuge(world) {
-  if (!isSettled(world)) return;
-  const missing = [CAMP_PLACE, createCottagePlace()].filter(({ name }) => !world.places.includes(name));
-  for (const place of missing) settleLater(world, place, CAMP_SPOTS.infirmary);
-  if (missing.includes(CAMP_PLACE)) placeFolk(world);
+  if (!isSettled(world) || world.places.includes(CAMP_PLACE.name)) return;
+  settleLater(world, CAMP_PLACE, CAMP_SPOTS.infirmary);
+  placeFolk(world);
 }
 
 function placeFolk(world) {
@@ -166,6 +163,5 @@ export function isReadyToLeave(world) {
 }
 
 export function homeOf(world) {
-  if (!isSettled(world)) return world.map.camp;
-  return isCottageWhole(world) ? COTTAGE_DOORSTEP : CAMP_SPOTS.infirmary;
+  return isSettled(world) ? CAMP_SPOTS.infirmary : world.map.camp;
 }
