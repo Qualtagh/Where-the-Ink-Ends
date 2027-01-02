@@ -101,7 +101,7 @@ function cellIndex(r, g, b) {
   return (cell(r) * GRID + cell(g)) * GRID + cell(b);
 }
 
-function toOklab(rgb) {
+export function toOklab(rgb) {
   const [r, g, b] = rgb.map((value) => {
     const unit = value / 255;
     return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;

@@ -238,7 +238,7 @@ export function withOutline(canvas, radius, rim = INK) {
   return result;
 }
 
-function alphaOf(data) {
+export function alphaOf(data) {
   const alpha = new Uint8Array(data.length / 4);
   for (let i = 0; i < alpha.length; i += 1) alpha[i] = data[i * 4 + 3];
   return alpha;
