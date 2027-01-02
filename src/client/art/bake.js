@@ -20,10 +20,10 @@ export function bakeColour(character, { grade = GRADE.MUTED, outline = 5, rim = 
   return withOutline(trim(canvas), outline, rim);
 }
 
-// Keeps the light and shade of a yellow emoji, but gives it another skin.
-export function bakeSkinned(character, skin, { grade, rim = INK }) {
+// Keeps the light and shade of a pale emoji, but gives it another colour.
+export function bakeDyed(character, colour, { grade, rim = INK }) {
   const canvas = drawGlyph(character, FONT.EMOJI, '#000');
-  const target = hexToRgb(skin);
+  const target = hexToRgb(colour);
   repaint(canvas, (data) => {
     for (let i = 0; i < data.length; i += 4) {
       const light = data[i] / 255;

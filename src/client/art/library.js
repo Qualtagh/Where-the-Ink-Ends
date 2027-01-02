@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
 import { FONT } from './fonts.js';
-import { bakeBadge, bakeStack, bakeStandingStone, bakeBlocks, bakeOnWheels, bakeColour, bakeEngraved, bakeFan, bakeFurred, bakeGlow, bakeRim, bakeSkinned, bakeText, context, createCanvas } from './bake.js';
+import { bakeBadge, bakeStack, bakeStandingStone, bakeBlocks, bakeOnWheels, bakeColour, bakeDyed, bakeEngraved, bakeFan, bakeFurred, bakeGlow, bakeRim, bakeText, context, createCanvas } from './bake.js';
 import { GRADE, INK } from './colour.js';
 import { bakeHangingHair, bakeHead, bakeHeadOverClothes } from './heads.js';
 
@@ -73,6 +73,11 @@ const FUR = Object.freeze({
 const furred = (name, emoji, options) => ({
   [name]: () => bakeFurred(emoji, { ...FUR.night, ...options }),
   [dayName(name)]: () => bakeFurred(emoji, { ...FUR.day, ...options }),
+});
+
+const dyed = (name, emoji, dye) => ({
+  [name]: () => bakeDyed(emoji, dye, { grade: GRADE.MUTED }),
+  [dayName(name)]: () => bakeDyed(emoji, dye, { grade: GRADE.PALE, rim: PALE_LOOK.rim }),
 });
 
 const RECIPES = Object.freeze({
@@ -149,6 +154,7 @@ const RECIPES = Object.freeze({
   ...toned('crown', '👑'),
   ...toned('strawHat', '👒'),
   ...toned('shirt', '👕'),
+  ...dyed('homespun', '👚', '#c79f6b'),
   ...toned('hikingBoot', '🥾'),
   ...toned('foot', '🦶'),
   ...toned('shield', '🛡️'),
@@ -160,6 +166,7 @@ const RECIPES = Object.freeze({
   ...toned('woman', '👩'),
   ...toned('greybeard', '👴'),
   ...toned('redhead', '👩‍🦰'),
+  ...toned('curlyWoman', '👩‍🦱'),
   ...toned('baldMan', '👨‍🦲'),
   ...toned('fairMan', '👱‍♂️'),
   ...toned('fairWoman', '👱‍♀️'),
@@ -170,7 +177,6 @@ const RECIPES = Object.freeze({
   ...toned('portrait', '🖼️'),
   ...toned('map', '🗺️'),
   ...toned('mage', '🧙'),
-  ...toned('headscarf', '🧕'),
   ...toned('royalGuard', '💂'),
   ...toned('youth', '🧑'),
   ...toned('dog', '🐕‍🦺'),
@@ -223,7 +229,7 @@ const CHOSEN = Object.freeze({
   head: bakeHeadOverClothes,
   hair: bakeHangingHair,
   portrait: (look, light) => bakeHead(look, { ...light, trimmed: true }),
-  foot: ({ skin }, { isDay, rim }) => bakeSkinned('🦶', skin, { grade: isDay ? GRADE.CHOSEN_PALE : GRADE.CHOSEN, rim }),
+  foot: ({ skin }, { isDay, rim }) => bakeDyed('🦶', skin, { grade: isDay ? GRADE.CHOSEN_PALE : GRADE.CHOSEN, rim }),
 });
 const chosenName = (part, look) => `chosen ${part} ${JSON.stringify(look)}`;
 export const headName = (look) => chosenName('head', look);

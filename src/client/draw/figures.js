@@ -22,7 +22,7 @@ const LOOKS = Object.freeze({
   gatekeeper: { head: 'royalGuard', gear: { body: 'vest', feet: 'boot' }, weapon: 'trident', height: 2.05 },
   cook: { head: 'baldMan', gear: { body: 'vest', feet: 'boot' }, height: 1.9 },
   steward: { head: 'fairWoman', gear: { body: 'coat', feet: 'boot' }, height: 1.85 },
-  mother: { head: 'headscarf', gear: { body: 'robe', feet: 'boot' }, height: 1.8 },
+  mother: { head: 'curlyWoman', gear: { body: 'homespun', feet: 'foot' }, height: 1.8 },
   carter: { head: 'redheadMan', gear: { body: 'coat', feet: 'hikingBoot' }, height: 1.95 },
   campfire: { beast: 'fire', height: 1.35 },
   cow: { beast: 'cow', height: 1.55 },
