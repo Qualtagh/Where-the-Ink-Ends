@@ -112,6 +112,7 @@ export const TEXT = Object.freeze({
     bread: 'Bread',
     wall: 'Wall: also mends a damaged one',
     door: 'Door',
+    bed: 'Bed',
     turret: 'Turret: shoots foes',
     beacon: 'Beacon: holds back the blank',
     wood: 'Wood',

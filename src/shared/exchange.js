@@ -7,7 +7,7 @@ import { TEXT } from './texts.js';
 
 export const EXCHANGE_REACH = 4;
 
-// A rare thing is given once, a stored one only while it lies in the storehouse, one for the front only after a nest is closed, and one for the calm land only there.
+// A rare thing is given once, a stored one only while it lies in the storehouse, and one for the front or for the calm land only once a nest is closed or the flight is over.
 export const OFFERS = Object.freeze({
   trader: [
     { asks: { meal: 2 }, item: 'shield', count: 1, stored: true },
@@ -17,7 +17,8 @@ export const OFFERS = Object.freeze({
   table: [
     { asks: { stone: 2 }, item: 'wall', count: 2 },
     { asks: { pelt: 2, cloth: 1 }, item: 'warmCoat', count: 1 },
-    { asks: { wood: 3 }, item: 'door', count: 1, forFront: true },
+    { asks: { wood: 3 }, item: 'door', count: 1, forFront: true, afterFlight: true },
+    { asks: { wood: 6, cloth: 2, wheat: 6 }, item: 'bed', count: 1, afterFlight: true },
     { asks: { wood: 8, stone: 4, cloth: 1 }, item: 'turret', count: 1, forFront: true },
     { asks: { wood: 6, stone: 6 }, item: 'beacon', count: 1, forFront: true },
   ],
@@ -45,8 +46,8 @@ function hasOffers(world, { kind }) {
 
 export function isOffered(world, offer) {
   if (offer.stored) return storeOf(world, offer) !== undefined;
-  if (offer.forFront) return world.nests.some(({ closed }) => closed);
-  if (offer.afterFlight && !isSettled(world)) return false;
+  const isDue = (offer.forFront && world.nests.some(({ closed }) => closed)) || (offer.afterFlight && isSettled(world));
+  if ((offer.forFront || offer.afterFlight) && !isDue) return false;
   return !offer.rare || !world.sold.includes(offer.item);
 }
 

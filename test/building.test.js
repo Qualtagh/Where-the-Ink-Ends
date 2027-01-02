@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COMMAND } from '../src/shared/commands.js';
-import { OFFERS } from '../src/shared/exchange.js';
+import { isOffered, OFFERS } from '../src/shared/exchange.js';
 import { isSolid } from '../src/shared/grid.js';
 import { batter } from '../src/shared/props.js';
 import { createWorld } from '../src/shared/simulation.js';
@@ -27,6 +27,21 @@ test('nothing is built far away, on a taken tile or on top of someone', () => {
   const { world, build } = builder({ wall: 5 }, { props: [{ kind: 'rock', x: 7.5, y: 10.5 }], folk: [{ kind: 'cow', x: 5.5, y: 12.5 }] });
   for (const [x, y] of [[20, 10], [7.5, 10.5], [5.5, 12.5], [5, 10]]) build('wall', x, y);
   assert.equal(world.host.bag.wall, 5);
+});
+
+test('a bed needs more room than its tile', () => {
+  const { world, build } = builder({ bed: 1 }, { props: [{ kind: 'wall', x: 7.5, y: 10.5, column: 7, row: 10 }] });
+  build('bed', 6.5, 10.5);
+  assert.equal(world.host.bag.bed, 1);
+});
+
+test('a built bed can be slept in', () => {
+  const { world, build } = builder({ bed: 1 });
+  build('bed', 7.5, 10.5);
+  const [bed] = world.props.values();
+  world.host.hero.wounds = 5;
+  run(world, 2, [{ type: COMMAND.USE, targetId: bed.id }]);
+  assert.equal(world.host.hero.wounds, 0);
 });
 
 test('building on a damaged wall mends it', () => {
@@ -67,6 +82,14 @@ test('things are made at a table and only from what is in the bag', () => {
   Object.assign(world.host.bag, OFFERS.table[index].asks);
   make();
   assert.deepEqual(world.host.bag, { wall: OFFERS.table[index].count });
+});
+
+test('what the calm land offers can be made there though no nest was closed', () => {
+  const { world } = builder({});
+  const offers = OFFERS.table.filter(({ afterFlight }) => afterFlight);
+  assert.ok(offers.every((offer) => !isOffered(world, offer)));
+  world.flight = { isOver: true };
+  assert.ok(offers.every((offer) => isOffered(world, offer)));
 });
 
 test('a meal cooked at the campfire heals the whole party', () => {
