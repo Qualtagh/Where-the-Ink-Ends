@@ -48,6 +48,7 @@ export const TEXT = Object.freeze({
     callMemberBack: (name) => `Call ${name} back`, wounded: (name) => `${name}: wounded, needs food or sleep`,
   },
   exchange: { close: 'Leave' },
+  giving: { join: (name, friend) => `Ask ${name} to join ${friend}`, holdToGiveAll: (item) => `${item}. Hold to give all` },
   stats: { attack: 'Attack', defence: 'Defence', speed: 'Speed' },
   progress: { level: 'Level', nextPoint: 'Next point', points: 'Points to spend' },
   // What opens a branch of skills.

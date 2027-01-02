@@ -119,6 +119,13 @@ export function train(player, member) {
   wearGear(member, member.gear);
 }
 
+// Whoever comes under other skills is neither healed nor harmed by that.
+export function retrain(player, member) {
+  const { health } = member;
+  train(player, member);
+  member.health = Math.min(health, member.maxHealth);
+}
+
 // Whatever one player does teaches everyone who plays along.
 export function gainInsight(world, amount) {
   for (const player of world.players) {

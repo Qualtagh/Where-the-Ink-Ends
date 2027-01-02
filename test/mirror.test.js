@@ -116,6 +116,46 @@ test('a companion won by a guest walks with the guest on both sides', () => {
   assert.equal(guest.hero.kind, 'guard');
 });
 
+test('a companion goes from the host to a guest and back on both sides', () => {
+  const { world, guest, mirror, play } = shared({ party: [HERO, { kind: 'dog', x: 6, y: 10 }, { kind: 'guard', x: 6, y: 11 }] });
+  const { host } = world;
+  Object.assign(guest.hero, { x: 7, y: 10 });
+  const [, dog] = host.party;
+  const partiesOf = ({ players }) => players.map(({ party, hero }) => [hero.id, ...party.map(({ id }) => id)]);
+  play(0.2, { host: [{ type: COMMAND.ASK_TO_JOIN, friendSlot: guest.slot, memberId: dog.id }] });
+  assert.ok(mirror.player.party.some(({ id }) => id === dog.id));
+  assert.deepEqual(partiesOf(mirror.world), partiesOf(world));
+  play(0.2, { commands: [{ type: COMMAND.PLAY, slot: 1 }] });
+  assert.equal(mirror.player.hero.id, dog.id);
+  play(0.2, { commands: [{ type: COMMAND.ASK_TO_JOIN, friendSlot: host.slot, memberId: dog.id }] });
+  assert.equal(mirror.player.hero.kind, 'hero');
+  assert.ok(host.party.includes(dog));
+  assert.deepEqual(partiesOf(mirror.world), partiesOf(world));
+});
+
+test('a guest sees the health of a companion that came under other skills', () => {
+  const { world, guest, mirror, play } = shared({ party: [HERO, { kind: 'dog', x: 6, y: 10 }] });
+  Object.assign(guest.hero, { x: 7, y: 10 });
+  guest.learned.push('hardiness');
+  const [, dog] = world.host.party;
+  Object.assign(dog, { health: 10, hurt: 1 });
+  play(0.2, { host: [{ type: COMMAND.ASK_TO_JOIN, friendSlot: guest.slot, memberId: dog.id }] });
+  const seen = mirror.player.party[1];
+  assert.equal(seen.health, 10);
+  assert.ok(Math.abs(seen.maxHealth - dog.maxHealth) < 0.1);
+});
+
+test('a guest opens a dialog with the host and gives a thing', () => {
+  const { world, guest, mirror, play } = shared();
+  guest.bag.bread = 2;
+  const heard = play(3, { commands: [{ type: COMMAND.USE, targetId: world.host.hero.id }] });
+  const opened = heard.find(({ type }) => type === EVENT.OFFERS_OPENED);
+  assert.equal(opened.source.player.slot, world.host.slot);
+  assert.equal(opened.slot, mirror.player.slot);
+  play(0.2, { commands: [{ type: COMMAND.GIVE, friendSlot: world.host.slot, item: 'bread', count: 2 }] });
+  assert.deepEqual([world.host.bag, mirror.player.bag], [{ bread: 2 }, {}]);
+});
+
 test('others come and go', () => {
   const { world, mirror, play } = shared();
   const third = enter(world, createProfile({ name: 'Wren' }));
@@ -148,6 +188,6 @@ test('on the real map the two sides agree after a while of play', () => {
 
 test('commands that make no sense are not passed on', () => {
   const { guest } = shared();
-  const nonsense = [null, {}, { type: 'toString' }, { type: COMMAND.TOGGLE_NIGHT }, { type: COMMAND.EQUIP, slot: 7, item: 'axe' }, { type: COMMAND.EQUIP, slot: 0, item: 'constructor' }, { type: COMMAND.WALK, x: 'a', y: 1 }, { type: COMMAND.STEER, steering: { moveX: 1 } }];
+  const nonsense = [null, {}, { type: 'toString' }, { type: COMMAND.TOGGLE_NIGHT }, { type: COMMAND.EQUIP, slot: 7, item: 'axe' }, { type: COMMAND.EQUIP, slot: 0, item: 'constructor' }, { type: COMMAND.WALK, x: 'a', y: 1 }, { type: COMMAND.GIVE, friendSlot: 0, item: 'herb', count: -1 }, { type: COMMAND.GIVE, friendSlot: 0, item: 'herb', count: 0.5 }, { type: COMMAND.STEER, steering: { moveX: 1 } }];
   assert.deepEqual(soundCommands(nonsense, guest), []);
 });

@@ -1,9 +1,11 @@
+import { isStanding } from './combat.js';
 import { EVENT } from './commands.js';
 import { collect, scatter } from './drops.js';
 import { openOffers } from './exchange.js';
 import { cryOf } from './evacuation.js';
 import { isReadyToLeave, touchEye } from './flight.js';
 import { isFleeing, isSettled } from './gate.js';
+import { openGiving } from './giving.js';
 import { makeAmends } from './goodwill.js';
 import { SKY } from './night.js';
 import { playerWithin } from './players.js';
@@ -40,18 +42,21 @@ export const FOLK = Object.freeze({
   cow: { gives: 'milk' },
 });
 
-export function isPerson({ kind }) {
-  return FOLK[kind] !== undefined || STRANGERS[kind] !== undefined;
+export function isPerson({ kind, player }) {
+  return player !== undefined || FOLK[kind] !== undefined || STRANGERS[kind] !== undefined;
 }
 
+// Of a party, others deal only with the one whom its player is at the moment.
 export function isUsable(thing) {
+  if (thing.player) return thing.player.leftAt === null && thing.player.hero === thing && isStanding(thing);
   if (isPerson(thing)) return !thing.unseen && !thing.blanked && !thing.away && thing.awake !== true;
   return PROP_KINDS[thing.kind]?.use !== undefined && !thing.opened && !thing.burning && !thing.unseen && !thing.blanked;
 }
 
 export function useThing(world, player, thing) {
   if (isTaking(thing)) world.misdeeds.push({ spot: thing });
-  if (FOLK[thing.kind] && isFleeing(world) && cryOf(world, thing)) say(world, thing, cryOf(world, thing));
+  if (thing.player) openGiving(world, player, thing);
+  else if (FOLK[thing.kind] && isFleeing(world) && cryOf(world, thing)) say(world, thing, cryOf(world, thing));
   else if (FOLK[thing.kind]) (meet[thing.kind] ?? talk)(world, player, thing);
   else if (STRANGERS[thing.kind]) {
     if (world.strangers.includes(thing)) approach(world, player, thing);

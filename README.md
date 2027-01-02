@@ -35,7 +35,7 @@ Open the printed URL in Chrome or Firefox.
 | --- | --- |
 | WASD or arrows | walk; with Shift, run |
 | Left mouse button | use the thing under the cursor (the cursor becomes a hand), otherwise attack; near enemies only things to pick up are used, and with Shift held while standing it always attacks |
-| E | use the nearest thing |
+| E | use the nearest thing, or give to another player when there is nothing else |
 | The same again | take or break what belongs to others: the first time the hero only reaches for it, and an eye beside the hand means that someone is watching |
 | Alt, held | outline everything that can be used |
 | 1–0 | use what is in that quick slot: eat, drink, throw a bomb at the cursor, or put gear on and off; a wall, door or turret goes into the hand, and a click builds it (right button puts it away) |
@@ -44,6 +44,7 @@ Open the printed URL in Chrome or Firefox.
 | K | the skill tree; a level gives a point, one click chooses a skill and the next learns it |
 | I | inventory; drag things onto the body or into a quick slot, and click what is worn or held to put it away |
 | Click a portrait | play as that character, and show their gear in the inventory |
+| Click another player, or their portrait | walk up to give them things or companions: a click on a thing gives one, holding it gives all, and a click on a companion asks it to join them |
 | Tab, Shift+Tab | play as the next or the previous character |
 | F | have the others wait where they stand, or call them back |
 | R | auto-attack, on or off |
@@ -57,6 +58,7 @@ On a touch screen:
 | The ground | walk there; hold to keep walking |
 | A foe | fight it until it falls |
 | A thing | use it, or break it if the weapon in hand can |
+| Another player, or their portrait | walk up to give them things or companions |
 | A bomb, a vase, or something to build in a quick slot | take it in hand; the next touch on the field throws or builds it |
 
 Auto-attack starts on with a touch screen and off with a mouse, and the browser remembers a change.

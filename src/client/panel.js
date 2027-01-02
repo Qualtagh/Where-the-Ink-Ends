@@ -4,6 +4,7 @@ import { createChart } from './chart.js';
 import { createCompany } from './company.js';
 import { createDrag } from './drag.js';
 import { createExchange } from './exchange.js';
+import { createGiving } from './giving.js';
 import { createHotbar } from './hotbar.js';
 import { element, iconButton, MARK, setHidden, setShare, write } from './icons.js';
 import { createInventory } from './inventory.js';
@@ -21,6 +22,7 @@ export function createPanel({ scene, world, player, controls, tooltip, menu, can
   const inventory = createInventory(player, controls, hotbar, drag, tooltip);
   const skills = createSkills(world, player, controls, tooltip);
   const exchange = createExchange(world, player, controls, tooltip);
+  const giving = createGiving(world, player, controls, tooltip);
   const company = createCompany(player, controls, tooltip);
   const action = (text, key, press, mark) => {
     const button = iconButton('action glyph', text, press, mark);
@@ -43,7 +45,7 @@ export function createPanel({ scene, world, player, controls, tooltip, menu, can
   const sky = iconButton('glyph', TEXT.menu.night, () => controls.send({ type: COMMAND.TOGGLE_NIGHT }));
   tooltip.explain(sky, () => ({ text: world.night ? TEXT.menu.day : TEXT.menu.night }));
   if (canTurnSky) menu.add(sky);
-  const hud = element('div', 'hud', exchange.view, inventory.view, skills.view, panel);
+  const hud = element('div', 'hud', exchange.view, giving.view, inventory.view, skills.view, panel);
   scene.root.append(hud);
   hud.addEventListener('mousedown', (event) => event.preventDefault());
 
@@ -53,6 +55,7 @@ export function createPanel({ scene, world, player, controls, tooltip, menu, can
     inventory.view.hidden = true;
     skills.view.hidden = true;
     exchange.close();
+    giving.close();
     menu.close();
   });
   player.quick.forEach((_, index) => controls.bind(hotbar.keyOf(index), () => {
@@ -75,6 +78,7 @@ export function createPanel({ scene, world, player, controls, tooltip, menu, can
       inventory.update();
       skills.update();
       exchange.update();
+      giving.update();
       tooltip.update(drag.isDragging());
     },
   };

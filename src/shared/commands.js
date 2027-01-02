@@ -11,6 +11,8 @@ export const COMMAND = Object.freeze({
   APPLY: 'apply',
   ASSIGN: 'assign',
   EXCHANGE: 'exchange',
+  GIVE: 'give',
+  ASK_TO_JOIN: 'askToJoin',
   BUILD: 'build',
   LEARN: 'learn',
   TOGGLE_SNEAK: 'toggleSneak',

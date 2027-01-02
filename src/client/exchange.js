@@ -21,7 +21,7 @@ export function createExchange(world, player, controls, tooltip) {
     close,
     update() {
       const opened = world.events.find(({ type, slot }) => type === EVENT.OFFERS_OPENED && slot === player.slot);
-      if (opened) ({ source } = opened);
+      if (opened) source = opened.source.player ? null : opened.source;
       if (source && !isWithinExchange(world, player, source)) close();
       setHidden(view, source === null);
       if (!source) return;

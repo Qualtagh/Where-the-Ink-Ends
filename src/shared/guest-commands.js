@@ -8,6 +8,7 @@ const isOneOf = (known) => (value) => typeof value === 'string' && Object.hasOwn
 const isItem = isOneOf(ITEMS);
 const isPlace = (value) => Object.values(PLACE).includes(value);
 const isIndex = (value, count) => Number.isInteger(value) && value >= 0 && value < count;
+const isAmount = (value) => Number.isInteger(value) && value > 0;
 const isMember = (value, { party }) => isIndex(value, party.length);
 const areMembers = (value, player) => Array.isArray(value) && value.length <= player.party.length && value.every((slot) => isMember(slot, player));
 const orNothing = (isSound) => (value, player) => value === undefined || isSound(value, player);
@@ -30,6 +31,8 @@ const ALLOWED = Object.freeze({
   [COMMAND.APPLY]: { item: isItem, slot: orNothing(isMember) },
   [COMMAND.ASSIGN]: { index: (value) => isIndex(value, QUICK_SLOTS), item: (value) => value === null || isItem(value) },
   [COMMAND.EXCHANGE]: { sourceId: isNumber, index: (value) => isIndex(value, 100) },
+  [COMMAND.GIVE]: { friendSlot: isNumber, item: isItem, count: isAmount },
+  [COMMAND.ASK_TO_JOIN]: { friendSlot: isNumber, memberId: isNumber },
   [COMMAND.BUILD]: { item: isItem, x: isNumber, y: isNumber },
   [COMMAND.LEARN]: { skill: isOneOf(SKILLS) },
   [COMMAND.TOGGLE_SNEAK]: {},

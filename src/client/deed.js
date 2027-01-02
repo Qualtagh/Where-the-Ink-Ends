@@ -23,7 +23,7 @@ export function startDeed(world, player, spotUnderFinger, send) {
 // What a click does besides attacking: a command, or nothing where a blow would be in vain.
 export function clickAt(world, player, { x, y }) {
   const isFighting = inDanger(world, player.hero);
-  const thing = usableAt(world, x, y);
+  const thing = usableAt(world, x, y, player);
   if (thing && !(isFighting && isLeftForPeace(thing)) && !foeAt(world, x, y)) return { isAttack: false, command: { type: COMMAND.USE, targetId: thing.id } };
   if (thing || isFighting || foeAt(world, x, y)) return ATTACK;
   const command = goodsDeedAt(world, player, { x, y });
@@ -41,9 +41,9 @@ function goodsDeedAt(world, player, { x, y }) {
 function deedAt(world, player, { x, y }) {
   const foe = foeAt(world, x, y);
   if (foe) return { type: COMMAND.FIGHT, targetId: foe.id };
-  const thing = usableAt(world, x, y);
-  // Whoever sneaks into the wheat means to hide in it.
-  if (thing && !(player.sneaking && isCover(thing))) return { type: COMMAND.USE, targetId: thing.id };
+  const thing = usableAt(world, x, y, player);
+  // Whoever sneaks into the wheat means to hide in it, and whoever runs past a friend in a fight means to run.
+  if (thing && !(player.sneaking && isCover(thing)) && !(thing.player && inDanger(world, player.hero))) return { type: COMMAND.USE, targetId: thing.id };
   const onMark = covetedAt(player, x, y);
   if (onMark) return onMark;
   const obstacle = obstacleAt(world, x, y);

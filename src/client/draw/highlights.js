@@ -15,7 +15,7 @@ export function createHighlights(stage, world, player, scenery, figureOf) {
   const strengthsNow = (pointed, revealing) => {
     const { hero } = player;
     const strengths = new Map();
-    if (revealing) for (const thing of usablesNear(world, hero.x, hero.y, REVEAL_REACH)) if (!isCover(thing)) strengths.set(thing, STRENGTH.revealed);
+    if (revealing) for (const thing of usablesNear(world, hero.x, hero.y, REVEAL_REACH, player)) if (!isCover(thing)) strengths.set(thing, STRENGTH.revealed);
     const near = usableNearHero(world, hero);
     if (near && !strengths.has(near)) strengths.set(near, STRENGTH.near);
     if (pointed && isUsable(pointed)) strengths.set(pointed, STRENGTH.pointed);
