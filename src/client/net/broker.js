@@ -7,6 +7,10 @@ const OPENING_MS = 10_000;
 
 export const SIGNAL = Object.freeze({ OFFER: 'OFFER', ANSWER: 'ANSWER', EXPIRE: 'EXPIRE' });
 
+// The broker hangs up on whoever sends an offer or an answer in any other form than that of the PeerJS client.
+const DATA = 'data';
+const OFFERED = Object.freeze({ reliable: true, serialization: 'json' });
+
 // Whoever gives the same token gets the same id again, even before the broker has noticed that they were gone.
 export function openBroker({ id, token, hear, close = () => {} }) {
   const query = new URLSearchParams({ key: KEY, id, token, version: CLIENT_VERSION });
@@ -37,5 +41,15 @@ export function openBroker({ id, token, hear, close = () => {} }) {
   });
   // Whoever does not wait for the opening hears of the closing anyway.
   opened.catch(() => {});
-  return { opened, send: (type, dst, payload) => send({ type, dst, payload }), close: () => socket.close() };
+  return {
+    opened,
+    offer(dst, description) {
+      const connectionId = `dc_${crypto.randomUUID()}`;
+      send({ type: SIGNAL.OFFER, dst, payload: { sdp: description, type: DATA, connectionId, label: connectionId, ...OFFERED } });
+    },
+    answer({ src, payload: { connectionId } }, description) {
+      send({ type: SIGNAL.ANSWER, dst: src, payload: { sdp: description, type: DATA, connectionId } });
+    },
+    close: () => socket.close(),
+  };
 }

@@ -14,9 +14,9 @@ export function openDoor({ code, token, admit, tell }) {
   let isShut = false;
   let retryMs = FIRST_RETRY_MS;
   let retry = null;
-  const answer = async ({ src, payload }) => {
+  const answer = async (offer) => {
     try {
-      const link = await answerCall(payload, (description) => broker.send(SIGNAL.ANSWER, src, description));
+      const link = await answerCall(offer.payload.sdp, (description) => broker.answer(offer, description));
       if (isShut) link.close();
       else admit(link);
     } catch (error) {
@@ -61,7 +61,7 @@ export async function knock(code) {
   const broker = openBroker({
     id: PEER + crypto.randomUUID(), token: crypto.randomUUID(),
     hear({ type, src, payload }) {
-      if (type === SIGNAL.ANSWER && src === host) settle.resolve(payload);
+      if (type === SIGNAL.ANSWER && src === host) settle.resolve(payload.sdp);
       if (type === SIGNAL.EXPIRE) settle.reject(failure(FAILURE.NO_GAME));
     },
     close: () => settle.reject(failure(FAILURE.NO_BROKER)),
@@ -69,7 +69,7 @@ export async function knock(code) {
   try {
     await broker.opened.catch(() => { throw failure(FAILURE.NO_BROKER); });
     return await callThrough((description) => {
-      broker.send(SIGNAL.OFFER, host, description);
+      broker.offer(host, description);
       setTimeout(() => settle.reject(failure(FAILURE.NO_GAME)), ANSWER_MS);
       return answered;
     });
