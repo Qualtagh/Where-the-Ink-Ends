@@ -1,5 +1,7 @@
 # Agent instructions
 
+What the game is, how it is built, its controls and how to run it are in [overview.md](overview.md). Keep it true to the game. [README.md](README.md) is a short page for players.
+
 ## Workflow
 
 - When a task (or a subtask of a compound task) is done, commit it. Do not wait to be asked.
