@@ -18,7 +18,7 @@ It offers several ways to play, and the player picks one by going somewhere or s
 
 ## The world
 
-The world is a written manuscript, so things are what they are written as. A blight is erasing it from the farthest edges inward.
+What is true in the world, and why, is in [world.md](world.md). In short: a place lasts while someone is there to see it or while it is written down, and otherwise it goes white. The people who scrape old pages to help the lost villages are the ones who lose them, and they don't know it.
 
 - The game begins in a village at the edge of the blight and moves, by the player's own choice, to a calm land far from it. The open world starts there.
 - The hero wakes alone on a road that is being erased from behind. The blank stays a few steps away and harms nobody, but it closes the way back.
@@ -26,9 +26,9 @@ The world is a written manuscript, so things are what they are written as. A bli
 - The house at the camp belongs to the old woman's son. She speaks first when someone comes and lets them live there. Her farm and the cow are behind it.
 - The edge of the blank is never still: it seeps in and out, and letters come loose from the ground.
 - What is watched from close by, by someone awake, can't be erased. That is why the blank stops a few steps from anyone.
-- The flight is the one scripted event. It begins at the Eye: a black stone with a great eye of glass, alone in a clearing in the north. It was set there long ago, when people still knew how, and it watches over the whole village, so the blank can't have it. Nobody alive can make another.
+- The flight is the one scripted event. It begins at the Eye: a black stone with a great eye of glass, alone in a clearing in the north. It watches over the whole village, so the blank can't have it. It glances at a hero who comes near, and the grass around it pales while it does, so the cause can be seen before anything is touched.
 - At the first touch the Eye turns from the village and looks at the hero, then turns back. The hero's words hint at a companion who has not been found yet, and never say what will happen. Nothing forces the player to touch it again, and the old woman speaks of it once nobody is left to find.
-- At the second touch the Eye can't look away. It goes white and cracks, and nobody watches the village any more, so the blank rushes in. The ground shakes hard all over the village, which is what makes everyone run before a single foe is in sight, and shakes again now and then until the gate has closed. Why this happens to the hero, and where the hero came from, is to be decided.
+- At the second touch the Eye can't look away. It goes white and cracks, and nobody watches the village any more, so the blank rushes in. The ground shakes hard all over the village, which is what makes everyone run before a single foe is in sight, and shakes again now and then until the gate has closed.
 - The Eye held everything in its place and let nothing through, the king's people included. Their gate can open only once it is blind, which is why help comes no sooner.
 - After the second touch the campfire dies, the blank rushes to the stream and hordes come out of it without end. Nobody knows of any help yet: the old woman goes for her cow, the trader can't decide what to take, the sister looks towards the ruin, and the guards bar the road to the village for a last stand.
 - Then a gate opens in the west, which the king's mages hold for a little over a minute, and everyone runs to it. The old woman leads her cow, the guards leave last, and the king's soldiers come out of the light to fight whatever threatens those on their way. What they fell teaches the party nothing. Loose letters drift towards it from around the hero. Foes keep out of its light.
@@ -47,7 +47,8 @@ The world is a written manuscript, so things are what they are written as. A bli
 - The farthest nest lies under the blank at first. Closing the others or building beacons uncovers it.
 - News from the front reaches the player inside the world, through travellers, notices and refugees.
 - The player's fights, supplies and buildings change the odds.
-- The end of the war changes the world but does not end the game. If the blight wins, the heartland holds and can fight back.
+- One Eye wins one place for good, and each is a story with a recipe of its own, never a building to be placed at will. Beacons, walls and turrets only hold a line.
+- If the blight wins, it takes everything, the party's home too, and that world is over. The character goes on to another.
 - The war advances only while the game is being played.
 - Day and night change light, sight and who is about. The refugee camp is a safe haven.
 - A base built in a dangerous frontier location is attacked at night. The player defends it in person at first, then builds a tower defence strong enough to hold without them and is free to leave. *(idea)*

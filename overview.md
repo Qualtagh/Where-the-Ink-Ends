@@ -2,7 +2,7 @@
 
 An open-world 2D game in the browser, drawn entirely with emoji and characters. What a symbol looks like is what it does: fire burns, water douses, a key opens a lock.
 
-The player leads a small party in real time and chooses how to play: sneak, fight hordes, explore caves, or settle down and build. The full direction is in [design.md](design.md), and loose ideas are in [mechanic-ideas.md](mechanic-ideas.md). What can be done with each thing, and what is still missing, is in [todo.md](todo.md).
+The player leads a small party in real time and chooses how to play: sneak, fight hordes, explore caves, or settle down and build. The full direction is in [design.md](design.md), the world and its people in [world.md](world.md), and loose ideas are in [mechanic-ideas.md](mechanic-ideas.md). What can be done with each thing, and what is still missing, is in [todo.md](todo.md).
 
 The code today is the new core: a road that is erased behind a hero who starts alone, four companions to find, a camp, things that can be used or destroyed, one shared bag, a storehouse whose people trade and can be robbed, a ruined fort whose sentries can be slipped past or felled one by one, a cave with a secret door, three nests in the blighted land to the east, each leaving a reward that helps against the next, and a stone with a watching Eye, which begins the flight from the village to a refugee camp in a calm land. The milestones in the design list what comes next.
 
