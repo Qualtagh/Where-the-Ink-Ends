@@ -40,9 +40,9 @@ test('the first skeleton to fall leaves a bone while a dog wants one', () => {
   }
 });
 
-test('some skeletons leave a bone though no dog wants one', () => {
-  const bones = bonesOf(meeting('cat', 7), 60);
-  assert.ok(bones > 5 && bones < 30);
+test('a skeleton hardly ever leaves a bone when no dog wants one', () => {
+  const bones = bonesOf(meeting('cat', 7), 1000);
+  assert.ok(bones > 0 && bones < 50);
 });
 
 test('a bone heals the dog and nobody else', () => {
