@@ -789,6 +789,53 @@ button {
   height: 46px;
 }
 
+.giving {
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  align-items: safe center;
+  max-width: min(580px, 100%);
+  padding-right: 8px;
+  touch-action: pan-y;
+}
+
+.own {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.company-to-ask,
+.gifts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.giving .friend {
+  flex: none;
+}
+
+/* Below the button that closes the dialog. */
+.towards,
+.towards + .friend {
+  margin-top: 36px;
+}
+
+.giving .friend::before {
+  display: none;
+}
+
+.gift:disabled {
+  opacity: 0.5;
+}
+
+.towards {
+  flex: none;
+  color: var(--gold);
+  font-size: 22px;
+}
+
 .leave {
   position: absolute;
   top: 0;

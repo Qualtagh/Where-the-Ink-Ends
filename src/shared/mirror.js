@@ -11,7 +11,7 @@ import { gatherParty, own, present } from './players.js';
 import { clearProps, restoreProps, setSolid } from './props.js';
 import { readSave } from './save.js';
 import { thingById } from './simulation.js';
-import { train } from './skills.js';
+import { retrain, train } from './skills.js';
 import { moveTide } from './tide.js';
 
 const FOLLOW_RATE = 14;
@@ -67,12 +67,12 @@ export function openMirror(text, slot, map) {
     const people = new Map([...world.party, ...world.strangers].map((person) => [person.id, person]));
     world.strangers = [...people.values()].filter(({ id }) => !roster.some(({ members }) => members.includes(id)));
     world.players = roster.map(({ slot: taken, heroId, members, sneaking }) => {
-      const other = world.players.find((each) => each.slot === taken) ?? { slot: taken, learned: [], party: [] };
+      const other = world.players.find((each) => each.slot === taken) ?? { slot: taken, learned: [], party: [], leftAt: null };
       const before = other.party;
       Object.assign(other, { party: [], hero: null, sneaking });
       for (const id of members) own(other, people.get(id));
       other.hero = people.get(heroId);
-      if (other === player) for (const member of player.party) if (!before.includes(member)) train(player, member);
+      if (other === player) for (const member of player.party) if (!before.includes(member)) retrain(player, member);
       return other;
     });
     gatherParty(world);

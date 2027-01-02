@@ -15,7 +15,7 @@ export function openScreen({ app, scene, tooltip, menu, game, canTurnSky, isPaus
   const view = createView(stage, world, player);
   const controls = createControls({ canvas: app.canvas, scene, stage, world, player, storage: localStorage });
   const panel = createPanel({ scene, world, player, controls, tooltip, menu, canTurnSky });
-  const friends = createFriends(scene, tooltip, stage, world, player);
+  const friends = createFriends(scene, tooltip, stage, world, player, controls);
   stage.follow(player.hero, 0);
 
   const beat = (elapsed) => {

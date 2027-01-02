@@ -175,7 +175,7 @@ export function createControls({ canvas, scene: { root, signal }, stage, world, 
         moveY += MOVES[code][1];
       }
       const aim = stage.toWorld(pointer);
-      pointed = pointer.overField ? usableAt(world, aim.x, aim.y) : null;
+      pointed = pointer.overField ? usableAt(world, aim.x, aim.y, player) : null;
       if (itemInHand && !player.bag[itemInHand]) itemInHand = null;
       const click = pointer.overField && !itemInHand && !alwaysAttacks() ? clickAt(world, player, aim) : null;
       const pressing = !pointer.overField || itemInHand !== null || (click !== null && click.command !== null);

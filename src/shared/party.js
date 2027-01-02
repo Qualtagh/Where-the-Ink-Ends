@@ -239,6 +239,20 @@ export function postAt({ x, y }) {
   return { type: ORDER.STAY, x, y, heroWasAway: false };
 }
 
+export function play(world, player, member) {
+  const { hero, party } = player;
+  if (!isStanding(member) || member === hero) return;
+  hero.order = member.order.type === ORDER.STAY ? postAt(hero) : { type: ORDER.FOLLOW };
+  endSecondAction(world, hero, null);
+  player.hero = member;
+  player.coveted = null;
+  member.order = { type: ORDER.FOLLOW };
+  // Whoever waits near the new hero goes on waiting, as nobody has come to fetch them.
+  for (const { order } of party) if (order.type === ORDER.STAY) order.heroWasAway = false;
+  player.heroDown = 0;
+  world.flowAge = Infinity;
+}
+
 function isReleased(hero, { order }) {
   if (!isStanding(hero)) return false;
   const away = Math.hypot(hero.x - order.x, hero.y - order.y);

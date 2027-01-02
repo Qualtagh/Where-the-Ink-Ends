@@ -2,6 +2,7 @@ import { isPeaceful, isStanding } from './combat.js';
 import { forEachNear, nearestOf } from './crowd.js';
 import { OFFERS } from './exchange.js';
 import { canHarm, heightOf, PROP_KINDS, propNear, USE } from './props.js';
+import { friendsOf } from './players.js';
 import { isUsable } from './uses.js';
 
 const BODY_LIFT = 0.5;
@@ -15,15 +16,20 @@ const USABLE_MARGIN = 0.45;
 const FOOT_REACH = 0.8;
 const DANGER_REACH = 9;
 
-function peopleOf(world) {
-  return [...world.folk, ...world.hearths, ...world.strangers, ...world.foes.filter((foe) => isPeaceful(world, foe))].filter(isUsable);
+function peopleOf(world, player) {
+  return [...(player ? heroesOfFriends(world, player) : []), ...world.folk, ...world.hearths, ...world.strangers, ...world.foes.filter((foe) => isPeaceful(world, foe))].filter(isUsable);
+}
+
+function heroesOfFriends(world, player) {
+  return friendsOf(world, player).map(({ hero }) => hero);
 }
 
 export function foeAt(world, x, y) {
   return closest([...world.foes, ...world.nests].filter((foe) => isStanding(foe) && !isPeaceful(world, foe)), x, y + BODY_LIFT, (foe) => foe.size + FOE_REACH);
 }
 
-export function usableAt(world, x, y) {
+// The heroes of others are found only for a player.
+export function usableAt(world, x, y, player = null) {
   let best = null;
   let bestDistance = Infinity;
   const consider = (thing, height) => {
@@ -32,20 +38,22 @@ export function usableAt(world, x, y) {
     best = thing;
     bestDistance = distance;
   };
-  for (const person of peopleOf(world)) consider(person, PERSON_HEIGHT);
+  for (const person of peopleOf(world, player)) consider(person, PERSON_HEIGHT);
   forEachNear(world.propCrowd, x, y, TALLEST, (prop) => { if (isUsable(prop)) consider(prop, heightOf(prop)); });
   return best;
 }
 
-export function usablesNear(world, x, y, reach) {
-  const found = peopleOf(world).filter((person) => Math.hypot(person.x - x, person.y - y) < reach);
+export function usablesNear(world, x, y, reach, player = null) {
+  const found = peopleOf(world, player).filter((person) => Math.hypot(person.x - x, person.y - y) < reach);
   forEachNear(world.propCrowd, x, y, reach, (prop) => { if (isUsable(prop)) found.push(prop); });
   return found;
 }
 
-export function usableNearHero(world, { x, y }) {
+// Friends walk along and are always near, so they come last.
+export function usableNearHero(world, { x, y, player }) {
   const prop = nearestOf(world.propCrowd, x, y, NEAR_HERO, (thing) => isUsable(thing) && !isCover(thing));
   const person = closest(peopleOf(world), x, y, () => NEAR_HERO);
+  if (!prop && !person) return closest(heroesOfFriends(world, player).filter(isUsable), x, y, () => NEAR_HERO);
   if (!prop || !person) return prop ?? person;
   return Math.hypot(prop.x - x, prop.y - y) < Math.hypot(person.x - x, person.y - y) ? prop : person;
 }
@@ -67,9 +75,9 @@ export function isCover({ kind }) {
   return PROP_KINDS[kind]?.hides === true;
 }
 
-// Lying down, trading or crafting is no business for a fight, and a sweep through the wheat is meant for the foe in it.
+// Lying down, trading, giving or crafting is no business for a fight, and a sweep through the wheat is meant for the foe in it.
 export function isLeftForPeace(thing) {
-  return OFFERS[thing.kind] !== undefined || PROP_KINDS[thing.kind]?.use === USE.SLEEP || isCover(thing);
+  return thing.player !== undefined || OFFERS[thing.kind] !== undefined || PROP_KINDS[thing.kind]?.use === USE.SLEEP || isCover(thing);
 }
 
 export function inDanger(world, hero) {

@@ -7,7 +7,7 @@ import { QUICK_SLOTS } from './items.js';
 import { openSpotNear } from './map.js';
 import { createMember, heroIdFor } from './strangers.js';
 import { roadX } from './road.js';
-import { train } from './skills.js';
+import { retrain, train } from './skills.js';
 import { TEXT } from './texts.js';
 
 export const MOST_PLAYERS = 8;
@@ -45,11 +45,7 @@ export function enter(world, profile) {
   Object.assign(player, { insight, learned: [...learned], opened: [...opened] });
   Object.assign(heroOf(player), { name: name ?? TEXT.names.hero, ...(look ? { look } : {}) });
   present(world, player);
-  for (const member of player.party) {
-    const { health } = member;
-    train(player, member);
-    if (kept) member.health = Math.min(health, member.maxHealth);
-  }
+  for (const member of player.party) (kept ? retrain : train)(player, member);
   const isGroundLost = player.party.some(({ x, y }) => isSolid(world.map.grid, x, y));
   if (!kept || isGroundLost || world.time - player.leftAt > SHORT_ABSENCE) bringToWakingPlace(world, player);
   player.leftAt = null;
@@ -90,6 +86,10 @@ export function profileFacts({ profileId: id, insight, learned, opened }) {
 
 export function heroOf({ party }) {
   return party.find(({ kind }) => kind === NEWCOMER.kind);
+}
+
+export function friendsOf(world, player) {
+  return world.players.filter((other) => other !== player);
 }
 
 export function playerWithin(world, { x, y }, reach) {

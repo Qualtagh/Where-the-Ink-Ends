@@ -7,6 +7,7 @@ import { build } from './building.js';
 import { isCottageWhole } from './cottage.js';
 import { exchange } from './exchange.js';
 import { gatherDrops } from './drops.js';
+import { askToJoin, give } from './giving.js';
 import { judge } from './goodwill.js';
 import { advanceFlight } from './flight.js';
 import { createFlow, spreadFlow } from './flow.js';
@@ -16,8 +17,8 @@ import { calmFoes, CHASE_REACH, commandFoe, createNests, dropLoot, stirNest, tra
 import { BODY_RADIUS, FOES } from './kinds.js';
 import { passNight, SKY, turnSky } from './night.js';
 import { createMap, openSpotNear } from './map.js';
-import { commandCompanion, commandHero, findCamp, postAt, rest, tendFallen } from './party.js';
-import { createPlayer, own, present } from './players.js';
+import { commandCompanion, commandHero, findCamp, play, postAt, rest, tendFallen } from './party.js';
+import { createPlayer, friendsOf, own, present } from './players.js';
 import { createProfile } from './profile.js';
 import { learn, learnFromFall, train } from './skills.js';
 import { settle } from './places.js';
@@ -27,7 +28,6 @@ import { say, speakerOf } from './speech.js';
 import { TEXT } from './texts.js';
 import { createTrail, isLost } from './search.js';
 import { callVisitors, createMember, leaveStranger, meetStrangers } from './strangers.js';
-import { endSecondAction } from './second-action.js';
 import { advanceTide, openTide } from './tide.js';
 import { apply, assign } from './supplies.js';
 import { commandTurret } from './turrets.js';
@@ -86,17 +86,23 @@ export function step(world, seconds, commands = [], fromGuests = []) {
 
 function obey(world, player, command) {
   const { party, hero } = player;
-  const ordered = (command.slots ?? []).map((slot) => party[slot]).filter((member) => member !== hero && isStanding(member));
+  // A companion may have gone to another player since the command was given.
+  if (command.slot !== undefined && !party[command.slot]) return;
+  const named = (command.slots ?? []).map((slot) => party[slot]).filter(Boolean);
   const target = command.targetId === undefined ? null : thingById(world, command.targetId);
+  const friends = friendsOf(world, player);
+  const friend = friends.find(({ slot }) => slot === command.friendSlot);
   switch (command.type) {
     case COMMAND.STEER:
       Object.assign(player.steering, command.steering);
       break;
-    case COMMAND.USE:
-      if (!target || !isUsable(target)) break;
-      if (isMeant(world, player, target, COMMAND.USE)) hero.order = { type: ORDER.FETCH, target };
-      else stepTo(world, hero, target);
+    case COMMAND.USE: {
+      const used = target ?? friends.map((other) => other.hero).find(({ id }) => id === command.targetId);
+      if (!used || !isUsable(used)) break;
+      if (isMeant(world, player, used, COMMAND.USE)) hero.order = { type: ORDER.FETCH, target: used };
+      else stepTo(world, hero, used);
       break;
+    }
     case COMMAND.WALK:
       player.coveted = null;
       hero.order = journey(world, hero, command);
@@ -110,10 +116,10 @@ function obey(world, player, command) {
       play(world, player, party[command.slot]);
       break;
     case COMMAND.WAIT:
-      for (const member of ordered) member.order = postAt(member);
+      for (const member of named) if (member !== hero && isStanding(member)) member.order = postAt(member);
       break;
     case COMMAND.FOLLOW:
-      for (const slot of command.slots) party[slot].order = { type: ORDER.FOLLOW };
+      for (const member of named) member.order = { type: ORDER.FOLLOW };
       break;
     case COMMAND.EQUIP:
       equip(player, party[command.slot], command.item);
@@ -129,6 +135,12 @@ function obey(world, player, command) {
       break;
     case COMMAND.EXCHANGE:
       exchange(world, player, thingById(world, command.sourceId), command.index);
+      break;
+    case COMMAND.GIVE:
+      if (friend) give(world, player, friend, command.item, command.count);
+      break;
+    case COMMAND.ASK_TO_JOIN:
+      if (friend) askToJoin(world, player, friend, party.find(({ id }) => id === command.memberId));
       break;
     case COMMAND.BUILD:
       buildUp(world, player, command);
@@ -155,20 +167,6 @@ function buildUp(world, player, { item, x, y }) {
 
 export function thingById(world, id) {
   return world.props.get(id) ?? [...world.foes, ...world.nests, ...world.folk, ...world.hearths, ...world.strangers].find((thing) => thing.id === id) ?? null;
-}
-
-function play(world, player, member) {
-  const { hero, party } = player;
-  if (!isStanding(member) || member === hero) return;
-  hero.order = member.order.type === ORDER.STAY ? postAt(hero) : { type: ORDER.FOLLOW };
-  endSecondAction(world, hero, null);
-  player.hero = member;
-  player.coveted = null;
-  member.order = { type: ORDER.FOLLOW };
-  // Whoever waits near the new hero goes on waiting, as nobody has come to fetch them.
-  for (const { order } of party) if (order.type === ORDER.STAY) order.heroWasAway = false;
-  player.heroDown = 0;
-  world.flowAge = Infinity;
 }
 
 function passOnControl(world, player, dt) {
