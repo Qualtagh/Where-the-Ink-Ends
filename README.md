@@ -80,6 +80,8 @@ The open book in the corner menu shows earlier moments to return to. Up to six a
 
 `npm test` runs the tests.
 
+`npm run test:docker` plays co-op for real: a host and a guest, each in a container with its own browser (Chrome and Firefox, either way round), meet through the public broker. It needs Docker and the internet, and the first run downloads a large image with the browsers. Run it only in local development, never in the cloud or in CI.
+
 ## Publishing
 
 `npm run build` writes the static site to `dist/`. It uses relative addresses, so it works under a sub-path such as `/Emojis/`.

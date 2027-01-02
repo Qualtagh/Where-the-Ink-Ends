@@ -4,7 +4,8 @@
   "scripts": {
     "start": "node server.js",
     "build": "node tools/build.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:docker": "node --test docker-test/coop.js"
   },
   "dependencies": {
     "pixi.js": "8.24.0"

@@ -20,6 +20,7 @@
 - One behaviour per test, in the test file of the module that owns it.
 - Don't add hooks to production code that only tests use.
 - Give tests that start an external program an explicit timeout.
+- After a change to co-op (`src/client/net`, hosting, joining), run `npm run test:docker`, but only in local development. Never run it in a cloud session or in CI: it is not worth their time.
 
 ## Removing code
 
